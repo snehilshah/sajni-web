@@ -75,8 +75,8 @@ export function useFinSavings(enabled = true) {
   return useQuery({ queryKey: qk.finance.savings(), queryFn: () => finance.listSavings(), enabled });
 }
 
-export function useFinStatements(enabled = true) {
-  return useQuery({ queryKey: qk.finance.statements(), queryFn: () => finance.listStatements(), enabled });
+export function useFinCardBills(enabled = true) {
+  return useQuery({ queryKey: qk.finance.cardBills(), queryFn: () => finance.cardBills(), enabled });
 }
 
 export function useFinBillers(includeArchived = false, enabled = true) {

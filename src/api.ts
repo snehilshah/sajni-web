@@ -1286,21 +1286,44 @@ export interface FinBillerAlert {
   created_at: string;
 }
 
-export interface FinStatement {
-  id: number;
-  account_id: number;
-  account_name: string;
-  statement_date: string;
+/** One cycle of a credit card, worked out from its rows (GET /finance/cards/bills). */
+export interface FinCardBill {
+  start: string;
+  end: string;
+  bill_date: string;
   due_date: string;
-  /** Payable total = previous_balance + new_charges (may be negative = credit). */
-  amount_due: number;
-  new_charges: number;
-  previous_balance: number;
-  /** Card-funded principal lent during this billing cycle. Included in new_charges. */
-  lend_charges: number;
-  cashback_earned: number;
-  paid: boolean;
-  paid_at: string | null;
+  /** Closed bill: what the card owed at the close. Open cycle: the bill so far. */
+  amount: number;
+  paid: number;
+  left: number;
+  paid_on?: string;
+  state: 'due' | 'paid' | 'late' | 'none' | 'open';
+  /** The cycle began before the card was in Sajni: amount and payment only. */
+  partial: boolean;
+  spends: number;
+  spend_count: number;
+  for_others: number;
+  others_count: number;
+  cashback: number;
+  cashback_count: number;
+  refunds: number;
+  refund_count: number;
+  other: number;
+  /** Unpaid from the last bill (negative: credit from before). */
+  carried: number;
+  entries: number;
+}
+
+export interface FinCardBills {
+  account_id: number;
+  account: string;
+  color: string;
+  statement_day: number;
+  due_day: number;
+  owed: number;
+  open: FinCardBill | null;
+  /** Latest first. */
+  bills: FinCardBill[];
 }
 
 export type AccountDraft = Partial<
@@ -1410,18 +1433,6 @@ export type InvDraft = Partial<
     | 'next_debit_date'
   >
 >;
-
-export interface StmtDraft {
-  statement_date: string;
-  due_date: string;
-  amount_due?: number;
-  new_charges?: number;
-  cashback_earned?: number;
-}
-
-export type StmtPatch = Partial<Pick<FinStatement, 'paid' | 'paid_at'>> & {
-  paid_from_account?: number;
-};
 
 export const finance = {
   // Accounts
@@ -1625,36 +1636,9 @@ export const finance = {
     request('/finance/savings/' + id, { method: 'PUT', body: JSON.stringify(data) }),
   deleteSaving: (id: number) => request('/finance/savings/' + id, { method: 'DELETE' }),
 
-  // Card statements
-  listStatements: (account_id?: number) =>
-    request<FinStatement[]>('/finance/cards/statements' + (account_id ? '?account_id=' + account_id : '')),
-  previewStatement: (
-    account_id: number,
-    data: Pick<StmtDraft, 'statement_date'> &
-      Partial<Pick<StmtDraft, 'amount_due' | 'new_charges' | 'cashback_earned'>>,
-  ) =>
-    request<{
-      statement_date: string;
-      due_date: string;
-      amount_due: number;
-      new_charges: number;
-      previous_balance: number;
-      cashback_earned: number;
-      payments: number;
-      lend_charges: number;
-    }>('/finance/cards/' + account_id + '/statement-preview', { method: 'POST', body: JSON.stringify(data) }),
-  createStatement: (account_id: number, data: StmtDraft) =>
-    request<{
-      id: number;
-      amount_due: number;
-      new_charges: number;
-      previous_balance: number;
-      cashback_earned: number;
-      lend_charges: number;
-    }>('/finance/cards/' + account_id + '/statements', { method: 'POST', body: JSON.stringify(data) }),
-  updateStatement: (id: number, data: StmtPatch) =>
-    request('/finance/cards/statements/' + id, { method: 'PUT', body: JSON.stringify(data) }),
-  deleteStatement: (id: number) => request('/finance/cards/statements/' + id, { method: 'DELETE' }),
+  // Card bills
+  cardBills: (account_id?: number) =>
+    request<FinCardBills[]>('/finance/cards/bills' + (account_id ? '?account_id=' + account_id : '')),
 
   // Billers / subscriptions
   listBillers: (includeArchived = false) =>
@@ -1704,7 +1688,6 @@ export const finance = {
       accounts: { account_id: number; name: string; type: string; balance: number; color: string }[];
       top_expense_categories: { id: number | null; name: string; color: string; amount: number }[];
       daily_trend: { date: string; income: number; expense: number }[];
-      upcoming_dues: { id: number; account_name: string; due_date: string; amount_due: number; paid: boolean }[];
       upcoming_bills: {
         id: number;
         name: string;

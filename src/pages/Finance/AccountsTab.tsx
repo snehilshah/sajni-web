@@ -11,6 +11,7 @@ import {
   Trash2,
   Target,
   ArrowDownToLine,
+  Receipt,
 } from '@/components/ui/icons';
 import { toast } from 'sonner';
 
@@ -31,6 +32,8 @@ import { DateBadge } from '@/components/ui/state-chip';
 import { Money } from './Money';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions } from '@/components/editor-actions';
+import { useFinCardBills } from '@/queries/finance';
+import { CardSheet } from './CardBills';
 
 const typeIcon = (type: string) => {
   switch (type) {
@@ -71,6 +74,10 @@ export default function AccountsTab({ enabled, accounts, categories, savings: pa
     setSavings(parentSavings);
   }, [parentSavings]);
 
+  // A card opens its bills and transactions (no Cards tab).
+  const cardBills = useFinCardBills(enabled).data ?? [];
+  const [cardId, setCardId] = useState<number | null>(null);
+  const openCard = cardBills.find((c) => c.account_id === cardId) ?? null;
   const [savingsAcct, setSavingsAcct] = useState<FinAccount | null>(null);
   const [crediting, setCrediting] = useState<FinAccount | null>(null);
   const [showArchived, setShowArchived] = useState(false);
@@ -152,6 +159,17 @@ export default function AccountsTab({ enabled, accounts, categories, savings: pa
                         <ArrowDownToLine className="size-4" />
                       </Button>
                     )}
+                    {isCC && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Bills and transactions of ${a.name}`}
+                        title="Bills and transactions"
+                        onClick={() => setCardId(a.id)}
+                      >
+                        <Receipt className="size-4" />
+                      </Button>
+                    )}
                     {!isCC && (
                       <Button
                         variant="ghost"
@@ -216,6 +234,8 @@ export default function AccountsTab({ enabled, accounts, categories, savings: pa
           })}
         </div>
       )}
+
+      <CardSheet card={openCard} onClose={() => setCardId(null)} />
 
       <AccountDialog
         open={creating || editingAcct !== null}

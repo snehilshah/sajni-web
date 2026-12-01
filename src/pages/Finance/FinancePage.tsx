@@ -10,7 +10,6 @@ import {
   ArrowLeftRight,
   PiggyBank,
   TrendingUp,
-  CreditCard,
   Download,
   Receipt,
   Wallet,
@@ -28,7 +27,6 @@ import {
   type FinInvestment,
   type FinLend,
   type FinSaving,
-  type FinStatement,
 } from '@/api';
 import {
   useFinAccounts,
@@ -37,7 +35,6 @@ import {
   useFinInvestments,
   useFinLends,
   useFinSavings,
-  useFinStatements,
   useFinSlates,
 } from '@/queries/finance';
 import { qk } from '@/queries/keys';
@@ -48,7 +45,6 @@ import BudgetsTab from './BudgetsTab';
 import InvestmentsTab from './InvestmentsTab';
 import LendsTab from './LendsTab';
 import type { SheetRequest } from './TransactionsTab';
-import CardsTab from './CardsTab';
 import BillersTab from './BillersTab';
 import SlatesTab from './SlatesTab';
 import { FinancePrivacyProvider } from './FinancePrivacyProvider';
@@ -72,7 +68,6 @@ const financeTabs = [
   { id: 'budgets', label: 'Budgets', icon: PiggyBank },
   { id: 'billers', label: 'Recurring', icon: Receipt },
   { id: 'investments', label: 'Investments', icon: TrendingUp },
-  { id: 'cards', label: 'Cards', icon: CreditCard },
 ] as const;
 type TabId = (typeof financeTabs)[number]['id'];
 
@@ -85,7 +80,6 @@ export interface FinanceData {
   lends: FinLend[];
   investments: FinInvestment[];
   savings: FinSaving[];
-  statements: FinStatement[];
   loaded: {
     accounts: boolean;
     categories: boolean;
@@ -93,7 +87,6 @@ export interface FinanceData {
     lends: boolean;
     investments: boolean;
     savings: boolean;
-    statements: boolean;
   };
 }
 
@@ -134,7 +127,7 @@ export default function FinancePage() {
     return slateFilter === null ? { from, limit: TXN_LIMIT } : { from, limit: TXN_LIMIT, slate_id: slateFilter };
   }, [slateFilter, monthsBack]);
 
-  const accountsQ = useFinAccounts(wantAny('accounts', 'transactions', 'lends', 'billers', 'investments', 'cards'));
+  const accountsQ = useFinAccounts(wantAny('accounts', 'transactions', 'lends', 'billers', 'investments'));
   const categoriesQ = useFinCategories(wantAny('accounts', 'transactions', 'budgets', 'billers'));
   // Archived slates come down with the rest — every consumer that offers a
   // slate to pick filters `!archived` itself, and the Slates tab's "show
@@ -145,7 +138,6 @@ export default function FinancePage() {
   const lendsQ = useFinLends(wantAny('lends', 'transactions'));
   const investmentsQ = useFinInvestments(want('investments'));
   const savingsQ = useFinSavings(want('accounts'));
-  const statementsQ = useFinStatements(want('cards'));
 
   const data: FinanceData = {
     accounts: accountsQ.data ?? [],
@@ -154,7 +146,6 @@ export default function FinancePage() {
     lends: lendsQ.data ?? [],
     investments: investmentsQ.data ?? [],
     savings: savingsQ.data ?? [],
-    statements: statementsQ.data ?? [],
     loaded: {
       accounts: accountsQ.isSuccess,
       categories: categoriesQ.isSuccess,
@@ -162,7 +153,6 @@ export default function FinancePage() {
       lends: lendsQ.isSuccess,
       investments: investmentsQ.isSuccess,
       savings: savingsQ.isSuccess,
-      statements: statementsQ.isSuccess,
     },
   };
   const slates = slatesQ.data ?? { items: [] };
@@ -177,7 +167,6 @@ export default function FinancePage() {
   const loadTransactions = () => qc.invalidateQueries({ queryKey: ['finance', 'transactions'] });
   const loadLends = () => qc.invalidateQueries({ queryKey: qk.finance.lends() });
   const loadInvestments = () => qc.invalidateQueries({ queryKey: qk.finance.investments() });
-  const loadStatements = () => qc.invalidateQueries({ queryKey: qk.finance.statements() });
   const loadSlates = () => qc.invalidateQueries({ queryKey: qk.finance.slates() });
 
   const [exportOpen, setExportOpen] = useState(false);
@@ -360,14 +349,6 @@ export default function FinancePage() {
           </TabPanel>
           <TabPanel active={active === 'billers'}>
             <BillersTab accounts={data.accounts} categories={data.categories} enabled={want('billers')} />
-          </TabPanel>
-          <TabPanel active={active === 'cards'}>
-            <CardsTab
-              accounts={data.accounts}
-              statements={data.statements}
-              loaded={data.loaded.statements}
-              reload={loadStatements}
-            />
           </TabPanel>
 
           {/* Hidden absolute reload helper for global refresh after deep mutations */}

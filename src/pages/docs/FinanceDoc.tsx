@@ -26,7 +26,7 @@ export const financeMeta = {
     { id: 'categories', label: 'Categories' },
     { id: 'slates', label: 'Slates' },
     { id: 'budgets', label: 'Budgets' },
-    { id: 'cards', label: 'Cards' },
+    { id: 'cards', label: 'Card bills' },
     { id: 'billers', label: 'Recurring' },
     { id: 'investments', label: 'Investments' },
     { id: 'capture', label: 'Automatic capture' },
@@ -674,10 +674,6 @@ export default function FinanceDoc() {
             instead: <em>+ Settles a lend</em>, with an honest title like “Amazon instant cashback”. See{' '}
             <a href="#card-offers">A friend uses your card</a>.
           </li>
-          <li>
-            The Cards tab estimates the cashback a cycle should earn from the card's rate; the credit you record is the
-            real figure.
-          </li>
         </ul>
       </Section>
 
@@ -774,27 +770,42 @@ export default function FinanceDoc() {
         </Callout>
       </Section>
 
-      <Section id="cards" title="Credit cards and statements" chip="tab">
+      <Section id="cards" title="Credit cards and their bills" chip="tab: Accounts">
         <p>
           Add a card as a <em>Credit card</em> account with its statement day (when the bill is made) and due day (when
-          it must be paid), and optionally its limit and cashback (a percentage or a fixed amount). The Cards tab keeps
-          one statement per billing cycle. Sajni works out:
+          it must be paid), and optionally its limit. There's nothing else to set up: each month Sajni works out the
+          card's bill from the card's own transactions.
         </p>
         <ul>
           <li>
-            <strong>Previous balance</strong>: the last statement, less payments since.
+            <strong>The cycle</strong> runs from one statement day to the next. A charge on the statement day itself
+            goes on the next bill, as banks do.
           </li>
           <li>
-            <strong>New charges</strong>: what the card was charged in the cycle, including bills you split or paid for
-            others, less refunds and other credits.
+            <strong>The bill</strong> is what the card owed when the cycle closed: your spends, shares you paid for
+            others, less cashback and refunds, plus anything left unpaid from the last bill.
           </li>
           <li>
-            <strong>Amount due</strong> and <strong>cashback earned</strong>.
+            <strong>Paying it</strong> is a Transfer from your bank to the card (capture makes it from the bank's SMS).
+            It ticks the bill; a discount on the bill (POP's ₹18 off) counts toward it, and a part payment leaves the
+            rest due. It's never spending: the spends counted when you made them.
+          </li>
+          <li>
+            <strong>Reminders</strong>: three days before the due date, and once at 8 pm on the due day if it isn't
+            paid.
           </li>
         </ul>
+        <Callout>
+          <strong>Example.</strong> slice RuPay makes its bill on the 1st, due the 16th. From 1 to 30 November:
+          ₹16,428.06 of your spends, ₹2,427.44 paid for others (Jai's half of Kirti, Papa's gas, the cake), less ₹180 of
+          Spark cashback: the December bill is ₹18,675.50, due 16 December. The ₹22 at Sewri on 1 December goes on
+          January's bill. On 3 November the ₹14,068.11 transfer from Salary paid November's bill in full.
+        </Callout>
         <p>
-          Preview it, and overwrite any figure with the one on the real statement. Press <em>Mark paid</em> and choose
-          the account it's paid from: Sajni records the transfer to the card and closes the cycle.
+          The bills show in Recurring under <em>Card bills</em>, and they don't add to “Out … a month”. In Accounts, a
+          card's <em>Bills and transactions</em> button shows what it owes now, split into the bill and the next bill so
+          far, then its bill history (each bill's spends, shares for others and cashback, with its transactions) and all
+          its transactions. A bill from before the card was in Sajni shows only its amount and payment.
         </p>
       </Section>
 

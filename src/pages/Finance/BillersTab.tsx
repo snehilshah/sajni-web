@@ -14,7 +14,8 @@ import {
   type BillerKind,
   type FinRecurringSuggestion,
 } from '@/api';
-import { useFinBillers, useBillerPayments } from '@/queries/finance';
+import { useFinBillers, useBillerPayments, useFinCardBills } from '@/queries/finance';
+import { CardBillRow, CardSheet } from './CardBills';
 import { qk } from '@/queries/keys';
 import { Button } from '@/components/ui/button';
 import { DateBadge } from '@/components/ui/state-chip';
@@ -77,6 +78,11 @@ export default function BillersTab({ accounts, categories, enabled }: Props) {
   const refreshAfterPayment = () => qc.invalidateQueries({ queryKey: qk.finance.all });
 
   const detail = billers.find((b) => b.id === detailId) || null;
+  // Card bills: one per credit card, worked out from its rows. Not spending,
+  // so not in "Out … a month".
+  const cardBills = (useFinCardBills(enabled).data ?? []).filter((c) => c.bills.length > 0);
+  const [cardId, setCardId] = useState<number | null>(null);
+  const openCard = cardBills.find((c) => c.account_id === cardId) ?? null;
   // "Looks like it repeats": monthly payments that aren't items yet.
   const suggestionsQ = useQuery({
     queryKey: ['finance', 'billers', 'suggestions'],
@@ -169,7 +175,21 @@ export default function BillersTab({ accounts, categories, enabled }: Props) {
         </section>
       )}
 
+      {cardBills.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-medium text-muted-foreground">Card bills</h3>
+          <ul className="flex flex-col gap-2">
+            {cardBills.map((c) => (
+              <CardBillRow key={c.account_id} card={c} onOpen={() => setCardId(c.account_id)} />
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="flex flex-col gap-2">
+        {cardBills.length > 0 && billers.length > 0 && (
+          <h3 className="text-sm font-medium text-muted-foreground">Recurring items</h3>
+        )}
         {billers.length === 0 ? (
           isLoading ? (
             <div className="py-8 text-center text-xs text-muted-foreground">Loading…</div>
@@ -212,6 +232,8 @@ export default function BillersTab({ accounts, categories, enabled }: Props) {
           qc.invalidateQueries({ queryKey: ['finance', 'billers', 'suggestions'] });
         }}
       />
+
+      <CardSheet card={openCard} bill={openCard?.bills[0] ?? null} onClose={() => setCardId(null)} />
 
       <BillerDetailSheet
         biller={detail}
