@@ -1012,8 +1012,9 @@ export default function FinanceDoc() {
               <li>
                 The same payment often arrives more than once: an SMS, a UPI notification, and sometimes a bank email up
                 to an hour later. Sajni remembers every message it has heard for two weeks and treats each sender as one
-                reporter: your bank's SMS, GPay, and each kind of bank email (Kotak's “Fund transfer” mail and its later
-                “Credit Alert” mail are two reporters). Each reporter tells about a payment once. So:
+                reporter: your bank's SMS, each kind of app notification (POP's “₹34.2 credited” and “₹34.2 received on
+                POP” are two reporters), and each kind of bank email (Kotak's “Fund transfer” mail and its later “Credit
+                Alert” mail are two). Each reporter tells about a payment once. So:
                 <ul>
                   <li>
                     The same reference number and amount as a payment already added: dropped quietly, even if you've
@@ -1026,7 +1027,10 @@ export default function FinanceDoc() {
                   <li>
                     No reference, same amount, within three hours: if another reporter already told about it (GPay's
                     “Alefiya paid you ₹1,322” after Kotak's SMS), it's the same payment and is dropped quietly. If the
-                    same reporter tells again (a second bank SMS), it's a second payment.
+                    same reporter tells again (a second bank SMS), it's a second payment. A message that names the
+                    account only by an app (POP's cashback “linked with POP UPI”, Amazon Pay's “your electricity bill
+                    payment is successful”) joins the payment wherever the bank filed it; one naming card or account
+                    digits must match that account.
                   </li>
                   <li>
                     The same reference with a different amount is the only case Sajni asks about: <em>Add anyway?</em>
