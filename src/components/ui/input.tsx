@@ -4,30 +4,60 @@ import { Input as InputPrimitive } from '@base-ui/react/input';
 import { cn } from '@/lib/utils';
 
 /**
- * Material 3 outlined text-field input.
- *  - 12px corner radius
- *  - generous internal padding (left/right 14, vertical 10)
- *  - focus highlight via box-shadow (inset) so padding/border never change
- *    -> placeholder + caret never shift on focus
+ * The kit's text field (DESIGN.md → Kit): label above (a `Label`), a 48px
+ * pill at rest, a 16px card on focus with a drawn 2px ring; an optional
+ * `focusPlaceholder` swaps in a fuller hint while focused. The focus ring is
+ * an inset box-shadow so padding/border never change and nothing shifts.
  */
-function Input({ className, type, id, name, ...props }: React.ComponentProps<'input'>) {
+function Input({
+  className,
+  type,
+  id,
+  name,
+  placeholder,
+  focusPlaceholder,
+  onFocus,
+  onBlur,
+  ...props
+}: React.ComponentProps<'input'> & {
+  /** A fuller hint shown while the field is focused (Kit hint swap). */
+  focusPlaceholder?: string;
+}) {
   const generatedId = React.useId();
   const fieldId = id ?? generatedId;
+  const [focused, setFocused] = React.useState(false);
   return (
     <InputPrimitive
       type={type}
       id={fieldId}
       name={name ?? fieldId}
       data-slot="input"
+      placeholder={focused && focusPlaceholder ? focusPlaceholder : placeholder}
+      onFocus={(e) => {
+        setFocused(true);
+        onFocus?.(e);
+      }}
+      onBlur={(e) => {
+        setFocused(false);
+        onBlur?.(e);
+      }}
       className={cn(
         // base
         // Filled tonal field (DESIGN.md): one step above its surface, no
         // outline at rest or on hover; focus is the only ring (a state).
-        'flex h-11 w-full min-w-0 rounded-xl border border-transparent',
-        'bg-[hsl(var(--surface-container-highest))] px-3.5 py-2.5 text-sm text-foreground',
+        // Kit field: a pill at rest that morphs into a 16px card on focus,
+        // the ring drawn in and the tone lifted a step toward primary. Size
+        // and position never change on focus (no layout shift).
+        'flex h-12 w-full min-w-0 rounded-rest border border-transparent',
+        'bg-[hsl(var(--surface-container-highest))] px-4 py-2.5 text-sm text-foreground',
         'placeholder:text-muted-foreground',
+        // A caller that sets its own shape or fill (a bare title input, a
+        // dense filter) keeps it on focus too.
+        !/(^|\s)rounded-/.test(className ?? '') && 'focus-visible:rounded-selected',
+        !/(^|\s)bg-/.test(className ?? '') &&
+          'focus-visible:bg-[color-mix(in_oklab,hsl(var(--surface-container-highest)),hsl(var(--primary))_10%)]',
         // transitions
-        'transition-[box-shadow,border-color,background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)]',
+        'transition-[box-shadow,border-color,background-color,border-radius] duration-[var(--dur-spatial)] ease-spatial',
         'outline-none focus-visible:outline-none',
         // hover (state layer)
         'hover:border-transparent',

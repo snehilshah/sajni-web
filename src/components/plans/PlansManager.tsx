@@ -1,19 +1,12 @@
 import { useEffect, useState } from 'react';
 
-import { EditActions } from '@/components/editor-actions';
+import { EditActions, SheetPrimary } from '@/components/editor-actions';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from '@/components/ui/icons';
+import { Dialog, DialogContent, DialogFooter, DialogSheetHeader } from '@/components/ui/dialog';
+import { ChevronRight, Plus, Trash2 } from '@/components/ui/icons';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetFooter } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { TimePicker } from '@/components/ui/time-picker';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
@@ -159,30 +152,24 @@ export function PlansManager({
 
   const body = !inEditor ? <PlanList plans={list} onOpen={setView} /> : <PlanForm draft={draft} onChange={setDraft} />;
   const footer = !inEditor ? (
-    <>
-      <Button variant="outline" onClick={requestClose}>
-        Close
-      </Button>
-      <Button onClick={() => setView('new')}>
-        <Plus className="size-4" /> New plan
-      </Button>
-    </>
+    <SheetPrimary onClick={() => setView('new')}>
+      <Plus className="size-4" /> New plan
+    </SheetPrimary>
   ) : editing ? (
     <>
-      <Button
-        variant="destructive-ghost"
-        size="icon-sm"
-        className="mr-auto size-10"
-        onClick={del}
-        aria-label="Delete plan"
-        title="Delete plan"
-      >
+      <Button variant="destructive-quiet" size="icon-lg" onClick={del} aria-label="Delete plan" title="Delete plan">
         <Trash2 className="size-4" />
       </Button>
-      <EditActions draft={editor} onCancel={() => setView(null)} onSave={() => void editor.save(() => setView(null))} />
+      <EditActions
+        headed
+        draft={editor}
+        onCancel={() => setView(null)}
+        onSave={() => void editor.save(() => setView(null))}
+      />
     </>
   ) : (
     <EditActions
+      headed
       draft={editor}
       onCancel={() => setView(null)}
       onSave={add}
@@ -190,29 +177,24 @@ export function PlansManager({
       disabled={create.isPending || !!invalid}
     />
   );
-  const heading = (
-    <span className="flex items-center gap-1.5">
-      {inEditor && (
-        <Button variant="ghost" size="icon-sm" className="-ml-2 rounded-full" onClick={back} aria-label="All plans">
-          <ChevronLeft className="size-4" />
-        </Button>
-      )}
-      {title}
-    </span>
+  // From the editor the header's button goes back to all plans; from the list it closes.
+  const header = (
+    <DialogSheetHeader
+      title={title}
+      description={description}
+      onClose={inEditor ? back : requestClose}
+      back={inEditor}
+      warning={editor.warning}
+    />
   );
 
   if (mobile) {
     return (
       <Sheet open={open} onOpenChange={handleOpenChange}>
         <SheetContent side="bottom" className="max-h-[calc(100dvh-env(safe-area-inset-top)-12px)] overflow-y-auto">
-          <SheetHeader className="pb-3">
-            <SheetTitle className="serif flex items-baseline justify-between gap-3 text-xl tracking-tight normal-case">
-              {heading}
-            </SheetTitle>
-            <SheetDescription>{description}</SheetDescription>
-          </SheetHeader>
+          <div className="px-6 pt-6 pb-3">{header}</div>
           <div className="px-6 pb-4">{body}</div>
-          <SheetFooter className="sticky bottom-0 flex-row justify-end border-t border-[hsl(var(--outline-variant))] bg-[hsl(var(--surface-container-high))] p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+          <SheetFooter className="sticky bottom-0 flex-row items-center gap-2 border-t border-[hsl(var(--outline-variant))] bg-[hsl(var(--surface-container-high))] p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
             {footer}
           </SheetFooter>
         </SheetContent>
@@ -222,14 +204,9 @@ export function PlansManager({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent showCloseButton={false} className="max-h-[min(86vh,760px)] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <div className="flex items-baseline justify-between gap-3">
-            <DialogTitle>{heading}</DialogTitle>
-          </div>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
+        {header}
         {body}
-        <DialogFooter>{footer}</DialogFooter>
+        <DialogFooter className="flex-row items-center gap-2">{footer}</DialogFooter>
       </DialogContent>
     </Dialog>
   );

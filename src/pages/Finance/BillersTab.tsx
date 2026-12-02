@@ -23,7 +23,7 @@ import { Input } from '@/components/ui/input';
 import { IntInput } from '@/components/ui/int-input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogSheetHeader } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -1214,9 +1214,11 @@ function BillerDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => !o && requestClose()}>
       <DialogContent showCloseButton={false} className="max-w-lg">
-        <DialogHeader className="flex-row items-baseline justify-between gap-3">
-          <DialogTitle>{biller ? 'Edit recurring item' : 'New recurring item'}</DialogTitle>
-        </DialogHeader>
+        <DialogSheetHeader
+          title={biller ? 'Edit recurring item' : 'New recurring item'}
+          onClose={requestClose}
+          warning={editor.warning}
+        />
 
         {/* Tall form — cap height and scroll the fields so the modal never
             runs off-screen; header + footer stay pinned. */}
@@ -1246,7 +1248,17 @@ function BillerDialog({
           </Field>
 
           <div className="grid grid-cols-2 gap-3">
-            <Field label={kind === 'subscription' ? 'Amount' : 'About (optional)'}>
+            <Field
+              label={
+                kind === 'subscription' ? (
+                  'Amount'
+                ) : (
+                  <>
+                    About <span className="font-normal opacity-65">(optional)</span>
+                  </>
+                )
+              }
+            >
               <Input
                 inputMode="decimal"
                 value={amount}
@@ -1419,8 +1431,9 @@ function BillerDialog({
           </Field>
         </div>
 
-        <DialogFooter className="mt-3">
+        <DialogFooter className="mt-3 flex-row">
           <EditActions
+            headed
             draft={editor}
             onCancel={onClose}
             onSave={submit}
@@ -1433,7 +1446,15 @@ function BillerDialog({
   );
 }
 
-function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+function Field({
+  label,
+  children,
+  className,
+}: {
+  label: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
     <div className={'flex flex-col gap-1 ' + (className || '')}>
       <Label className="label-kicker font-mono text-xs text-muted-foreground">{label}</Label>

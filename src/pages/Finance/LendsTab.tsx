@@ -23,7 +23,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { TimePicker } from '@/components/ui/time-picker';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogSheetHeader } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useFinCategories, useFinLendPeople } from '@/queries/finance';
 import { CategoryChips } from './CategoryChips';
@@ -34,7 +34,7 @@ import { partsToTxnAt, txnAtToParts, sumMoney, subMoney } from './utils';
 import { Money } from './Money';
 import { TowardPicker, PersonField } from './TransactionDialog';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
-import { EditActions } from '@/components/editor-actions';
+import { EditActions, SheetPrimary } from '@/components/editor-actions';
 
 interface Props {
   accounts: FinAccount[];
@@ -727,10 +727,8 @@ function ForgiveDialog({
         if (!next) onClose();
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Adjust what {person?.borrower} owes</DialogTitle>
-        </DialogHeader>
+      <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+        <DialogSheetHeader title={`Adjust what ${person?.borrower ?? ''} owes`} onClose={onClose} />
         <div className="grid gap-3">
           <Field label="Amount">
             <Input
@@ -771,13 +769,10 @@ function ForgiveDialog({
             <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
           </Field>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button onClick={save} disabled={saving || bad}>
+        <DialogFooter className="flex-row">
+          <SheetPrimary onClick={save} disabled={saving || bad}>
             {saving ? 'Saving…' : 'Adjust'}
-          </Button>
+          </SheetPrimary>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -932,9 +927,7 @@ export function EditLendDialog({
       }}
     >
       <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
-        <DialogHeader className="flex-row items-baseline justify-between gap-3">
-          <DialogTitle>Edit lend</DialogTitle>
-        </DialogHeader>
+        <DialogSheetHeader title="Edit lend" onClose={requestClose} warning={editor.warning} />
         <div className="grid gap-3">
           {split ? (
             <p className="text-xs text-muted-foreground">
@@ -1007,8 +1000,8 @@ export function EditLendDialog({
             </Field>
           )}
         </div>
-        <DialogFooter className="flex-row items-center justify-between">
-          <Button variant="destructive-quiet" onClick={remove}>
+        <DialogFooter className="flex-row items-center gap-2">
+          <Button variant="destructive-quiet" size="lg" onClick={remove}>
             {lend?.origin === 'paid_for' ? (
               <>
                 <RotateCcw className="mr-1 size-4" /> {split ? 'Remove split' : 'Unmark'}
@@ -1019,9 +1012,7 @@ export function EditLendDialog({
               </>
             )}
           </Button>
-          <div className="flex gap-2">
-            <EditActions draft={editor} onCancel={onClose} onSave={() => editor.save(onSaved)} />
-          </div>
+          <EditActions headed draft={editor} onCancel={onClose} onSave={() => editor.save(onSaved)} />
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1202,9 +1193,11 @@ export function EditRepaymentDialog({
       }}
     >
       <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
-        <DialogHeader className="flex-row items-baseline justify-between gap-3">
-          <DialogTitle>{payment?.forgiven ? 'Edit adjustment' : 'Edit repayment'}</DialogTitle>
-        </DialogHeader>
+        <DialogSheetHeader
+          title={payment?.forgiven ? 'Edit adjustment' : 'Edit repayment'}
+          onClose={requestClose}
+          warning={editor.warning}
+        />
         {payment && (
           <div className="flex flex-wrap gap-1.5">
             {payment.forgiven ? (
@@ -1263,13 +1256,11 @@ export function EditRepaymentDialog({
             <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={1000} />
           </Field>
         </div>
-        <DialogFooter className="flex-row items-center justify-between">
-          <Button variant="destructive-quiet" onClick={unmark}>
+        <DialogFooter className="flex-row items-center gap-2">
+          <Button variant="destructive-quiet" size="lg" onClick={unmark}>
             <RotateCcw className="mr-1 size-4" /> {payment?.forgiven ? 'Undo adjustment' : 'Unmark'}
           </Button>
-          <div className="flex gap-2">
-            <EditActions draft={editor} onCancel={onClose} onSave={() => editor.save(onClose)} />
-          </div>
+          <EditActions headed draft={editor} onCancel={onClose} onSave={() => editor.save(onClose)} />
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1350,9 +1341,7 @@ function OwedBeforeDialog({
       }}
     >
       <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>From before Sajni</DialogTitle>
-        </DialogHeader>
+        <DialogSheetHeader title="From before Sajni" onClose={onClose} />
         <div className="grid gap-3">
           <div className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
             {([true, false] as const).map((v) => (
@@ -1417,13 +1406,10 @@ function OwedBeforeDialog({
             No money moves, so no balance changes. Payments back later settle it like any other.
           </p>
         </div>
-        <DialogFooter className="flex-row justify-end gap-2">
-          <Button variant="outline" onClick={onClose} disabled={saving}>
-            Cancel
-          </Button>
-          <Button onClick={() => void save()} disabled={!ready || saving}>
+        <DialogFooter className="flex-row">
+          <SheetPrimary onClick={() => void save()} disabled={!ready || saving}>
             Add
-          </Button>
+          </SheetPrimary>
         </DialogFooter>
       </DialogContent>
     </Dialog>

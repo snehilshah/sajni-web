@@ -25,17 +25,16 @@ import {
   Heart,
   MapPin,
   Plus,
-  Search,
   Scissors,
   Sparkles,
   Star,
   Target,
   Trash2,
   Wallet,
-  X,
   Zap,
 } from '@/components/ui/icons';
 import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/ui/search-field';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -318,25 +317,7 @@ export default function EventsPage() {
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="relative min-w-0 flex-1">
-            <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search events"
-              className="h-11 rounded-full pr-10 pl-10"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-[hsl(var(--on-surface)/0.08)] hover:text-foreground"
-                aria-label="Clear search"
-              >
-                <X className="size-3.5" />
-              </button>
-            )}
-          </div>
+          <SearchField className="flex-1" placeholder="Search events" value={search} onValueChange={setSearch} />
           <Select
             value={sort}
             onValueChange={(value) => setSort((value as SortMode) || 'longest')}
@@ -573,15 +554,7 @@ function EventTimeline({
   return (
     <section className="flex flex-col gap-4">
       <div className="grid gap-2 sm:grid-cols-[1fr_180px_180px]">
-        <div className="relative">
-          <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(entry) => setSearch(entry.target.value)}
-            placeholder="Search notes"
-            className="h-11 rounded-full pl-10"
-          />
-        </div>
+        <SearchField placeholder="Search notes" value={search} onValueChange={setSearch} />
         <DatePicker value={from} onChange={setFrom} placeholder="From date" className="rounded-full" />
         <DatePicker value={to} onChange={setTo} placeholder="To date" className="rounded-full" />
       </div>

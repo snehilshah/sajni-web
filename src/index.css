@@ -166,6 +166,64 @@
   --radius-2xl: 28px;
   --radius-3xl: 32px;
 
+  /* Kit state shapes (DESIGN.md → Kit: round = available, squarer = pressed
+     or chosen). rest is a pill for any control up to 52px tall; it's a
+     number, not 9999px, so the morph to pressed/selected animates. */
+  --radius-rest: 26px;
+  --radius-pressed: 12px;
+  --radius-selected: 16px;
+
+  /* Kit motion: M3 Expressive springs as CSS curves. Small things spring
+     (spatial: a little overshoot; fast: press, toggles); big surfaces glide.
+     Durations: --dur-spatial, --dur-fast, --dur-effects, --dur-glide. */
+  --ease-spatial: linear(
+    0,
+    0.047 4.2%,
+    0.158 8.3%,
+    0.296 12.5%,
+    0.437 16.7%,
+    0.569 20.8%,
+    0.683 25%,
+    0.777 29.2%,
+    0.851 33.3%,
+    0.908 37.5%,
+    0.949 41.7%,
+    0.977 45.8%,
+    0.995 50%,
+    1.007 54.2%,
+    1.013 58.3%,
+    1.015 62.5%,
+    1.014 70.8%,
+    1.01 79.2%,
+    1.004 91.7%,
+    1
+  );
+  --ease-fast: linear(
+    0,
+    0.072 4.2%,
+    0.238 8.3%,
+    0.44 12.5%,
+    0.638 16.7%,
+    0.806 20.8%,
+    0.934 25%,
+    1.021 29.2%,
+    1.071 33.3%,
+    1.092 37.5%,
+    1.093 41.7%,
+    1.081 45.8%,
+    1.063 50%,
+    1.044 54.2%,
+    1.026 58.3%,
+    1.012 62.5%,
+    1.002 66.7%,
+    0.995 70.8%,
+    0.991 79.2%,
+    0.995 91.7%,
+    1
+  );
+  --ease-effects: cubic-bezier(0.3, 0, 0.1, 1);
+  --ease-glide: cubic-bezier(0.2, 0, 0, 1);
+
   /* Semantic roles (trial blend, 2026-12):
      - sans / heading: Chillax, the app's voice (UI, labels, section heads).
      - display: Chubbo, page titles and money figures (fixed-width digits).
@@ -212,6 +270,17 @@
   --m3-elev-3: 0 1px 3px hsl(var(--scrim) / 0.08), 0 4px 12px hsl(var(--scrim) / 0.12);
   --m3-elev-4: 0 2px 4px hsl(var(--scrim) / 0.1), 0 6px 18px hsl(var(--scrim) / 0.14);
   --m3-elev-5: 0 4px 8px hsl(var(--scrim) / 0.12), 0 12px 28px hsl(var(--scrim) / 0.18);
+
+  /* Kit durations and sizes (see --ease-* / --radius-* in @theme). Touch:
+     nothing tappable under 40px; primary controls 44px, large 52px. */
+  --dur-spatial: 450ms;
+  --dur-fast: 350ms;
+  --dur-effects: 200ms;
+  --dur-glide: 400ms;
+  --target-min: 40px;
+  --control-h: 44px;
+  --control-h-lg: 52px;
+  --field-h: 48px;
 
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
@@ -1169,4 +1238,17 @@ html[data-dock-drag] [data-dock-chrome] {
 .cn-toast[data-sonner-toast] [data-button][data-action] {
   background: hsl(var(--primary));
   color: hsl(var(--on-primary));
+}
+
+/* Kit glass (DESIGN.md → Kit; Android `Glass`): for small surfaces floating
+   over frosted ones. `glass` = a barely-there light fill and a hairline edge
+   that catches light at the top; `sheen` = a faint top light over a filled tile. */
+@utility glass {
+  background:
+    linear-gradient(hsl(var(--on-surface) / 0.07), hsl(var(--on-surface) / 0.025)) padding-box,
+    linear-gradient(hsl(var(--on-surface) / 0.2), hsl(var(--outline-variant) / 0.4)) border-box;
+  border: 1px solid transparent;
+}
+@utility sheen {
+  background-image: linear-gradient(rgb(255 255 255 / 0.12), transparent 60%);
 }

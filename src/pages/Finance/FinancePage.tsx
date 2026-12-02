@@ -51,8 +51,8 @@ import { FinancePrivacyProvider } from './FinancePrivacyProvider';
 import { downloadCSV, isPrivacyMode, setPrivacyMode, revealExpiry } from './utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { ToggleButton } from '@/components/ui/toggle-button';
 import PageShell, { PageShellTabs } from '@/components/PageShell';
-import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 /** Server-side max for GET /finance/transactions. */
@@ -374,24 +374,16 @@ function FinanceHeaderActions({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <Button
-        type="button"
-        variant={privacy ? 'tonal' : 'outline'}
-        size="sm"
-        onClick={onTogglePrivacy}
-        aria-pressed={privacy}
+      {/* Kit toggle: round while off, a filled rounded square while on. */}
+      <ToggleButton
+        pressed={privacy}
+        onPressedChange={onTogglePrivacy}
         title={privacy ? 'Privacy on - figures hidden. Tap to reveal.' : 'Hide all figures'}
-        className={cn(
-          'label-kicker relative h-10 w-10 px-0 font-mono text-xs sm:w-auto sm:gap-1.5 sm:px-3',
-          privacy && 'bg-[hsl(var(--primary-container))] text-[hsl(var(--on-primary-container))]',
-        )}
+        className="label-kicker h-10 w-10 px-0 font-mono text-xs sm:w-auto sm:gap-1.5 sm:px-3"
       >
         {privacy ? <VenetianMask className="size-3.5" /> : <Eye className="size-3.5" />}
         <span className="hidden sm:inline">{privacy ? 'Private' : 'Privacy'}</span>
-        {privacy && (
-          <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-[hsl(var(--primary))] ring-2 ring-[hsl(var(--surface-container-low))] motion-safe:animate-pulse" />
-        )}
-      </Button>
+      </ToggleButton>
 
       <div className="relative">
         <Button

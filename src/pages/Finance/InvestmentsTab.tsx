@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogSheetHeader } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AnimatedMoney } from './AnimatedMoney';
 import { useFinanceFormatters } from './useFinancePrivacy';
@@ -393,9 +393,11 @@ function InvestmentDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => !o && requestClose()}>
       <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader className="flex-row items-baseline justify-between gap-3">
-          <DialogTitle>{investment ? 'Edit investment' : 'New investment'}</DialogTitle>
-        </DialogHeader>
+        <DialogSheetHeader
+          title={investment ? 'Edit investment' : 'New investment'}
+          onClose={requestClose}
+          warning={editor.warning}
+        />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Name" className="col-span-2">
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Nifty 50 SIP" />
@@ -561,17 +563,19 @@ function InvestmentDialog({
             <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
           </Field>
         </div>
-        <DialogFooter className="flex-row items-center justify-between">
-          {investment ? (
-            <Button variant="destructive-quiet" onClick={remove}>
+        <DialogFooter className="flex-row items-center gap-2">
+          {investment && (
+            <Button variant="destructive-quiet" size="lg" onClick={remove}>
               <Trash2 className="mr-1 size-4" /> Delete
             </Button>
-          ) : (
-            <span />
           )}
-          <div className="flex gap-2">
-            <EditActions draft={editor} onCancel={onClose} onSave={save} saveLabel={investment ? 'Save' : 'Create'} />
-          </div>
+          <EditActions
+            headed
+            draft={editor}
+            onCancel={onClose}
+            onSave={save}
+            saveLabel={investment ? 'Save' : 'Create investment'}
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>

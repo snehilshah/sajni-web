@@ -19,6 +19,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/ui/search-field';
 import { IntInput } from '@/components/ui/int-input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -54,7 +55,6 @@ import {
   ChevronRight,
   Pencil,
   Repeat,
-  Search,
   Trash2,
 } from '@/components/ui/icons';
 
@@ -237,16 +237,7 @@ export default function RemindersPanel({ createSignal = 0, focusId }: { createSi
         aria-label="Reminder controls"
         className="flex items-center gap-2 rounded-[28px] border border-[hsl(var(--outline-variant))] bg-[hsl(var(--surface-container-low))] p-2.5 sm:p-3"
       >
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search reminders"
-            aria-label="Search reminders"
-            className="h-11 rounded-full bg-[hsl(var(--surface-container))] pl-10"
-          />
-        </div>
+        <SearchField className="flex-1" placeholder="Search reminders" value={search} onValueChange={setSearch} />
         <Button
           variant="tonal"
           className="hidden h-11 gap-2 rounded-full px-4 sm:inline-flex"

@@ -7,7 +7,6 @@ import { format, parseISO, startOfWeek, endOfWeek, endOfMonth } from 'date-fns';
 import { toast } from 'sonner';
 import {
   Plus,
-  Search,
   ArrowUpRight,
   ArrowDownLeft,
   ArrowLeftRight,
@@ -31,7 +30,7 @@ import {
 import { failureText } from '@/lib/errors';
 import { confirmDialog } from '@/lib/confirm';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { FieldSideButton, SearchField } from '@/components/ui/search-field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   DropdownMenu,
@@ -448,27 +447,10 @@ export default function TransactionsTab({
           second, horizontally scrollable so nothing clips on a phone. */}
       <div className="flex flex-col gap-2">
         <div className="flex gap-2">
-          <div className="relative min-w-0 flex-1">
-            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              className="pl-9"
-              placeholder="Search description"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            {search && (
-              <button
-                onClick={() => setSearch('')}
-                aria-label="Clear search"
-                className="absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-[hsl(var(--on-surface)/0.08)] hover:text-foreground focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))]"
-              >
-                <X className="size-4" />
-              </button>
-            )}
-          </div>
-          <Button variant="outline" onClick={() => setManageCats(true)} title="Add / edit categories">
-            <Tags className="size-4 md:mr-1" /> <span className="hidden md:inline">Categories</span>
-          </Button>
+          <SearchField className="flex-1" placeholder="Search transactions" value={search} onValueChange={setSearch} />
+          <FieldSideButton label="Categories" onClick={() => setManageCats(true)}>
+            <Tags className="size-5" />
+          </FieldSideButton>
         </div>
 
         <div className="-mb-0.5 flex gap-2 overflow-x-auto pb-0.5">

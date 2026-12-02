@@ -22,7 +22,7 @@ import { cardClass, CardAccent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogSheetHeader } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useFinanceFormatters } from './useFinancePrivacy';
 import { ACCOUNT_TYPES, ACCOUNT_COLORS, sumMoney } from './utils';
@@ -31,7 +31,7 @@ import NetWorth from './NetWorth';
 import { DateBadge } from '@/components/ui/state-chip';
 import { Money } from './Money';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
-import { EditActions } from '@/components/editor-actions';
+import { EditActions, SheetPrimary } from '@/components/editor-actions';
 import { useFinCardBills } from '@/queries/finance';
 import { CardSheet } from './CardBills';
 
@@ -446,9 +446,11 @@ function AccountDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => !o && requestClose()}>
       <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader className="flex-row items-baseline justify-between gap-3">
-          <DialogTitle>{account ? 'Edit account' : 'New account'}</DialogTitle>
-        </DialogHeader>
+        <DialogSheetHeader
+          title={account ? 'Edit account' : 'New account'}
+          onClose={requestClose}
+          warning={draft.warning}
+        />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Name" className="sm:col-span-2">
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. HDFC Savings" />
@@ -615,17 +617,19 @@ function AccountDialog({
             </div>
           )}
         </div>
-        <DialogFooter className="flex-row items-center justify-between">
-          {account ? (
-            <Button variant="destructive-quiet" onClick={remove}>
+        <DialogFooter className="flex-row items-center gap-2">
+          {account && (
+            <Button variant="destructive-quiet" size="lg" onClick={remove}>
               <Trash2 className="mr-1 size-4" /> Delete
             </Button>
-          ) : (
-            <span />
           )}
-          <div className="flex gap-2">
-            <EditActions draft={draft} onCancel={onClose} onSave={save} saveLabel={account ? 'Save' : 'Create'} />
-          </div>
+          <EditActions
+            headed
+            draft={draft}
+            onCancel={onClose}
+            onSave={save}
+            saveLabel={account ? 'Save' : 'Create account'}
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -689,9 +693,7 @@ function SalaryDialog({
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent showCloseButton={false} className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Credit {account.name}</DialogTitle>
-        </DialogHeader>
+        <DialogSheetHeader title={`Credit ${account.name}`} onClose={onClose} />
         <div className="flex gap-2">
           {(['Salary', 'Bonus'] as const).map((k) => (
             <button
@@ -723,13 +725,10 @@ function SalaryDialog({
           aria-label="Amount"
           autoFocus
         />
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button onClick={submit} disabled={busy || !(value > 0)}>
+        <DialogFooter className="flex-row">
+          <SheetPrimary onClick={submit} disabled={busy || !(value > 0)}>
             Credit {kind.toLowerCase()}
-          </Button>
+          </SheetPrimary>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -808,10 +807,8 @@ function SavingsDialog({
 
   return (
     <Dialog open={!!account} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Reserved on {account.name}</DialogTitle>
-        </DialogHeader>
+      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogSheetHeader title={`Reserved on ${account.name}`} onClose={onClose} />
         <div className="-mt-2 text-xs text-muted-foreground">
           Buckets are virtual. Money stays in the account. Reserved <Money value={reservedTotal} /> of{' '}
           <Money value={account.balance} /> balance.

@@ -9,8 +9,9 @@ import { confirmDialog } from '@/lib/confirm';
 import type { Memo } from '@/types';
 import TagPill from '@/components/TagPill';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/ui/search-field';
 import { Textarea } from '@/components/ui/textarea';
+import { Composer } from '@/components/ui/composer';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import {
@@ -19,9 +20,7 @@ import {
   PinOff,
   Pencil,
   Trash2,
-  Search,
   Loader2,
-  X,
   Copy,
   Check,
   Calendar as CalendarIcon,
@@ -93,51 +92,32 @@ export default function MemosPage() {
       // A reading column: the header shares its edges with the feed.
       columnClassName="max-w-3xl px-4 md:px-8"
       actions={
-        <div className="relative w-full sm:w-64">
-          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-9 pr-8 pl-9"
-          />
-          {search && (
-            <button
-              onClick={() => setSearch('')}
-              className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            >
-              <X className="size-3.5" />
-            </button>
-          )}
-        </div>
+        <SearchField className="w-full sm:w-64" placeholder="Search memos" value={search} onValueChange={setSearch} />
       }
     >
       <div className="flex w-full flex-col gap-6">
-        {/* Composer — first entry of the timeline, on the same edges as
-              every memo below it. Focus draws the ring; rest is tone only. */}
-        <div>
-          <div className="flex items-end gap-1 rounded-3xl bg-[hsl(var(--surface-container-highest))] p-1.5 pl-2.5 transition-shadow focus-within:shadow-[inset_0_0_0_1px_hsl(var(--outline))]">
-            <Textarea
-              ref={draftRef}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="What's on your mind?"
-              title="⌘ + Enter to save"
-              className="max-h-48 min-h-[36px] resize-none border-0 bg-transparent px-1 py-2 text-[14.5px] leading-relaxed shadow-none focus-visible:shadow-none focus-visible:ring-0"
-            />
+        {/* Composer: first entry of the timeline, on the same edges as every
+            memo below it. A pill at rest; focus opens it into a card (Kit). */}
+        <Composer
+          textareaRef={draftRef}
+          value={draft}
+          onChange={setDraft}
+          onKeyDown={handleKeyDown}
+          placeholder="What's on your mind?"
+          focusPlaceholder="What's on your mind? #tags work"
+          title="⌘ + Enter to save"
+          send={
             <Button
               onClick={handleCreate}
               disabled={!draft.trim() || creating}
               size="icon-sm"
-              className="mb-0.5 shrink-0 rounded-full"
               title="Save memo (⌘ + Enter)"
               aria-label="Save memo"
             >
               {creating ? <Loader2 className="size-3.5 animate-spin" /> : <ArrowDown className="size-4" />}
             </Button>
-          </div>
-        </div>
+          }
+        />
 
         {/* Feed */}
         {loading ? (

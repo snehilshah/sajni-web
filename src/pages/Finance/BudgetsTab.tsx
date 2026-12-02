@@ -15,7 +15,7 @@ import { DateBadge } from '@/components/ui/state-chip';
 import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogSheetHeader } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useFinanceFormatters } from './useFinancePrivacy';
 import { CardsSkeleton } from './Skeletons';
@@ -493,9 +493,11 @@ function BudgetDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => !o && requestClose()}>
       <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader className="flex-row items-baseline justify-between gap-3">
-          <DialogTitle>{budget ? 'Edit budget' : 'New budget'}</DialogTitle>
-        </DialogHeader>
+        <DialogSheetHeader
+          title={budget ? 'Edit budget' : 'New budget'}
+          onClose={requestClose}
+          warning={editor.warning}
+        />
 
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-3">
@@ -518,7 +520,7 @@ function BudgetDialog({
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
               <Label className="label-kicker font-mono text-xs text-muted-foreground">
-                Dates <span className="tracking-normal normal-case">(optional)</span>
+                Dates <span className="font-normal tracking-normal normal-case opacity-65">(optional)</span>
               </Label>
               {(startDate || endDate) && (
                 <button
@@ -669,23 +671,20 @@ function BudgetDialog({
           </div>
         </div>
 
-        <DialogFooter className="flex-row items-center justify-between">
-          {budget ? (
-            <Button variant="destructive-quiet" onClick={remove}>
+        <DialogFooter className="flex-row items-center gap-2">
+          {budget && (
+            <Button variant="destructive-quiet" size="lg" onClick={remove}>
               <Trash2 className="mr-1 size-4" /> Delete
             </Button>
-          ) : (
-            <span />
           )}
-          <div className="flex gap-2">
-            <EditActions
-              draft={editor}
-              onCancel={onClose}
-              onSave={save}
-              saveLabel={budget ? 'Save' : 'Create'}
-              disabled={!budget && (saving || !canSave)}
-            />
-          </div>
+          <EditActions
+            headed
+            draft={editor}
+            onCancel={onClose}
+            onSave={save}
+            saveLabel={budget ? 'Save' : 'Create budget'}
+            disabled={!budget && (saving || !canSave)}
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>

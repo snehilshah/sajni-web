@@ -24,6 +24,10 @@ import { placeHref, rememberPlace } from '@/lib/sessionState';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useKeyboardOpen } from '@/hooks/use-keyboard-open';
 import { cn } from '@/lib/utils';
+import { SPATIAL } from '@/lib/motion';
+
+// Set once the nav's indicator has painted, so only later moves stretch.
+let navLanded = false;
 import { readDockWidth, saveDockWidth, useDockMode } from '@/lib/chatDock';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
@@ -184,18 +188,28 @@ function DockNavIcon({
       <motion.span
         style={{ width: size, height: base }}
         className={cn(
-          'relative inline-flex items-center justify-center rounded-full transition-colors',
+          // Kit press: the slot squeezes on the fast spring.
+          'relative inline-flex items-center justify-center rounded-full transition-[color,background-color,transform] duration-[var(--dur-fast)] ease-fast active:scale-90',
           isActive
             ? 'text-[hsl(var(--on-secondary-container))]'
             : 'text-foreground/80 active:bg-[hsl(var(--on-surface)/0.08)]',
         )}
       >
         {isActive && (
+          // Chosen = squarer (Kit): a rounded square, not a circle. It slides
+          // over from the last icon on the spatial spring and stretches in
+          // flight, landing with a small overshoot.
           <motion.span
             layoutId={activeLayoutId}
             style={circle}
-            className="absolute inset-y-0 rounded-full bg-[hsl(var(--secondary-container))]"
-            transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+            // The very first paint lands still; later moves stretch.
+            initial={navLanded ? { scaleX: 1 } : false}
+            animate={{ scaleX: [1, 1.45, 1] }}
+            onAnimationComplete={() => {
+              navLanded = true;
+            }}
+            transition={{ ...SPATIAL, scaleX: { duration: 0.42, times: [0, 0.35, 1], ease: [0.3, 0, 0.2, 1] } }}
+            className="absolute inset-y-0 rounded-selected bg-[hsl(var(--secondary-container))] sheen"
           />
         )}
         {/* Shared-element hover circle, centred on the icon; the shared

@@ -1,5 +1,5 @@
 import { Fragment, startTransition, useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { FrostBackdrop } from '@/components/ui/frost-backdrop';
+import { SkyBackdrop } from '@/components/ui/frost-backdrop';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -1687,8 +1687,8 @@ export default function MediaPage() {
         <BookmarksPanel kind={activeType as 'video' | 'site'} addSignal={bookmarkAddSignal} />
       ) : (
         <div className="relative flex min-w-0 flex-col gap-4">
-          {/* The frosted backdrop behind every view, top to bottom of the page. */}
-          <FrostBackdrop />
+          {/* The sky backdrop behind every view, top to bottom of the page. */}
+          <SkyBackdrop />
           <section aria-label="Library controls" className="relative flex flex-col gap-2.5">
             <div className="flex min-w-0 items-center gap-2">
               <MediaSearchField value={searchQuery} onChange={setSearchQuery} onClear={() => setSearchQuery('')} />

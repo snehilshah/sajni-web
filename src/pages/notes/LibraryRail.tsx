@@ -7,6 +7,7 @@ import type { NoteFolder } from '@/types';
 import { qk } from '@/queries/keys';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/ui/search-field';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   DropdownMenu,
@@ -24,9 +25,7 @@ import {
   Pencil,
   Pin,
   PinOff,
-  Search,
   Trash2,
-  X,
   FolderInput as MoveIcon,
 } from '@/components/ui/icons';
 import { confirmDialog } from '@/lib/confirm';
@@ -314,29 +313,13 @@ export default function LibraryRail(props: LibraryRailProps) {
       </header>
 
       <div className="shrink-0 px-2 pb-2">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={props.search}
-            onChange={(e) => props.onSearch(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') props.onSearch('');
-            }}
-            placeholder="Search notes"
-            aria-label="Search notes"
-            className="h-9 rounded-lg bg-[hsl(var(--surface-container))] pr-8 pl-8 text-sm"
-          />
-          {props.search && (
-            <button
-              type="button"
-              onClick={() => props.onSearch('')}
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              aria-label="Clear search"
-            >
-              <X className="size-3.5" />
-            </button>
-          )}
-        </div>
+        <SearchField
+          size="sm"
+          placeholder="Search notes"
+          value={props.search}
+          onValueChange={props.onSearch}
+          inputClassName="bg-[hsl(var(--surface-container))] focus-visible:rounded-selected focus-visible:bg-[color-mix(in_oklab,hsl(var(--surface-container)),hsl(var(--primary))_10%)]"
+        />
       </div>
 
       <div

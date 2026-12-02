@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { inkOn } from '@/lib/ink';
-import { cn } from '@/lib/utils';
 
 /** Habit names stay short enough to sit in one pill (API enforces too). */
 const HABIT_NAME_MAX = 20;
@@ -34,7 +33,7 @@ import type { Habit, HabitFrequency } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogSheetHeader } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Check, ChevronLeft, ChevronRight, Plus, Trash2 } from '@/components/ui/icons';
@@ -256,9 +255,11 @@ export default function HabitsPage() {
 
       <Dialog open={showForm} onOpenChange={(o) => (o ? setShowForm(true) : closeForm())}>
         <DialogContent showCloseButton={false}>
-          <DialogHeader className="flex-row items-baseline justify-between gap-3">
-            <DialogTitle>{editing ? 'Edit habit' : 'New habit'}</DialogTitle>
-          </DialogHeader>
+          <DialogSheetHeader
+            title={editing ? 'Edit habit' : 'New habit'}
+            onClose={closeForm}
+            warning={editor.warning}
+          />
 
           <div className="flex flex-col gap-4">
             <div className="space-y-1.5">
@@ -343,17 +344,18 @@ export default function HabitsPage() {
             </div>
           </div>
 
-          <DialogFooter className={cn(editing && 'flex-row items-center')}>
+          <DialogFooter className="flex-row items-center gap-2">
             {editing && (
-              <Button variant="destructive-quiet" onClick={() => removeHabit(editing)} className="mr-auto">
+              <Button variant="destructive-quiet" size="lg" onClick={() => removeHabit(editing)}>
                 <Trash2 className="mr-1 size-4" /> Delete
               </Button>
             )}
             <EditActions
+              headed
               draft={editor}
               onCancel={() => setShowForm(false)}
               onSave={() => void saveHabit()}
-              saveLabel={editing ? 'Save' : saving ? 'Creating…' : 'Create'}
+              saveLabel={editing ? 'Save' : saving ? 'Creating…' : 'Create habit'}
               disabled={saving || !form.name.trim()}
             />
           </DialogFooter>

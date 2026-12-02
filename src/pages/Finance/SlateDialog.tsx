@@ -5,7 +5,7 @@ import { finance, type FinSlate } from '@/api';
 import { failureText } from '@/lib/errors';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogSheetHeader } from '@/components/ui/dialog';
 import { ACCOUNT_COLORS } from './utils';
 import { cn } from '@/lib/utils';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
@@ -73,9 +73,7 @@ export default function SlateDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => !o && requestClose()}>
       <DialogContent showCloseButton={false} className="sm:max-w-sm">
-        <DialogHeader className="flex-row items-baseline justify-between gap-3">
-          <DialogTitle>{slate ? 'Edit slate' : 'New slate'}</DialogTitle>
-        </DialogHeader>
+        <DialogSheetHeader title={slate ? 'Edit slate' : 'New slate'} onClose={requestClose} warning={editor.warning} />
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
             <Label className="label-kicker font-mono text-xs text-muted-foreground">Name</Label>
@@ -122,10 +120,11 @@ export default function SlateDialog({
         </div>
         <DialogFooter>
           <EditActions
+            headed
             draft={editor}
             onCancel={onClose}
             onSave={save}
-            saveLabel={slate ? 'Save' : 'Create'}
+            saveLabel={slate ? 'Save' : 'Create slate'}
             disabled={!slate && (saving || !name.trim())}
           />
         </DialogFooter>

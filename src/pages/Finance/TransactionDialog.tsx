@@ -19,7 +19,7 @@ import { confirmDialog } from '@/lib/confirm';
 import { failureText } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
-import { EditActions, UnsavedNotice } from '@/components/editor-actions';
+import { EditActions, SheetPrimary, UnsavedNotice } from '@/components/editor-actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -28,7 +28,7 @@ import { TimePicker } from '@/components/ui/time-picker';
 import { Label } from '@/components/ui/label';
 import { DateBadge } from '@/components/ui/state-chip';
 import { HuePill } from '@/components/ui/hue-pill';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogSheetHeader } from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
@@ -1077,11 +1077,11 @@ export default function TransactionDialog({
         showCloseButton={false}
         className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-xl md:h-[min(35rem,90dvh)] md:max-w-4xl"
       >
-        <DialogHeader>
-          <div className="flex items-baseline justify-between gap-3">
-            <DialogTitle>{txn ? (isRefund ? 'Edit refund' : 'Edit transaction') : 'New transaction'}</DialogTitle>
-          </div>
-        </DialogHeader>
+        <DialogSheetHeader
+          title={txn ? (isRefund ? 'Edit refund' : 'Edit transaction') : 'New transaction'}
+          onClose={requestClose}
+          warning={editor.warning}
+        />
         {/* The fade sits inside the 8px padding, so at rest it touches no content. */}
         <div className="-mx-6 -my-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto [mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-8px),transparent)] px-6 py-2 md:grid md:grid-cols-2 md:gap-6 md:overflow-hidden md:[mask-image:none]">
           <div className="flex flex-col gap-3 md:-mx-1 md:min-h-0 md:overflow-x-hidden md:overflow-y-auto md:px-1 md:py-1">
@@ -1384,41 +1384,33 @@ export default function TransactionDialog({
             {balanceLine && <p className="text-xs text-muted-foreground md:hidden">{balanceLine}</p>}
           </div>
         </div>
-        <DialogFooter className="flex-row items-center justify-between">
-          {txn ? (
-            <Button variant="destructive-quiet" onClick={remove}>
+        {/* From md up the primary sits under the right pane, as wide as it. */}
+        <DialogFooter className="flex-row items-center gap-2">
+          {txn && (
+            <Button variant="destructive-quiet" size="lg" onClick={remove}>
               <Trash2 className="mr-1 size-4" /> Delete
             </Button>
-          ) : (
-            <span />
           )}
-          {txn ? (
-            <div className="flex gap-2">
+          <div className="relative ml-auto flex min-w-0 flex-1 md:w-[calc(50%-0.75rem)] md:flex-none">
+            {txn ? (
               <EditActions
+                headed
                 draft={editor}
                 onCancel={onClose}
                 onSave={() => void save()}
                 saveLabel={pendingLabel ?? 'Save'}
                 disabled={saving}
               />
-            </div>
-          ) : (
-            <div className="flex gap-2">
-              <UnsavedNotice draft={editor} />
-              <Button
-                variant="outline"
-                className={cn(editor.warning && 'text-destructive')}
-                onClick={requestClose}
-                disabled={saving}
-              >
-                {editor.warning ? 'Discard' : 'Cancel'}
-              </Button>
-              <Button onClick={save} disabled={saving} className="gap-1.5">
-                {saving && <M3CookieLoader size="xs" tone="primary" className="!text-primary-foreground" />}
-                Add
-              </Button>
-            </div>
-          )}
+            ) : (
+              <>
+                <SheetPrimary onClick={save} disabled={saving} className="gap-1.5">
+                  {saving && <M3CookieLoader size="xs" tone="primary" className="!text-primary-foreground" />}
+                  Add transaction
+                </SheetPrimary>
+                <UnsavedNotice draft={editor} />
+              </>
+            )}
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
