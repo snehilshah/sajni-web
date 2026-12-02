@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, CreditCard } from '@/components/ui/icons';
 
 import { finance, type FinCardBill, type FinCardBills, type FinTransaction } from '@/api';
 import { DateBadge } from '@/components/ui/state-chip';
+import { RowStatus, daysUntil } from './RowStatus';
 import { SegmentedButton } from '@/components/ui/segmented-button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
@@ -25,28 +26,29 @@ const ordinal = (n: number) => {
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 };
 
-/** The badge a bill wears: due, late, paid or nothing to pay. */
+/** Where a bill stands: a chip only when it needs paying (due, late);
+ *  paid and nothing-to-pay are plain text (RowStatus). */
 function BillBadge({ bill, className }: { bill: FinCardBill; className?: string }) {
   switch (bill.state) {
     case 'paid':
       return (
-        <DateBadge className={className} tone="positive">
-          Paid ✓ {bill.paid_on ? d(bill.paid_on) : ''}
-        </DateBadge>
+        <RowStatus className={className} tone="positive">
+          Paid {bill.paid_on ? d(bill.paid_on) : ''}
+        </RowStatus>
       );
     case 'late':
       return (
-        <DateBadge className={className} tone="alert">
+        <RowStatus className={className} tone="alert">
           Late, was due {d(bill.due_date)}
-        </DateBadge>
+        </RowStatus>
       );
     case 'none':
-      return <DateBadge className={className}>Nothing to pay</DateBadge>;
+      return <RowStatus className={className}>Nothing to pay</RowStatus>;
     default:
       return (
-        <DateBadge className={className} tone="accent">
-          Due {d(bill.due_date)}
-        </DateBadge>
+        <RowStatus className={className} tone="accent">
+          Due {daysUntil(bill.due_date)}
+        </RowStatus>
       );
   }
 }

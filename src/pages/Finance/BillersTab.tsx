@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { format, parseISO, differenceInCalendarDays } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Receipt, Plus, Trash2, Zap, CheckCircle2, Pencil, Archive } from '@/components/ui/icons';
 
@@ -37,6 +37,7 @@ import { useFinanceFormatters } from './useFinancePrivacy';
 import { formatTxnDate, sumMoney } from './utils';
 import { cn } from '@/lib/utils';
 import { Money } from './Money';
+import { RowStatus, daysUntil } from './RowStatus';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions } from '@/components/editor-actions';
 
@@ -267,29 +268,8 @@ function BillerRow({
   onOpen: () => void;
   onPaid: () => void;
 }) {
-  const due = parseISO(biller.next_due_date);
-  const daysAway = differenceInCalendarDays(due, new Date());
-  const overdue = daysAway < 0;
-  const soon = daysAway >= 0 && daysAway <= biller.alert_days;
   const acct = accounts.find((a) => a.id === biller.account_id) || null;
-
-  // Money expected in (Salary) is "expected", not "due". The server says
-  // when this cycle is done (paid), still days off (upcoming), close (due) or
-  // its day passed with nothing recorded.
-  const word = biller.income ? 'Expected' : 'Due';
-  const state = biller.state ?? (overdue ? 'not_recorded' : 'due');
-  const dueLabel =
-    state === 'paid'
-      ? `${biller.income ? 'Came' : 'Paid'} ✓ · ${format(parseISO(biller.state_date || biller.next_due_date), 'd MMM')}`
-      : state === 'not_recorded'
-        ? `Not recorded · ${format(due, 'd MMM')}`
-        : state === 'upcoming'
-          ? `Upcoming in ${daysAway}d`
-          : daysAway === 0
-            ? `${word} today`
-            : daysAway === 1
-              ? `${word} tomorrow`
-              : `${word} in ${daysAway}d`;
+  const status = recurringStatus(biller);
 
   return (
     <motion.li
@@ -349,12 +329,9 @@ function BillerRow({
               </>
             )}
           </div>
-          <DateBadge
-            className="mt-0.5"
-            tone={state === 'paid' ? 'positive' : state === 'not_recorded' ? 'alert' : soon ? 'accent' : 'neutral'}
-          >
-            {dueLabel}
-          </DateBadge>
+          <RowStatus className="mt-0.5" tone={status.tone}>
+            {status.label}
+          </RowStatus>
         </div>
       </button>
 
@@ -362,6 +339,31 @@ function BillerRow({
     </motion.li>
   );
 }
+
+/** How a row reads (the server's state, db.RecurringState): a fixed item
+ *  is never sent a bill, so it's only ever "Coming"; a varying bill with a
+ *  bill day reads "Bill 9 days" until it comes, then "Due 21 days". */
+function recurringStatus(b: FinBiller): { label: string; tone: 'neutral' | 'positive' | 'accent' | 'alert' } {
+  const date = b.state_date || b.next_due_date;
+  switch (b.state) {
+    case 'paid':
+      return { label: `${b.income ? 'Came' : 'Paid'} ${format(parseISO(date), 'd MMM')}`, tone: 'positive' };
+    case 'not_recorded':
+      return { label: 'Not recorded', tone: 'alert' };
+    case 'due':
+      return { label: `Due ${daysUntil(date)}`, tone: 'accent' };
+    case 'awaiting_bill':
+      return { label: `Bill ${daysUntil(date)}`, tone: 'neutral' };
+    default:
+      return { label: `${b.income ? 'Expected' : 'Coming'} ${daysUntil(date)}`, tone: 'neutral' };
+  }
+}
+
+const BILL_DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
+
+/** Only a varying bill paid out, monthly or less often, has a bill day. */
+const takesBillDay = (kind: BillerKind, income: boolean, f: BillerFrequency) =>
+  kind === 'bill' && !income && f !== 'weekly' && f !== 'fortnightly';
 
 function KindBadge({ kind }: { kind: BillerKind }) {
   return <DateBadge>{kind === 'subscription' ? 'Fixed' : 'Varies'}</DateBadge>;
@@ -705,6 +707,9 @@ function BillerDetailSheet({
                 <dl className="flex flex-col gap-0.5 overflow-hidden rounded-xl text-sm">
                   <DetailRow label={biller.income ? 'Into' : 'Paid from'} value={acct?.name || '–'} />
                   <DetailRow label="Category" value={cat?.name || '–'} />
+                  {biller.bill_day && takesBillDay(biller.kind, !!biller.income, biller.frequency) ? (
+                    <DetailRow label="Bill comes" value={`${ordinal(biller.bill_day)} of the month`} />
+                  ) : null}
                   <DetailRow label="Make a task" value={biller.remind_task ? 'On' : 'Off'} />
                   {!biller.income && (
                     <DetailRow
@@ -824,6 +829,7 @@ interface BillerValues {
   alertDays: number;
   notes: string;
   income: boolean;
+  billDay: number | null;
 }
 
 function billerValues(b: FinBiller): BillerValues {
@@ -840,6 +846,7 @@ function billerValues(b: FinBiller): BillerValues {
     alertDays: b.alert_days,
     notes: b.notes,
     income: !!b.income,
+    billDay: b.bill_day ?? null,
   };
 }
 
@@ -859,6 +866,8 @@ function billerPayload(v: BillerValues): Partial<FinBiller> {
     alert_days: v.alertDays,
     notes: v.notes,
     income: v.income,
+    // 0 clears it; only a varying bill paid out keeps one.
+    bill_day: takesBillDay(v.kind, v.income, v.frequency) ? (v.billDay ?? 0) : 0,
   };
 }
 
@@ -892,6 +901,7 @@ function BillerDialog({
   const [alertDays, setAlertDays] = useState(3);
   const [notes, setNotes] = useState('');
   const [income, setIncome] = useState(false);
+  const [billDay, setBillDay] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
 
   const values: BillerValues = {
@@ -907,6 +917,7 @@ function BillerDialog({
     alertDays,
     notes,
     income,
+    billDay,
   };
   const apply = (v: BillerValues) => {
     setName(v.name);
@@ -921,6 +932,7 @@ function BillerDialog({
     setAlertDays(v.alertDays);
     setNotes(v.notes);
     setIncome(v.income);
+    setBillDay(v.billDay);
   };
   const invalid = !name.trim()
     ? 'it needs a name.'
@@ -959,6 +971,7 @@ function BillerDialog({
             alertDays: initial.income ? 0 : 3,
             notes: '',
             income: initial.income,
+            billDay: null,
           }
         : {
             name: '',
@@ -973,6 +986,7 @@ function BillerDialog({
             alertDays: 3,
             notes: '',
             income: false,
+            billDay: null,
           };
     apply(v);
     loadDraft(v);
@@ -1080,9 +1094,44 @@ function BillerDialog({
               : 'The amount is a guess (electricity, Salary with a bonus); the real payment is what counts.'}
           </p>
 
-          <Field label="Next due date">
-            <DatePicker value={nextDueDate} onChange={(d) => d && setNextDueDate(d)} />
-          </Field>
+          {takesBillDay(kind, income, frequency) ? (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Next due date">
+                  <DatePicker value={nextDueDate} onChange={(d) => d && setNextDueDate(d)} />
+                </Field>
+                <Field label="Bill comes on">
+                  <Select
+                    value={billDay == null ? 'none' : String(billDay)}
+                    onValueChange={(v) => setBillDay(v === 'none' ? null : Number(v))}
+                    items={[
+                      { value: 'none', label: '–' },
+                      ...BILL_DAYS.map((n) => ({ value: String(n), label: `${ordinal(n)} of the month` })),
+                    ]}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="–" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">–</SelectItem>
+                      {BILL_DAYS.map((n) => (
+                        <SelectItem key={n} value={String(n)}>
+                          {ordinal(n)} of the month
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+              </div>
+              <p className="-mt-1.5 text-xs text-muted-foreground">
+                From the day the bill comes it reads Due. Left blank, it reads Coming until the due date.
+              </p>
+            </>
+          ) : (
+            <Field label="Next due date">
+              <DatePicker value={nextDueDate} onChange={(d) => d && setNextDueDate(d)} />
+            </Field>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <Field label={income ? 'Into' : 'Paid from'}>
@@ -1156,7 +1205,7 @@ function BillerDialog({
             />
           </div>
 
-          <Field label="Heads-up · days before (0 = the morning of)" className="max-w-[260px]">
+          <Field label="Heads-up, days before the due date" className="max-w-[260px]">
             <IntInput min={0} max={30} value={alertDays} onChange={setAlertDays} />
           </Field>
 

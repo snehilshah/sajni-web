@@ -835,21 +835,31 @@ export default function FinanceDoc() {
         </Callout>
         <FeatureList>
           <Feature name="Each row says where it stands">
+            <p>
+              Only what needs you wears a chip (<em>Due</em>, <em>Not recorded</em>); the rest is plain text, so the
+              list stays calm.
+            </p>
             <ul>
               <li>
-                <strong>Paid ✓ 6 Nov</strong> (or <em>Came ✓</em> for money in): this cycle is done.
+                <strong>Coming 21 days</strong>: nothing is owed yet. A fixed item (ChatGPT, Home Contrib) is never sent
+                a bill, so this is all it says until it's paid. Money in reads <em>Expected 3 days</em>.
               </li>
               <li>
-                <strong>Upcoming in 45d</strong>: nothing to pay yet. Mahanagar Gas, next due 16 January, reads this
-                until 13 January.
+                <strong>Bill 30 days</strong>: a varying bill whose bill hasn't come. Its <em>Bill comes on</em> day (in
+                the item) says when: Mahanagar Gas, bill on the 1st, due 16 January, reads this until 1 January.
               </li>
               <li>
-                <strong>Due in 3d</strong> (or <em>Expected</em>): its day is 3 days off or less, waiting for the
-                payment.
+                <strong>Due 15 days</strong>: the bill has come, counting to its due date. That morning a notification
+                says “Mahanagar Gas bill is out, about ₹981, due 16 Jan”. A bill day later in the month than the due day
+                means the month before: electricity billed on the 26th, due the 16th, comes 26 December for 16 January.
+                With no bill day, a bill reads Coming until its due date.
               </li>
               <li>
-                <strong>Not recorded · 5 Dec</strong>: its day has passed (or it's after 8 pm on it) with nothing
-                recorded.
+                <strong>Paid 30 Nov</strong> (or <em>Came</em> for money in): its last payment is recorded, until that
+                payment's due date passes. Electricity paid on 30 November for 16 December reads this until 16 December.
+              </li>
+              <li>
+                <strong>Not recorded</strong>: its day has passed (or it's after 8 pm on it) with nothing recorded.
               </li>
             </ul>
             <p>
@@ -933,7 +943,7 @@ export default function FinanceDoc() {
           <Feature name="Heads-up and tasks">
             <p>
               <em>Heads-up</em> sets how many days before the due date a notification comes (0 = the morning of; never
-              before 9 am).
+              before 9 am). For a fixed item it reads “ChatGPT Plus tomorrow”.
               <em> Make a task</em> adds a “Pay …” task near each due date. Money you expect gets no heads-up, only the
               8 pm nudge.
             </p>

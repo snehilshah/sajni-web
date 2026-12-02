@@ -1236,8 +1236,10 @@ export interface FinBiller {
   archived: boolean;
   /** Money expected in (Salary), not a payment out. */
   income?: boolean;
-  /** How the row reads: upcoming (more than 3 days off), due (or expected; 3 days or less), paid (this cycle is done; state_date = when), not_recorded (its day passed). */
-  state?: 'upcoming' | 'due' | 'paid' | 'not_recorded';
+  /** A varying bill's day of the month its bill comes (null = none). */
+  bill_day?: number | null;
+  /** How the row reads (db.RecurringState): upcoming (nothing owed yet; state_date = due date), awaiting_bill (state_date = when the bill comes), due (the bill has come), paid (state_date = when) or not_recorded (its day passed). */
+  state?: 'upcoming' | 'awaiting_bill' | 'due' | 'paid' | 'not_recorded';
   state_date?: string;
   last_paid_date: string | null;
   last_paid_amount: number | null;
