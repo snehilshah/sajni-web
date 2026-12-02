@@ -35,7 +35,7 @@ export function Stat({
       <div className="text-xs text-muted-foreground">{label}</div>
       {/* A figure never wraps: a sign or currency symbol alone on a line reads
           as a different number. */}
-      <div className={cn('mt-0.5 font-serif text-2xl font-semibold whitespace-nowrap tabular-nums', TONE[tone])}>
+      <div className={cn('mt-0.5 font-display text-2xl font-semibold whitespace-nowrap tabular-nums', TONE[tone])}>
         {value}
       </div>
       {sub && <div className="mt-0.5 truncate text-xs text-muted-foreground">{sub}</div>}

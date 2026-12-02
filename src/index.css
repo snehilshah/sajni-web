@@ -166,11 +166,17 @@
   --radius-2xl: 28px;
   --radius-3xl: 32px;
 
-  /* Semantic roles. Legacy serif utilities mean display; mono utilities
-     mean UI metadata. Keep these aliases so components need no font names. */
-  --default-font-family: 'Supreme', Arial, Helvetica, sans-serif;
+  /* Semantic roles (trial blend, 2026-12):
+     - sans / heading: Chillax, the app's voice (UI, labels, section heads).
+     - display: Chubbo, page titles and money figures (fixed-width digits).
+     - text: Supreme, what you type and read at length (fields, the
+       Markdown editor, rendered notes).
+     Legacy serif utilities mean heading; mono utilities mean UI metadata. */
+  --default-font-family: 'Chillax', 'Supreme', Arial, Helvetica, sans-serif;
   --font-sans: var(--default-font-family);
-  --font-heading: 'Chubbo', 'Supreme', Arial, Helvetica, sans-serif;
+  --font-heading: 'Chillax', 'Supreme', Arial, Helvetica, sans-serif;
+  --font-display: 'Chubbo', 'Chillax', 'Supreme', Arial, Helvetica, sans-serif;
+  --font-text: 'Supreme', Arial, Helvetica, sans-serif;
   --font-serif: var(--font-heading);
   --font-mono: var(--font-sans);
   --font-code: 'Maple Mono Web', ui-monospace, 'SF Mono', 'Courier New', monospace;
@@ -232,6 +238,13 @@
     -webkit-appearance: none;
     margin: 0;
   }
+  /* What you type is in the reading face (after preflight's font: inherit;
+     a font-* utility on a field still wins). */
+  input,
+  textarea,
+  [contenteditable='true'] {
+    font-family: var(--font-text);
+  }
 }
 
 html {
@@ -246,6 +259,9 @@ body,
 body {
   @apply bg-background text-foreground antialiased;
   font-family: var(--font-sans);
+  /* At 1080p and 125% a stem is barely more than a pixel wide, so a
+     lighter weight greys out; Medium keeps the strokes solid. */
+  font-weight: 500;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -418,7 +434,7 @@ samp,
    components layer so Tailwind utilities on the same element override it. */
 @layer components {
   .money {
-    font-family: var(--font-heading);
+    font-family: var(--font-display);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0;
@@ -441,7 +457,9 @@ samp,
 
 /* M3 type roles */
 .m3-display,
-.m3-headline,
+.m3-headline {
+  font-family: var(--font-display);
+}
 .m3-title,
 .m3-title-sm {
   font-family: var(--font-heading);
@@ -477,7 +495,7 @@ samp,
 .m3-body {
   font-size: 0.875rem;
   line-height: 1.5;
-  font-weight: 400;
+  font-weight: 500;
 }
 .m3-label {
   font-size: 0.8125rem;
@@ -657,6 +675,11 @@ h1 {
   font-weight: 650;
   letter-spacing: -0.02em;
 }
+/* Page titles are display type (they carry .serif / font-serif). */
+h1,
+h1:is(.serif, .font-serif) {
+  font-family: var(--font-display);
+}
 em,
 .italic {
   font-style: italic;
@@ -726,6 +749,8 @@ em,
    ============================================================ */
 .prose-sajni {
   color: hsl(var(--foreground));
+  font-family: var(--font-text);
+  font-weight: 450;
   line-height: 1.68;
 }
 .prose-sajni h1,

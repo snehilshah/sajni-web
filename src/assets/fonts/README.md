@@ -4,28 +4,36 @@ Self-host only WOFF2 files used by the site. `src/styles/fonts.css` declares
 the faces; `src/index.css` maps semantic roles. Components use roles, never
 individual family names.
 
-| Role                 | Family         | Existing aliases                                                      |
-| -------------------- | -------------- | --------------------------------------------------------------------- |
-| Headings and display | Chubbo         | `font-heading`, `font-serif`, `.serif`, M3 display/title roles, h1–h6 |
-| Body and UI labels   | Supreme        | `font-sans`, `font-mono`, `.mono`, M3 body/label roles                |
-| Source code          | Maple Mono Web | `font-code`, pre/code/samp, Markdown and editor code                  |
+| Role                       | Family         | Aliases                                                                 |
+| -------------------------- | -------------- | ----------------------------------------------------------------------- |
+| UI, labels, section heads  | Chillax        | `font-sans`, `font-heading`, `font-serif`, `.serif`, `font-mono`, h2–h6 |
+| Page titles, money figures | Chubbo         | `font-display`, `h1`, `.m3-display`, `.m3-headline`, `.money`           |
+| Typed and long-read text   | Supreme        | `font-text`, inputs, textareas, the Markdown editor, `.prose-sajni`     |
+| Source code                | Maple Mono Web | `font-code`, pre/code/samp, Markdown and editor code                    |
 
-`font-mono` is a legacy metadata role, so UI labels continue to use Supreme.
-Use `font-code` for new source-code surfaces. Keyboard hint chips use Supreme.
+The blend is a trial (2026-12) to settle after use. Body text is Chillax 500:
+at 1080p and 125% scaling a lighter weight greys out (hinting changes nothing
+in Chrome on Linux; weight does). Supreme is 450 in the editor and prose.
+Chillax has no italic (synthesised), no ₹ (falls back to Supreme) and no
+tabular figures (money stays on Chubbo). `font-mono` is a legacy metadata
+role. Use `font-code` for new source-code surfaces.
 
 ## Loading
 
 CSS imports these assets through relative URLs, so Vite produces hashed URLs
-for cache invalidation. `index.html` preloads only the upright Chubbo and Supreme
+for cache invalidation. `index.html` preloads only the upright Chillax and Chubbo
 variable faces; Vite rewrites those links to the same emitted assets. Italics
 and code faces download only when used. All faces use `font-display: swap`.
 No external font service, runtime loader, or `local()` lookup is needed.
 
-Chubbo supports weights 200–700; Supreme supports 100–800. Both include genuine
+Chillax and Chubbo support weights 200–700; Supreme supports 100–800. Chubbo and Supreme include genuine
 variable italics. Use `font-weight` rather than family-specific variation axes.
 
 ## Sources and attribution
 
+- Chillax: supplied `Chillax_Complete/Fonts/WEB/fonts` (variable, upright only),
+  © Indian Type Foundry, Fontshare Free Font License (`chillax/FFL.txt`).
+  [Fontshare source](https://www.fontshare.com/fonts/chillax).
 - Chubbo: supplied `Chubbo_Complete/Fonts/WEB/fonts`, designed by Rafał Buchner,
   © 2026 Indian Type Foundry. [Fontshare source](https://www.fontshare.com/fonts/chubbo).
 - Supreme: supplied `Supreme_Complete/Fonts/WEB/fonts`, designed by Jérémie Hornus

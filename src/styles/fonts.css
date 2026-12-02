@@ -1,5 +1,16 @@
 /* Self-hosted WOFF2. CSS URLs let Vite hash and cache each font independently. */
 
+/* Chillax — Manushi Parikh, © Indian Type Foundry (Fontshare, FFL). Upright
+   only: italics are synthesised. No ₹ and no tabular digits, so ₹ falls back
+   to Supreme and money figures stay on Chubbo. fontshare.com/fonts/chillax */
+@font-face {
+  font-family: 'Chillax';
+  src: url('../assets/fonts/chillax/Chillax-Variable.woff2') format('woff2');
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Chubbo — Rafał Buchner, © 2026 Indian Type Foundry. fontshare.com/fonts/chubbo */
 @font-face {
   font-family: 'Chubbo';

@@ -5,7 +5,9 @@
 .sajni-editor .cm-editor {
   background: transparent;
   color: hsl(var(--foreground));
-  font-family: var(--font-sans);
+  /* Writing is in the reading face; headings stay in the heading face. */
+  font-family: var(--font-text);
+  font-weight: 450;
   font-size: 1rem;
 }
 .sajni-editor .cm-editor.cm-focused {
