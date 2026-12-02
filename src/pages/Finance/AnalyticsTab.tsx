@@ -329,7 +329,9 @@ function Section({
 function RecurringThisMonth({ data }: { data: FinAnalytics }) {
   const navigate = useNavigate();
   const items = data.recurring_items;
-  const figure = (c: FinAnalytics['recurring_items'][number]) => c.paid ?? c.amount;
+  // A bill paid in parts and not done counts at its estimate until it's more.
+  const figure = (c: FinAnalytics['recurring_items'][number]) =>
+    c.state === 'part_paid' ? Math.max(c.paid ?? 0, c.amount) : (c.paid ?? c.amount);
   const expected = items.reduce((s, c) => s + figure(c), 0) || 1;
   const paid = items.reduce((s, c) => s + (c.paid ?? 0), 0);
   return (
@@ -350,7 +352,12 @@ function RecurringThisMonth({ data }: { data: FinAnalytics }) {
               className="h-full border-r-2 border-[hsl(var(--card))] last:border-r-0"
               style={{
                 width: `${(figure(c) / expected) * 100}%`,
-                background: c.state === 'paid' ? c.color || 'hsl(var(--primary))' : 'transparent',
+                background:
+                  c.state === 'paid'
+                    ? c.color || 'hsl(var(--primary))'
+                    : c.state === 'part_paid'
+                      ? `linear-gradient(to right, ${c.color || 'hsl(var(--primary))'} ${((c.paid ?? 0) / figure(c)) * 100}%, transparent 0)`
+                      : 'transparent',
               }}
             />
           ))}
@@ -367,6 +374,11 @@ function RecurringThisMonth({ data }: { data: FinAnalytics }) {
                 <span className="truncate text-sm">{c.name}</span>
                 {c.state === 'paid' && c.paid_on && (
                   <RowStatus tone="positive">Paid {format(parseISO(c.paid_on), 'd MMM')}</RowStatus>
+                )}
+                {c.state === 'part_paid' && (
+                  <RowStatus>
+                    <Money value={c.paid ?? 0} /> so far
+                  </RowStatus>
                 )}
                 {c.state === 'to_come' && <RowStatus>Coming {daysUntil(c.due)}</RowStatus>}
                 {c.state === 'not_recorded' && <RowStatus tone="alert">Not recorded</RowStatus>}

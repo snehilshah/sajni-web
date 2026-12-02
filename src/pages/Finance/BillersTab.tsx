@@ -306,9 +306,14 @@ function BillerRow({
             ) : null}
           </div>
           <div className="mt-0.5 truncate text-xs text-muted-foreground">
-            {FREQ_LABEL[biller.frequency]}
-            {acct ? ` · ${biller.income ? 'into' : 'from'} ${acct.name}` : ''} ·{' '}
-            {biller.kind === 'bill' ? 'varies' : 'fixed'}
+            {[
+              FREQ_LABEL[biller.frequency],
+              acct ? `${biller.income ? 'into' : 'from'} ${acct.name}` : '',
+              biller.kind === 'bill' ? 'varies' : 'fixed',
+              biller.in_parts ? 'in parts' : '',
+            ]
+              .filter(Boolean)
+              .join(', ')}
           </div>
         </div>
 
@@ -329,14 +334,35 @@ function BillerRow({
               </>
             )}
           </div>
-          <RowStatus className="mt-0.5" tone={status.tone}>
-            {status.label}
-          </RowStatus>
+          {biller.in_parts && biller.so_far != null ? (
+            <PartsStatus biller={biller} status={status} />
+          ) : (
+            <RowStatus className="mt-0.5" tone={status.tone}>
+              {status.label}
+            </RowStatus>
+          )}
         </div>
       </button>
 
       {!biller.archived && <PayPopover biller={biller} onPaid={onPaid} />}
     </motion.li>
+  );
+}
+
+/** A bill paid in parts with payments on it: "₹3,000 so far" in plain text,
+ *  then when it's due a chip ("Due 6 days", or "Not done" once the due date
+ *  passes without it being marked done), else when it's next ("bill 18 days"). */
+function PartsStatus({ biller, status }: { biller: FinBiller; status: ReturnType<typeof recurringStatus> }) {
+  const chip = status.tone === 'accent' || status.tone === 'alert';
+  const date = biller.state_date || biller.next_due_date;
+  return (
+    <div className="mt-0.5 flex items-center justify-end gap-1.5">
+      <RowStatus>
+        <Money value={biller.so_far ?? 0} /> so far
+        {!chip && `, ${biller.state === 'awaiting_bill' ? 'bill' : 'due'} ${daysUntil(date)}`}
+      </RowStatus>
+      {chip && <RowStatus tone={status.tone}>{biller.state === 'not_recorded' ? 'Not done' : status.label}</RowStatus>}
+    </div>
   );
 }
 
@@ -400,7 +426,11 @@ function ordinal(n: number): string {
 
 // ─── Pay popover: record a payment OR attach existing transactions ─────────
 
-function PayPopover({ biller, onPaid }: { biller: FinBiller; onPaid: () => void }) {
+/** Mark a cycle paid; on an item paid in parts, add a payment to its open
+ *  bill (and Mark done once it's all paid). button = the detail sheet's
+ *  "Add a payment" instead of the row's tick. */
+function PayPopover({ biller, onPaid, button }: { biller: FinBiller; onPaid: () => void; button?: boolean }) {
+  const parts = !!biller.in_parts;
   const { formatMoney } = useFinanceFormatters();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'record' | 'attach'>('record');
@@ -417,8 +447,13 @@ function PayPopover({ biller, onPaid }: { biller: FinBiller; onPaid: () => void 
     setMode('record');
     // Bills ask for the actual amount (best guess = last paid, else estimate);
     // subscriptions prefill the fixed amount.
-    const guess = biller.kind === 'bill' ? (biller.last_paid_amount ?? 0) || biller.amount : biller.amount;
-    setAmount(guess > 0 ? String(guess) : '');
+    // A part of a bill paid in parts: what's left of the estimate.
+    const guess = biller.in_parts
+      ? Math.max(0, biller.amount - (biller.so_far ?? 0))
+      : biller.kind === 'bill'
+        ? (biller.last_paid_amount ?? 0) || biller.amount
+        : biller.amount;
+    setAmount(guess > 0 ? String(Math.round(guess * 100) / 100) : '');
     setPaidDate(format(new Date(), 'yyyy-MM-dd'));
     setPicked(new Set());
     finance
@@ -427,11 +462,28 @@ function PayPopover({ biller, onPaid }: { biller: FinBiller; onPaid: () => void 
       .catch(() => setRecent([]));
   }, [open, biller]);
 
-  const done = (r: { already_paid: boolean }) => {
+  const dueLabel = format(parseISO(biller.next_due_date), 'd MMM');
+  const done = (r: { already_paid: boolean; done?: boolean; so_far?: number }) => {
     if (r.already_paid) toast.info('This cycle was already recorded. The due date rolled forward.');
+    else if (parts && !r.done) toast.success(`Added to the ${dueLabel} bill, ${formatMoney(r.so_far ?? 0)} so far`);
     else toast.success(`${biller.name} marked paid`);
     setOpen(false);
     onPaid();
+  };
+
+  const markDone = async () => {
+    setBusy(true);
+    try {
+      const r = await finance.markBillerDone(biller.id, { due_date: biller.next_due_date });
+      if (r.already_done) toast.info('This bill was already done.');
+      else toast.success(`${biller.name} done, ${formatMoney(r.amount ?? 0)}`);
+      setOpen(false);
+      onPaid();
+    } catch (e) {
+      toast.error(failureText(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const record = async () => {
@@ -483,18 +535,29 @@ function PayPopover({ biller, onPaid }: { biller: FinBiller; onPaid: () => void 
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        title="Mark this cycle as paid"
-        aria-label={`Mark ${biller.name} paid`}
-        className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-[hsl(var(--on-surface)/0.08)] hover:text-primary focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))]"
-      >
-        <CheckCircle2 className="size-4.5" />
-      </PopoverTrigger>
+      {button ? (
+        <PopoverTrigger render={<Button variant="secondary" className="flex-1" />}>Add a payment</PopoverTrigger>
+      ) : (
+        <PopoverTrigger
+          title={parts ? 'Add a payment to this bill' : 'Mark this cycle as paid'}
+          aria-label={parts ? `Add a payment to ${biller.name}` : `Mark ${biller.name} paid`}
+          className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-[hsl(var(--on-surface)/0.08)] hover:text-primary focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))]"
+        >
+          <CheckCircle2 className="size-4.5" />
+        </PopoverTrigger>
+      )}
       <PopoverContent align="end" className="w-80 gap-3">
         <div className="flex flex-col gap-0.5">
-          <span className="text-sm font-medium">Mark “{biller.name}” paid</span>
+          <span className="text-sm font-medium">
+            {parts ? `Add a payment to “${biller.name}”` : `Mark “${biller.name}” paid`}
+          </span>
           <span className="font-mono text-xs text-muted-foreground">
-            cycle due {format(parseISO(biller.next_due_date), 'd MMM')}
+            {parts ? 'bill' : 'cycle'} due {dueLabel}
+            {parts && biller.so_far != null && (
+              <>
+                , <Money value={biller.so_far} /> so far
+              </>
+            )}
           </span>
         </div>
 
@@ -514,7 +577,7 @@ function PayPopover({ biller, onPaid }: { biller: FinBiller; onPaid: () => void 
           <div className="flex flex-col gap-2.5">
             <div className="flex flex-col gap-1">
               <Label className="label-kicker font-mono text-xs text-muted-foreground">
-                {biller.kind === 'bill' ? 'Actual amount' : 'Amount'}
+                {biller.kind === 'bill' && !parts ? 'Actual amount' : 'Amount'}
               </Label>
               <Input
                 inputMode="decimal"
@@ -534,7 +597,7 @@ function PayPopover({ biller, onPaid }: { biller: FinBiller; onPaid: () => void 
                 : 'No linked account. Pick one on the biller to post a transaction.'}
             </p>
             <Button onClick={record} disabled={busy || !biller.account_id} className="w-full">
-              {busy ? 'Saving…' : 'Record payment'}
+              {busy ? 'Saving…' : parts ? 'Add payment' : 'Record payment'}
             </Button>
           </div>
         ) : (
@@ -578,9 +641,14 @@ function PayPopover({ biller, onPaid }: { biller: FinBiller; onPaid: () => void 
               Links transactions you already logged. Nothing new is posted.
             </p>
             <Button onClick={attach} disabled={busy || picked.size === 0} className="w-full">
-              {busy ? 'Saving…' : picked.size === 0 ? 'Attach' : `Attach ${picked.size} · ${formatMoney(pickedSum)}`}
+              {busy ? 'Saving…' : picked.size === 0 ? 'Attach' : `Attach ${picked.size} (${formatMoney(pickedSum)})`}
             </Button>
           </div>
+        )}
+        {parts && biller.so_far != null && (
+          <Button variant="outline" onClick={markDone} disabled={busy} className="w-full">
+            Mark done at <Money value={biller.so_far} />
+          </Button>
         )}
       </PopoverContent>
     </Popover>
@@ -622,6 +690,46 @@ function BillerDetailSheet({
       toast.error(failureText(e));
     }
   };
+
+  const refresh = () => {
+    if (!biller) return;
+    qc.invalidateQueries({ queryKey: qk.finance.billerPayments(biller.id) });
+    onChanged();
+  };
+  // Paid in parts: the open bill, a part taken out, Mark done, Reopen.
+  const parts = !!biller?.in_parts;
+  const openBill = parts ? payments.find((p) => p.done === false) : undefined;
+  const history = payments.filter((p) => p !== openBill);
+  const takeOut = async (paymentId: number, txnId: number) => {
+    if (!biller) return;
+    if (!(await confirmDialog('Take this payment out of the bill? The transaction stays.'))) return;
+    try {
+      await finance.unlinkBillerPayment(biller.id, paymentId, txnId);
+      refresh();
+    } catch (e) {
+      toast.error(failureText(e));
+    }
+  };
+  const markDone = async () => {
+    if (!biller) return;
+    try {
+      const r = await finance.markBillerDone(biller.id, { due_date: openBill?.due_date });
+      toast.success(`${biller.name} done, ${formatMoney(r.amount ?? 0)}`);
+      refresh();
+    } catch (e) {
+      toast.error(failureText(e));
+    }
+  };
+  const reopen = async (due: string) => {
+    if (!biller) return;
+    try {
+      await finance.markBillerDone(biller.id, { due_date: due, done: false });
+      refresh();
+    } catch (e) {
+      toast.error(failureText(e));
+    }
+  };
+  const { formatMoney } = useFinanceFormatters();
 
   const acct = biller ? accounts.find((a) => a.id === biller.account_id) : null;
   const cat = biller ? categories.find((c) => c.id === biller.category_id) : null;
@@ -710,6 +818,7 @@ function BillerDetailSheet({
                   {biller.bill_day && takesBillDay(biller.kind, !!biller.income, biller.frequency) ? (
                     <DetailRow label="Bill comes" value={`${ordinal(biller.bill_day)} of the month`} />
                   ) : null}
+                  {!biller.income && <DetailRow label="Paid in parts" value={parts ? 'On' : 'Off'} />}
                   <DetailRow label="Make a task" value={biller.remind_task ? 'On' : 'Off'} />
                   {!biller.income && (
                     <DetailRow
@@ -725,16 +834,69 @@ function BillerDetailSheet({
                 </dl>
               </section>
 
+              {/* Paid in parts: the open bill */}
+              {parts && !biller.archived && (
+                <section>
+                  <h3 className="mb-2 text-sm font-medium text-muted-foreground">
+                    This bill, due {format(parseISO(openBill?.due_date ?? biller.next_due_date), 'd MMM')}
+                  </h3>
+                  <ul className="flex flex-col gap-0.5 overflow-hidden rounded-xl">
+                    {openBill?.txns.map((t) => (
+                      <li key={t.id} className="flex items-center gap-3 rounded-md bg-card px-3 py-2.5">
+                        <span className="w-12 shrink-0 text-xs text-muted-foreground">
+                          {format(parseISO(t.txn_at), 'd MMM')}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm">{t.description || 'Transaction'}</span>
+                          {t.account_name && (
+                            <span className="block truncate text-xs text-muted-foreground">{t.account_name}</span>
+                          )}
+                        </span>
+                        <span className="shrink-0 text-sm tabular-nums">
+                          <Money value={t.amount} />
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => takeOut(openBill.id, t.id)}
+                          className="rounded px-1 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))]"
+                        >
+                          Take out
+                        </button>
+                      </li>
+                    ))}
+                    <li className="flex items-center justify-between gap-3 rounded-md bg-card px-3 py-2.5 text-sm">
+                      <span className="text-muted-foreground">
+                        {openBill ? 'So far' : 'Nothing paid yet'}
+                        {biller.amount > 0 && (
+                          <>
+                            , of about <Money value={biller.amount} />
+                          </>
+                        )}
+                      </span>
+                      <span className="tabular-nums">
+                        <Money value={openBill?.amount ?? 0} />
+                      </span>
+                    </li>
+                  </ul>
+                  <div className="mt-2 flex gap-2">
+                    <PayPopover biller={biller} onPaid={refresh} button />
+                    <Button className="flex-1" onClick={markDone} disabled={!openBill}>
+                      Mark done
+                    </Button>
+                  </div>
+                </section>
+              )}
+
               {/* Payment history */}
               <section>
-                <h3 className="mb-2 text-sm font-medium text-muted-foreground">Cycles</h3>
+                <h3 className="mb-2 text-sm font-medium text-muted-foreground">{parts ? 'Earlier bills' : 'Cycles'}</h3>
                 {isLoading ? (
                   <div className="py-4 text-center text-xs text-muted-foreground">Loading…</div>
-                ) : payments.length === 0 ? (
+                ) : history.length === 0 ? (
                   <p className="text-sm text-muted-foreground">None yet</p>
                 ) : (
                   <ul className="flex flex-col gap-0.5 overflow-hidden rounded-xl">
-                    {payments.map((p) => (
+                    {history.map((p, i) => (
                       <li key={p.id} className="rounded-md bg-card px-3 py-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-sm">
@@ -750,14 +912,28 @@ function BillerDetailSheet({
                           </span>
                         </div>
                         <div className="mt-0.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                          <span>For {format(parseISO(p.due_date), 'd MMM')}</span>
-                          <button
-                            type="button"
-                            onClick={() => unlink(p.id)}
-                            className="rounded px-1 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))]"
-                          >
-                            Unlink
-                          </button>
+                          <span>
+                            For {format(parseISO(p.due_date), 'd MMM')}
+                            {parts && p.txns.length > 1 ? `, ${p.txns.length} payments` : ''}
+                          </span>
+                          <span className="flex gap-1">
+                            {parts && i === 0 && !openBill && (
+                              <button
+                                type="button"
+                                onClick={() => reopen(p.due_date)}
+                                className="rounded px-1 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))]"
+                              >
+                                Reopen
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => unlink(p.id)}
+                              className="rounded px-1 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))]"
+                            >
+                              Unlink
+                            </button>
+                          </span>
                         </div>
                         {p.txns.length > 0 && (
                           <ul className="mt-1.5 flex flex-col gap-1">
@@ -767,11 +943,24 @@ function BillerDetailSheet({
                                 className="flex items-center justify-between gap-2 text-xs text-muted-foreground"
                               >
                                 <span className="truncate">
-                                  ↳ {t.description || 'Transaction'}
-                                  {t.account_name ? ` · ${t.account_name}` : ''}
+                                  ↳ {parts && `${format(parseISO(t.txn_at), 'd MMM')}, `}
+                                  {t.description || 'Transaction'}
+                                  {t.account_name ? `, ${t.account_name}` : ''}
                                 </span>
-                                <span className="shrink-0 font-mono tabular-nums">
-                                  <Money value={t.amount} />
+                                <span className="flex shrink-0 items-center gap-1">
+                                  <span className="font-mono tabular-nums">
+                                    <Money value={t.amount} />
+                                  </span>
+                                  {parts && p.txns.length > 1 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => takeOut(p.id, t.id)}
+                                      aria-label="Take this payment out of the bill"
+                                      className="rounded px-1 text-xs outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))]"
+                                    >
+                                      Take out
+                                    </button>
+                                  )}
                                 </span>
                               </li>
                             ))}
@@ -830,6 +1019,7 @@ interface BillerValues {
   notes: string;
   income: boolean;
   billDay: number | null;
+  inParts: boolean;
 }
 
 function billerValues(b: FinBiller): BillerValues {
@@ -847,6 +1037,7 @@ function billerValues(b: FinBiller): BillerValues {
     notes: b.notes,
     income: !!b.income,
     billDay: b.bill_day ?? null,
+    inParts: !!b.in_parts,
   };
 }
 
@@ -868,6 +1059,7 @@ function billerPayload(v: BillerValues): Partial<FinBiller> {
     income: v.income,
     // 0 clears it; only a varying bill paid out keeps one.
     bill_day: takesBillDay(v.kind, v.income, v.frequency) ? (v.billDay ?? 0) : 0,
+    in_parts: !v.income && v.inParts,
   };
 }
 
@@ -902,6 +1094,7 @@ function BillerDialog({
   const [notes, setNotes] = useState('');
   const [income, setIncome] = useState(false);
   const [billDay, setBillDay] = useState<number | null>(null);
+  const [inParts, setInParts] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const values: BillerValues = {
@@ -918,6 +1111,7 @@ function BillerDialog({
     notes,
     income,
     billDay,
+    inParts,
   };
   const apply = (v: BillerValues) => {
     setName(v.name);
@@ -933,6 +1127,7 @@ function BillerDialog({
     setNotes(v.notes);
     setIncome(v.income);
     setBillDay(v.billDay);
+    setInParts(v.inParts);
   };
   const invalid = !name.trim()
     ? 'it needs a name.'
@@ -972,6 +1167,7 @@ function BillerDialog({
             notes: '',
             income: initial.income,
             billDay: null,
+            inParts: false,
           }
         : {
             name: '',
@@ -987,6 +1183,7 @@ function BillerDialog({
             notes: '',
             income: false,
             billDay: null,
+            inParts: false,
           };
     apply(v);
     loadDraft(v);
@@ -1193,6 +1390,14 @@ function BillerDialog({
                 onChange={setAutoRenew}
                 disabled={accountID == null}
                 disabledReason="pick an account first"
+              />
+            )}
+            {!income && (
+              <CheckRow
+                label="Paid in parts"
+                desc="For a bill you pay in pieces (an advance, then the rest). Payments add up on the bill until you mark it done."
+                checked={inParts}
+                onChange={setInParts}
               />
             )}
             <CheckRow

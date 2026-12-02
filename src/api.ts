@@ -1043,7 +1043,8 @@ export interface FinRecurringCycle {
   amount: number;
   color: string;
   due: string;
-  state: 'paid' | 'to_come' | 'not_recorded';
+  /** part_paid: a bill paid in parts, not marked done (paid = so far). */
+  state: 'paid' | 'part_paid' | 'to_come' | 'not_recorded';
   paid_on: string | null;
   paid: number | null;
   /** The cycle before's payment, for "was ₹3,930". */
@@ -1331,6 +1332,10 @@ export interface FinBiller {
   income?: boolean;
   /** A varying bill's day of the month its bill comes (null = none). */
   bill_day?: number | null;
+  /** Paid in parts: payments add up on the open bill until it's marked done. */
+  in_parts?: boolean;
+  /** Paid in parts: what the open bill holds so far (null = nothing yet). */
+  so_far?: number | null;
   /** How the row reads (db.RecurringState): upcoming (nothing owed yet; state_date = due date), awaiting_bill (state_date = when the bill comes), due (the bill has come), paid (state_date = when) or not_recorded (its day passed). */
   state?: 'upcoming' | 'awaiting_bill' | 'due' | 'paid' | 'not_recorded';
   state_date?: string;
@@ -1367,6 +1372,8 @@ export interface FinBillerPayment {
   paid_date: string;
   amount: number;
   auto: boolean;
+  /** false: a bill paid in parts, still open. */
+  done?: boolean;
   txns: FinBillerPaymentTxn[];
 }
 
@@ -1748,18 +1755,32 @@ export const finance = {
   /** due_date: the cycle shown, so a second tap can't pay the next one too. */
   payBiller: (
     id: number,
-    data?: { paid_date?: string; due_date?: string; amount?: number; attach_txn_ids?: number[] },
+    data?: { paid_date?: string; due_date?: string; amount?: number; attach_txn_ids?: number[]; done?: boolean },
   ) =>
-    request<{ status: string; txn_id: number; already_paid: boolean; next_due_date: string }>(
-      '/finance/billers/' + id + '/pay',
+    request<{
+      status: string;
+      txn_id: number;
+      already_paid: boolean;
+      next_due_date: string;
+      in_parts?: boolean;
+      done?: boolean;
+      so_far?: number;
+    }>('/finance/billers/' + id + '/pay', { method: 'POST', body: JSON.stringify(data || {}) }),
+  listBillerPayments: (id: number) => request<FinBillerPayment[]>('/finance/billers/' + id + '/payments'),
+  /** Undo one recorded cycle: it's due again; its transactions stay. With
+   *  txnId, take only that payment out of a bill paid in parts. */
+  unlinkBillerPayment: (id: number, paymentId: number, txnId?: number) =>
+    request<{ status: string; next_due_date: string }>(
+      '/finance/billers/' + id + '/payments/' + paymentId + (txnId ? '?txn_id=' + txnId : ''),
+      { method: 'DELETE' },
+    ),
+  /** Paid in parts: finish the open bill (or due_date's) at what's in it;
+   *  done=false reopens the latest bill. */
+  markBillerDone: (id: number, data?: { due_date?: string; done?: boolean }) =>
+    request<{ status: string; already_done?: boolean; next_due_date: string; amount?: number }>(
+      '/finance/billers/' + id + '/done',
       { method: 'POST', body: JSON.stringify(data || {}) },
     ),
-  listBillerPayments: (id: number) => request<FinBillerPayment[]>('/finance/billers/' + id + '/payments'),
-  /** Undo one recorded cycle: it's due again; its transactions stay. */
-  unlinkBillerPayment: (id: number, paymentId: number) =>
-    request<{ status: string; next_due_date: string }>('/finance/billers/' + id + '/payments/' + paymentId, {
-      method: 'DELETE',
-    }),
   /** Things paid (or received) monthly that aren't recurring items yet. */
   recurringSuggestions: () => request<FinRecurringSuggestion[]>('/finance/billers/suggestions'),
   dismissRecurringSuggestion: (key: string) =>

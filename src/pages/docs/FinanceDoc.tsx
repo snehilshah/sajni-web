@@ -144,7 +144,9 @@ export default function FinanceDoc() {
             <p>
               This month's cycles of your Recurring items: a bar of what's paid out of what's expected, then each one
               with “Paid 6 Nov”, “Coming 3 days” or “Not recorded”. A changed amount shows what it was. Claude paid on
-              31 October for 1 November counts in November.
+              31 October for 1 November counts in November. A bill paid in parts and not marked done reads “₹3,000 so
+              far”, and out of the ordinary compares whole bills: electricity's ₹3,000 advance plus ₹3,930 is one ₹6,930
+              bill, not two small payments.
             </p>
           </Feature>
           <Feature name="Spending calendar">
@@ -967,6 +969,37 @@ export default function FinanceDoc() {
               <em> Unlink</em> on a cycle undoes it: if Sajni ticked Netflix with a ₹649 payment that was something
               else, unlink it and that cycle is due again. The transaction itself stays as it is.
             </p>
+          </Feature>
+          <Feature name="Bills paid in parts">
+            <p>
+              Some bills you pay in pieces: electricity, sometimes an advance and the rest once the bill comes,
+              sometimes all at once. Turn on <em>Paid in parts</em> on the item. Every payment that fits then adds to
+              its open bill, and the bill is paid only when you mark it done; nothing else moves it on.
+            </p>
+            <Callout>
+              <strong>Example.</strong> MSEDCL Electricity, due the 16th, about ₹6,600. On 8 October you pay a ₹3,000
+              advance: it joins the bill due 16 November (the oldest one not done), and the row reads “₹3,000 so far”.
+              On 3 November you pay the rest, ₹3,930: the bill holds ₹6,930. You tap <em>Mark done</em> and the item
+              moves to 16 December. November's bill you pay in one go, ₹6,320 on 30 November: it joins the 16 December
+              bill, and the phone's notification has <em>Mark done</em> right on it.
+            </Callout>
+            <ul>
+              <li>
+                A payment joins if it fits the item (its account, or a word of its name) and is up to double the guess;
+                one from before your last bill was paid doesn't.
+              </li>
+              <li>
+                Open the item for <em>This bill</em>: its payments, <em>Add a payment</em> (record one or attach ones
+                already in Sajni), <em>Mark done</em>, and <em>Take out</em> for a payment that isn't part of it.{' '}
+                <em>Reopen</em> on the last bill opens it again if you marked it done too soon.
+              </li>
+              <li>
+                At 8 pm on the due day, a bill not marked done gets one notification: “₹3,000 paid so far, about ₹3,600
+                to go”, with <em>Mark done</em> and <em>Add ₹3,600</em>. Past its due date the row reads{' '}
+                <em>Not done</em>.
+              </li>
+              <li>Turning Paid in parts off marks an open bill done at what's in it.</li>
+            </ul>
           </Feature>
           <Feature name="Posting by itself">
             <p>
