@@ -112,6 +112,14 @@ export function useFinAnalytics(month: string, enabled = true) {
   });
 }
 
+export function useFinAnalyticsCategory(month: string, id: number | null) {
+  return useQuery({
+    queryKey: qk.finance.analyticsCategory(month, id ?? 0),
+    queryFn: () => finance.analyticsCategory(id ?? 0, month || undefined),
+    enabled: id !== null,
+  });
+}
+
 export function useFinNetworthHistory(enabled = true) {
   return useQuery({
     queryKey: qk.finance.networthHistory(),

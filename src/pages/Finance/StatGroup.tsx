@@ -20,11 +20,14 @@ export function Stat({
   label,
   value,
   tone = 'default',
+  sub,
   className,
 }: {
   label: string;
   value: ReactNode;
   tone?: keyof typeof TONE;
+  /** A short line under the figure ("₹46,500.44 in October"). */
+  sub?: ReactNode;
   className?: string;
 }) {
   return (
@@ -35,6 +38,7 @@ export function Stat({
       <div className={cn('mt-0.5 font-serif text-2xl font-semibold whitespace-nowrap tabular-nums', TONE[tone])}>
         {value}
       </div>
+      {sub && <div className="mt-0.5 truncate text-xs text-muted-foreground">{sub}</div>}
     </div>
   );
 }

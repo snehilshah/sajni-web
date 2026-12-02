@@ -1,4 +1,4 @@
-import { useCallback, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 
 import { NAV_ITEMS, isActivePath } from '@/components/nav-chrome';
 
@@ -54,6 +54,15 @@ export function placeHref(path: string, currentPathname: string): string {
   return read(PLACE + path) ?? path;
 }
 
+const SET_EVENT = 'sajni:session-set';
+
+/** Sets a useSessionState value from elsewhere (Analytics opening Transactions
+ *  filtered to a category); a mounted hook with that key follows. */
+export function setSessionState<T>(key: string, value: T) {
+  write(STATE + key, JSON.stringify(value));
+  window.dispatchEvent(new CustomEvent(SET_EVENT, { detail: key }));
+}
+
 /** useState that lasts for this session (JSON in sessionStorage). */
 export function useSessionState<T>(key: string, initial: T): [T, Dispatch<SetStateAction<T>>] {
   const [value, setValue] = useState<T>(() => {
@@ -65,6 +74,20 @@ export function useSessionState<T>(key: string, initial: T): [T, Dispatch<SetSta
       return initial;
     }
   });
+  useEffect(() => {
+    const follow = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== key) return;
+      const raw = read(STATE + key);
+      if (raw == null) return;
+      try {
+        setValue(JSON.parse(raw) as T);
+      } catch {
+        /* keep the current value */
+      }
+    };
+    window.addEventListener(SET_EVENT, follow);
+    return () => window.removeEventListener(SET_EVENT, follow);
+  }, [key]);
   const set = useCallback<Dispatch<SetStateAction<T>>>(
     (next) => {
       setValue((cur) => {

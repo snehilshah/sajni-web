@@ -58,77 +58,112 @@ export default function FinanceDoc() {
       <Section id="analytics" title="Analytics" chip="tab">
         <p>
           Finance opens on Analytics: one month at a time, with ‹ and › to step back through earlier months. It answers
-          “how much went out, and why”.
+          “how much went out, on what, and what was out of the ordinary”.
         </p>
         <RefTable
           head={['figure', 'what it means']}
           rows={[
             ['Spent', 'expenses and adjusted lends, less refunds; every slate counts'],
+            ['Recurring', 'payments linked to a Recurring item: Home Contrib, subscriptions, bills'],
+            ['Everyday', 'everything else you spent; what the charts below look at'],
             ['Income', 'salary and other money in (refunds and paybacks are not income)'],
-            ['Saved', 'income minus spent; negative when you spent more than came in'],
-            ['Savings rate', 'saved as a share of income'],
-            ['Daily average', 'spent divided by the days so far'],
-            [
-              'Month end, at this pace',
-              'this month only: what you have spent, plus what usually goes out in the rest of the month',
-            ],
+            ['Saved', 'income minus spent, with its share of income'],
           ]}
         />
         <FeatureList>
+          <Feature name="Recurring and everyday">
+            <p>
+              A ₹22,000 Home Contrib on the 6th would flatten every other day of the month, so the month is split in
+              two. <strong>Recurring</strong> is whatever is linked to an item in the Recurring tab; everything else is{' '}
+              <strong>everyday</strong>. In November 2026: ₹70,112.44 spent, ₹28,320.00 recurring (Home Contrib and the
+              electricity bill), ₹41,792.44 everyday.
+            </p>
+          </Feature>
+          <Feature name="Too early to compare">
+            <p>
+              Until the 5th, when salary and the card bills have come in, the page shows no comparisons and Saved reads
+              “—”: on the 2nd, almost every month looks cheap and unsaved. The charts still draw.
+            </p>
+          </Feature>
           <Feature name="Usual">
             <p>
               Your usual is the average of up to three earlier months, counted to the <strong>same day</strong>. On 16
-              October, “usual” is what July, August and September had spent by their 16th, so rent on the 1st doesn't
-              make the month look high. Comparisons use your <em>Plain</em> spending only, so a Goa trip in its own
-              slate never makes a month look unusual.
+              January, “usual” is what October, November and December had spent by their 16th. Comparisons use your{' '}
+              <em>Plain</em> spending only, so a Goa trip in its own slate never makes a month look unusual.
             </p>
             <p>
-              Only months you recorded in full count. If you started on 1 October, November's usual is October alone,
-              and a note says so (“Usual = October”); from January it is the Oct–Dec average. A first part-month, or a
-              month with nothing recorded, never counts as a month of ₹0, and a debt from before Sajni doesn't count as
-              the start. Home Contrib paid ₹22,000 on 5 October has a usual of ₹22,000, not half of it.
-            </p>
-            <p>
-              A month that's over compares whole months: looking back at November, October counts all 31 days. Rows
-              still waiting for a category show as one <em>Unknown</em> line.
+              Only months you recorded in full count. If you started on 1 October, November's usual is October alone
+              (the page says “vs October”); from January it is the Oct–Dec average. A first part-month, or a month with
+              nothing recorded, never counts as a month of ₹0. A month that's over compares whole months.
             </p>
           </Feature>
-          <Feature name="How the month built up">
+          <Feature name="Day by day">
             <p>
-              The running total through the month, against your usual and last month. Point at the chart to read any
-              day.
+              One bar per day, split by your five biggest everyday categories and a grey Rest. Point at a bar to see
+              that day's payments, biggest first; click it to open the day. <em>Show recurring</em> adds the recurring
+              payments as one more block. <em>Running total</em> draws the month adding up, against last month's
+              (dashed).
             </p>
           </Feature>
-          <Feature name="Why it's higher (or lower)">
+          <Feature name="What changed">
             <p>
-              The categories that moved the month, biggest first: the rises when you are above usual, the falls when you
-              are below. For example, Food at ₹4,800 against a usual ₹2,000 shows “+₹2,800.00”; Smoke at ₹236 against a
-              usual ₹810 shows “−₹574.00”.
+              Each category against usual: rises to the right, falls to the left. November against October: Shopping
+              +₹13,201, Party +₹9,232, Subscriptions −₹5,627. Click a bar to open the category.
             </p>
           </Feature>
-          <Feature name="Stood out">
-            <p>Plain expenses that don't look like the rest:</p>
+          <Feature name="Out of the ordinary">
+            <p>
+              Payments that aren't like the rest, each with the reason. There is no fixed rupee limit: “big for you” is
+              worked out from your own last 90 days, as the size at which payments made up half of your everyday
+              spending (₹1,950 for November). A hundred ₹22 smokes barely move it. A big payment then shows if it is
+              also:
+            </p>
             <ul>
               <li>
-                At least 2.5× your usual spend in that category (its median over the last six months), and ₹300 or more
-                above it: a ₹4,000 dinner where lunch is usually ₹500 reads “8.0× your usual Food spend”.
+                at least twice your usual payment in that category: Railways ₹2,500 reads “38× your usual Transport
+                payment”;
               </li>
-              <li>A big one-off in a category you rarely use: ₹1,000 or more and at least 15% of the month.</li>
-              <li>
-                Something new: a title you haven't used since you started (or in the last year), of ₹1,000 or more. This
-                waits until you have three full months recorded; before that, most things are new.
-              </li>
+              <li>somewhere new: Souled Store ₹9,618 reads “First time here”;</li>
+              <li>in a category with too little history to say.</li>
             </ul>
-          </Feature>
-          <Feature name="Where it went">
             <p>
-              Day by day, the five largest, every category with its share of the month (one bar for the whole month,
-              then a bar per category, all the same length), and the places you spent most. Places group by title,
-              ignoring capitals and spacing, so “Cafe X” and “cafe x” are one.
+              A recurring payment shows only when it costs more than usual: 25% more for a fixed amount (Claude going
+              from ₹2,033 to ₹10,000), 50% more for a bill that varies (electricity ₹6,320 against ₹3,930). Home Contrib
+              at its usual ₹22,000 never shows. A quiet month says “Nothing out of the ordinary”.
             </p>
           </Feature>
-          <Feature name="Saving, month by month">
-            <p>Income against spending for each month, with the savings rate.</p>
+          <Feature name="Categories">
+            <p>
+              A ring of the month's spending and a table: this month, usual, the change and the share. Click a row or a
+              slice to open the category: its last six months, <em>what moved it</em> place by place (Shopping: Souled
+              Store +₹9,618, Zara Perfume −₹1,950 because it wasn't bought again), every payment, and what you paid for
+              others in it, which isn't counted. <em>See all in Transactions</em> opens the list filtered to it.
+            </p>
+          </Feature>
+          <Feature name="Recurring this month">
+            <p>
+              This month's cycles of your Recurring items: a bar of what's paid out of what's expected, then each one
+              with “Paid 6 Nov”, “Coming 3 days” or “Not recorded”. A changed amount shows what it was. Claude paid on
+              31 October for 1 November counts in November.
+            </p>
+          </Feature>
+          <Feature name="Spending calendar">
+            <p>
+              The month as a calendar, darker on days you spent more (everyday only, unless you show recurring). It
+              shows the shape of a month: weekends, quiet stretches. Click a day to open it.
+            </p>
+          </Feature>
+          <Feature name="Small but often">
+            <p>
+              Each place you paid, by how many times (across) and how much each time (up); bigger bubbles cost more in
+              all. Bottom right is what adds up quietly (Office Smoke, ₹22 at a time); top left, one-off big buys.
+            </p>
+          </Feature>
+          <Feature name="Month by month">
+            <p>
+              The last six months as a table: income, recurring, everyday, saved and the savings rate. Click a month to
+              open it.
+            </p>
           </Feature>
         </FeatureList>
       </Section>

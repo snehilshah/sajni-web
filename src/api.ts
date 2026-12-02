@@ -964,7 +964,15 @@ export interface FinAnalytics {
   vs_usual: number | null;
   last_month: number;
   projected: number | null;
-  cumulative: { day: number; this: number | null; last: number; usual: number | null }[];
+  cumulative: {
+    day: number;
+    this: number | null;
+    last: number;
+    usual: number | null;
+    /** The same running totals without recurring payments. */
+    this_everyday: number | null;
+    last_everyday: number;
+  }[];
   daily: { day: number; spent: number }[];
   categories: {
     id: number | null;
@@ -979,7 +987,91 @@ export interface FinAnalytics {
   merchants: { name: string; spent: number; count: number; avg: number }[];
   largest: FinAnalyticsTxn[];
   unusual: FinAnalyticsTxn[];
-  trend: { month: string; income: number; spent: number; saved: number; rate: number | null }[];
+  trend: {
+    month: string;
+    income: number;
+    spent: number;
+    saved: number;
+    rate: number | null;
+    recurring: number;
+    everyday: number;
+  }[];
+  /** Spent split: payments linked to a Recurring item, and the rest. */
+  recurring: number;
+  everyday: number;
+  /** Before compare_from (the 5th) of the current month: too early to compare. */
+  early: boolean;
+  compare_from: number;
+  /** Everyday, Plain, to the same day, against usual and last month. */
+  everyday_comparable: number;
+  everyday_usual: number | null;
+  everyday_vs_usual: number | null;
+  everyday_last_month: number;
+  days: FinAnalyticsDay[];
+  /** "Big for you": everyday payments this size or bigger made up half of the
+   *  last 90 days' everyday spending. Null without enough history. */
+  big_line: number | null;
+  /** Out of the ordinary, biggest first, each with a reason. */
+  standouts: FinAnalyticsTxn[];
+  /** Everyday spending by title this month, for "small but often". */
+  places: { name: string; count: number; spent: number; avg: number; category: string; color: string }[];
+  recurring_items: FinRecurringCycle[];
+}
+
+export interface FinAnalyticsDay {
+  day: number;
+  spent: number;
+  everyday: number;
+  /** Biggest first; a refund is negative. */
+  items: {
+    id: number;
+    title: string;
+    amount: number;
+    category_id: number | null;
+    category: string;
+    color: string;
+    recurring?: boolean;
+    slate?: string;
+  }[];
+}
+
+/** One cycle of a Recurring item due in the month. */
+export interface FinRecurringCycle {
+  id: number;
+  name: string;
+  kind: 'subscription' | 'bill';
+  amount: number;
+  color: string;
+  due: string;
+  state: 'paid' | 'to_come' | 'not_recorded';
+  paid_on: string | null;
+  paid: number | null;
+  /** The cycle before's payment, for "was ₹3,930". */
+  last: number | null;
+}
+
+/** One category's panel in Finance → Analytics. */
+export interface FinAnalyticsCategory {
+  month: string;
+  day: number;
+  current: boolean;
+  early: boolean;
+  id: number;
+  name: string;
+  color: string;
+  spent: number;
+  count: number;
+  typical: number | null;
+  usual: number | null;
+  usual_basis: string;
+  change: number | null;
+  months: { month: string; spent: number }[];
+  /** Biggest change first; change = Plain to the same day minus usual. */
+  places: { name: string; count: number; spent: number; usual: number | null; change: number | null }[];
+  /** Newest first; a refund is negative. */
+  payments: FinAnalyticsTxn[];
+  for_others: number;
+  for_others_count: number;
 }
 
 export interface FinAnalyticsTxn {
@@ -991,6 +1083,7 @@ export interface FinAnalyticsTxn {
   color: string;
   slate?: string;
   reason?: string;
+  recurring?: boolean;
 }
 
 export interface FinTxnSettlement {
@@ -1708,6 +1801,10 @@ export const finance = {
 
   /** Finance → Analytics for a month (YYYY-MM; default this month). */
   analytics: (month?: string) => request<FinAnalytics>('/finance/analytics' + (month ? '?month=' + month : '')),
+  analyticsCategory: (categoryId: number, month?: string) =>
+    request<FinAnalyticsCategory>(
+      '/finance/analytics/category?category_id=' + categoryId + (month ? '&month=' + month : ''),
+    ),
 
   networthHistory: () =>
     request<{ date: string; assets: number; liabilities: number; net_worth: number }[]>('/finance/networth/history'),

@@ -123,6 +123,8 @@ export const qk = {
     overview: () => ['finance', 'overview'] as const,
     // Under the overview prefix: whatever refreshes the overview refreshes it.
     analytics: (month: string) => ['finance', 'overview', 'analytics', month] as const,
+    analyticsCategory: (month: string, id: number) =>
+      ['finance', 'overview', 'analytics', month, 'category', id] as const,
     networthHistory: () => ['finance', 'networthHistory'] as const,
   },
   insights: {
