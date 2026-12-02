@@ -142,7 +142,10 @@ export default function FinanceDoc() {
               A ring of the month's spending and a table: this month, usual, the change and the share. Click a row or a
               slice to open the category: its last six months, <em>what moved it</em> place by place (Shopping: Souled
               Store +₹9,618, Zara Perfume −₹1,950 because it wasn't bought again), every payment, and what you paid for
-              others in it, which isn't counted. <em>See all in Transactions</em> opens the list filtered to it.
+              others in it, which isn't counted. <em>See all in Transactions</em> opens the list filtered to it. On the
+              phone, drag your thumb around the ring to read each category in the middle, small ones too; your six
+              biggest sit under it as chips, the rest behind <em>more</em> (November had 8 more). Tap a chip to pick it,
+              and again (or the middle) to open it.
             </p>
           </Feature>
           <Feature name="Recurring this month">
@@ -171,8 +174,8 @@ export default function FinanceDoc() {
           <Feature name="Month by month">
             <p>
               The last six months as a table: income, recurring, everyday, saved and the savings rate. Click a month to
-              open it. The phone fits it in three columns: Spent (recurring + everyday under it), Income, and Saved with
-              its rate.
+              open it. On the phone it's a bar per month instead (recurring under everyday, a tick for income): touch a
+              bar to read the month above the chart, touch it again to open it.
             </p>
           </Feature>
         </FeatureList>
