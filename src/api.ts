@@ -1236,8 +1236,8 @@ export interface FinBiller {
   archived: boolean;
   /** Money expected in (Salary), not a payment out. */
   income?: boolean;
-  /** How the row reads: due (or expected), paid (this cycle is done; state_date = when), not_recorded (its day passed). */
-  state?: 'due' | 'paid' | 'not_recorded';
+  /** How the row reads: upcoming (more than 3 days off), due (or expected; 3 days or less), paid (this cycle is done; state_date = when), not_recorded (its day passed). */
+  state?: 'upcoming' | 'due' | 'paid' | 'not_recorded';
   state_date?: string;
   last_paid_date: string | null;
   last_paid_amount: number | null;

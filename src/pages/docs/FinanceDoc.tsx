@@ -840,7 +840,12 @@ export default function FinanceDoc() {
                 <strong>Paid ✓ 6 Nov</strong> (or <em>Came ✓</em> for money in): this cycle is done.
               </li>
               <li>
-                <strong>Due in 3d · 5 Dec</strong> (or <em>Expected</em>): waiting for the payment.
+                <strong>Upcoming in 45d</strong>: nothing to pay yet. Mahanagar Gas, next due 16 January, reads this
+                until 13 January.
+              </li>
+              <li>
+                <strong>Due in 3d</strong> (or <em>Expected</em>): its day is 3 days off or less, waiting for the
+                payment.
               </li>
               <li>
                 <strong>Not recorded · 5 Dec</strong>: its day has passed (or it's after 8 pm on it) with nothing

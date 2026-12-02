@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { format, parseISO, differenceInDays } from 'date-fns';
+import { format, parseISO, differenceInCalendarDays } from 'date-fns';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Receipt, Plus, Trash2, Zap, CheckCircle2, Pencil, Archive } from '@/components/ui/icons';
 
@@ -268,13 +268,14 @@ function BillerRow({
   onPaid: () => void;
 }) {
   const due = parseISO(biller.next_due_date);
-  const daysAway = differenceInDays(due, new Date());
+  const daysAway = differenceInCalendarDays(due, new Date());
   const overdue = daysAway < 0;
   const soon = daysAway >= 0 && daysAway <= biller.alert_days;
   const acct = accounts.find((a) => a.id === biller.account_id) || null;
 
   // Money expected in (Salary) is "expected", not "due". The server says
-  // when this cycle is done (paid) or its day passed with nothing recorded.
+  // when this cycle is done (paid), still days off (upcoming), close (due) or
+  // its day passed with nothing recorded.
   const word = biller.income ? 'Expected' : 'Due';
   const state = biller.state ?? (overdue ? 'not_recorded' : 'due');
   const dueLabel =
@@ -282,11 +283,13 @@ function BillerRow({
       ? `${biller.income ? 'Came' : 'Paid'} ✓ · ${format(parseISO(biller.state_date || biller.next_due_date), 'd MMM')}`
       : state === 'not_recorded'
         ? `Not recorded · ${format(due, 'd MMM')}`
-        : daysAway === 0
-          ? `${word} today`
-          : daysAway === 1
-            ? `${word} tomorrow`
-            : `${word} in ${daysAway}d · ${format(due, 'd MMM')}`;
+        : state === 'upcoming'
+          ? `Upcoming in ${daysAway}d`
+          : daysAway === 0
+            ? `${word} today`
+            : daysAway === 1
+              ? `${word} tomorrow`
+              : `${word} in ${daysAway}d`;
 
   return (
     <motion.li
