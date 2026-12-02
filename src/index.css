@@ -1249,6 +1249,30 @@ html[data-dock-drag] [data-dock-chrome] {
     linear-gradient(hsl(var(--on-surface) / 0.2), hsl(var(--outline-variant) / 0.4)) border-box;
   border: 1px solid transparent;
 }
+/* A media list card (lib/titleTones `tt.sky`; Android `titleSky`): the
+   title's container drifting corner to corner into a neighbouring hue, lit
+   faintly at the top, with a hairline in its accent, lit at the top. */
+@utility title-sky {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.2), transparent 60%) padding-box,
+    linear-gradient(135deg, var(--tt-container), var(--tt-drift)) padding-box,
+    linear-gradient(
+        color-mix(in oklab, var(--tt-accent) 45%, transparent),
+        color-mix(in oklab, var(--tt-accent) 12%, transparent)
+      )
+      border-box;
+  &:where([data-mode='dark'] *) {
+    background:
+      linear-gradient(rgb(255 255 255 / 0.06), transparent 60%) padding-box,
+      linear-gradient(135deg, var(--tt-container-d), var(--tt-drift-d)) padding-box,
+      linear-gradient(
+          color-mix(in oklab, var(--tt-accent-d) 45%, transparent),
+          color-mix(in oklab, var(--tt-accent-d) 12%, transparent)
+        )
+        border-box;
+  }
+}
 @utility sheen {
   background-image: linear-gradient(rgb(255 255 255 / 0.12), transparent 60%);
 }

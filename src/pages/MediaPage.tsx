@@ -1,5 +1,5 @@
 import { Fragment, startTransition, useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { SkyBackdrop } from '@/components/ui/frost-backdrop';
+import { FrostBackdrop } from '@/components/ui/frost-backdrop';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -1687,8 +1687,8 @@ export default function MediaPage() {
         <BookmarksPanel kind={activeType as 'video' | 'site'} addSignal={bookmarkAddSignal} />
       ) : (
         <div className="relative flex min-w-0 flex-col gap-4">
-          {/* The sky backdrop behind every view, top to bottom of the page. */}
-          <SkyBackdrop />
+          {/* The frosted backdrop behind every view, top to bottom of the page. */}
+          <FrostBackdrop />
           <section aria-label="Library controls" className="relative flex flex-col gap-2.5">
             <div className="flex min-w-0 items-center gap-2">
               <MediaSearchField value={searchQuery} onChange={setSearchQuery} onClear={() => setSearchQuery('')} />
@@ -2609,7 +2609,7 @@ function TintRow({
       style={titleToneVars(item.poster_color)}
       className={cn(
         'flex cursor-pointer items-center gap-3.5 rounded-[22px] py-2.5 pr-3.5 pl-2.5 transition-[filter] outline-none hover:brightness-[0.98] focus-visible:ring-2 focus-visible:ring-ring dark:hover:brightness-110',
-        tt.container,
+        tt.sky,
         tt.onContainer,
       )}
     >
@@ -2648,7 +2648,7 @@ function SeriesTintRow({ row, onOpen }: { row: Extract<SeriesRow, { kind: 'serie
       style={titleToneVars(row.members[0]?.poster_color)}
       className={cn(
         'flex items-center gap-3.5 rounded-[22px] py-2.5 pr-3.5 pl-2.5 text-left transition-[filter] hover:brightness-[0.98] dark:hover:brightness-110',
-        tt.container,
+        tt.sky,
         tt.onContainer,
       )}
     >

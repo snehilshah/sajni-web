@@ -16,12 +16,15 @@ export function titleToneVars(hex: string | undefined): CSSProperties {
       onAccent: 'hsl(var(--on-primary))',
       container: 'hsl(var(--secondary-container))',
       onContainer: 'hsl(var(--on-secondary-container))',
+      drift: 'hsl(var(--tertiary-container))',
     };
     return vars(theme, theme);
   }
   const [h, s] = hsl;
-  const tone = (sat: number, light: number) =>
-    `hsl(${h.toFixed(1)} ${(Math.min(1, Math.max(0, sat)) * 100).toFixed(1)}% ${(light * 100).toFixed(1)}%)`;
+  // A neighbouring hue: where a list card's sky drifts to (`title-sky`).
+  const near = (h + 34) % 360;
+  const tone = (sat: number, light: number, hue = h) =>
+    `hsl(${hue.toFixed(1)} ${(Math.min(1, Math.max(0, sat)) * 100).toFixed(1)}% ${(light * 100).toFixed(1)}%)`;
   const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
   return vars(
     {
@@ -29,17 +32,19 @@ export function titleToneVars(hex: string | undefined): CSSProperties {
       onAccent: '#fff',
       container: tone(Math.min(s, 0.6), 0.9),
       onContainer: tone(Math.min(s, 0.6), 0.13),
+      drift: tone(Math.min(s, 0.6), 0.86, near),
     },
     {
       accent: tone(clamp(s, 0.35, 0.75), 0.76),
       onAccent: tone(0.5, 0.12),
       container: tone(Math.min(s, 0.4), 0.21),
       onContainer: tone(Math.min(s, 0.35), 0.91),
+      drift: tone(Math.min(s, 0.4), 0.25, near),
     },
   );
 }
 
-type Tones = { accent: string; onAccent: string; container: string; onContainer: string };
+type Tones = { accent: string; onAccent: string; container: string; onContainer: string; drift: string };
 
 function vars(light: Tones, dark: Tones): CSSProperties {
   return {
@@ -47,10 +52,12 @@ function vars(light: Tones, dark: Tones): CSSProperties {
     '--tt-on-accent': light.onAccent,
     '--tt-container': light.container,
     '--tt-on-container': light.onContainer,
+    '--tt-drift': light.drift,
     '--tt-accent-d': dark.accent,
     '--tt-on-accent-d': dark.onAccent,
     '--tt-container-d': dark.container,
     '--tt-on-container-d': dark.onContainer,
+    '--tt-drift-d': dark.drift,
   } as CSSProperties;
 }
 
@@ -83,4 +90,6 @@ export const tt = {
   onAccent: 'text-[var(--tt-on-accent)] dark:text-[var(--tt-on-accent-d)]',
   accentText: 'text-[var(--tt-accent)] dark:text-[var(--tt-accent-d)]',
   accentBorder: 'border-[var(--tt-accent)] dark:border-[var(--tt-accent-d)]',
+  /** A list card: the container drifting into a neighbouring hue, with a lit hairline (`index.css`). */
+  sky: 'title-sky',
 };
