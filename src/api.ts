@@ -973,7 +973,6 @@ export interface FinAnalytics {
     this_everyday: number | null;
     last_everyday: number;
   }[];
-  daily: { day: number; spent: number }[];
   categories: {
     id: number | null;
     name: string;
@@ -984,9 +983,6 @@ export interface FinAnalytics {
     usual: number | null;
     change: number | null;
   }[];
-  merchants: { name: string; spent: number; count: number; avg: number }[];
-  largest: FinAnalyticsTxn[];
-  unusual: FinAnalyticsTxn[];
   trend: {
     month: string;
     income: number;

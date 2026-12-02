@@ -104,11 +104,16 @@ export default function FinanceDoc() {
               payments as one more block. <em>Running total</em> draws the month adding up, against last month's
               (dashed).
             </p>
+            <p>
+              On the phone, tap or drag across the chart: the line above it reads the day, what you spent, how many
+              payments, and the running total. Tap the same day again to open it.
+            </p>
           </Feature>
           <Feature name="What changed">
             <p>
               Each category against usual: rises to the right, falls to the left. November against October: Shopping
-              +₹13,201, Party +₹9,232, Subscriptions −₹5,627. Click a bar to open the category.
+              +₹13,201, Party +₹9,232, Subscriptions −₹5,627. Click a bar to open the category. The phone shows the
+              seven biggest moves, one line each.
             </p>
           </Feature>
           <Feature name="Out of the ordinary">
@@ -158,13 +163,16 @@ export default function FinanceDoc() {
           <Feature name="Small but often">
             <p>
               Each place you paid, by how many times (across) and how much each time (up); bigger bubbles cost more in
-              all. Bottom right is what adds up quietly (Office Smoke, ₹22 at a time); top left, one-off big buys.
+              all. Bottom right is what adds up quietly (Office Smoke, ₹22 at a time); top left, one-off big buys. The
+              phone lists the places you paid more than once instead, most often first, with how many times and about
+              how much each time.
             </p>
           </Feature>
           <Feature name="Month by month">
             <p>
               The last six months as a table: income, recurring, everyday, saved and the savings rate. Click a month to
-              open it.
+              open it. The phone fits it in three columns: Spent (recurring + everyday under it), Income, and Saved with
+              its rate.
             </p>
           </Feature>
         </FeatureList>
