@@ -11,30 +11,54 @@ export interface ThemeSeeds {
   neutral?: string;
 }
 
-// One M3 tonal palette per seed. Neutral is derived if missing: take
-// the primary's hue and slam the chroma down to 6 so the surface family
-// reads as a tinted grey rather than a saturated wash.
+// One M3 tonal palette per seed, plus the palettes plan step 4 (2026-12) adds
+// on top, kept calm so content reads first (owner, 2026-12-03: less colour):
+// - Containers come from the seed's hue at a chroma floor (primary 40,
+//   secondary/tertiary 32), so a pale or near-black seed (Mauve) still gives
+//   coloured containers, and selection reads on every theme.
+// - The surface family is near-neutral with a hint of the primary (chroma 4);
+//   an explicit neutral seed is kept unless it's grey (chroma < 4), which then
+//   takes that hint too.
+// - Money in is always green: hue 145 turned up to 15° toward the primary so
+//   it sits in the theme, never the tertiary (pink on PowerPuff/Mauve read as
+//   a loss).
+// Every pair is checked: text ≥ 4.5:1 and outlines ≥ 3:1 on every surface,
+// both modes (THEME.md → Preset QA gate; `plans/palette/gen.mjs`).
+const hueOf = (hex: string) => Hct.fromInt(argbFromHex(hex)).hue;
+const chromaOf = (hex: string) => Hct.fromInt(argbFromHex(hex)).chroma;
+const floored = (hex: string, floor: number) =>
+  TonalPalette.fromHueAndChroma(hueOf(hex), Math.max(chromaOf(hex), floor));
+/** Turn a fixed hue up to 15° toward `toward` (M3 custom-colour harmonising). */
+function harmonise(h: number, toward: number) {
+  const d = ((toward - h + 540) % 360) - 180;
+  return (h + Math.max(-15, Math.min(15, d * 0.5)) + 360) % 360;
+}
+
 function palettes(seeds: ThemeSeeds) {
   const primary = TonalPalette.fromInt(argbFromHex(seeds.primary));
   const secondary = TonalPalette.fromInt(argbFromHex(seeds.secondary));
   const tertiary = TonalPalette.fromInt(argbFromHex(seeds.tertiary));
-  let neutral: TonalPalette;
-  if (seeds.neutral) {
-    neutral = TonalPalette.fromInt(argbFromHex(seeds.neutral));
-  } else {
-    // M3-spec neutral: primary hue at very low chroma so the surface
-    // family reads as a faintly tinted grey. Higher chroma here was the
-    // root of the "random wash" complaint — surfaces fought the accents.
-    const h = Hct.fromInt(argbFromHex(seeds.primary)).hue;
-    neutral = TonalPalette.fromHueAndChroma(h, 5);
-  }
-  // Neutral-variant carries a touch more chroma — used for outline tokens
-  // and on-surface-variant where a clearer hint of color reads well.
-  const neutralVariantHue = Hct.fromInt(argbFromHex(seeds.primary)).hue;
-  const neutralVariant = TonalPalette.fromHueAndChroma(neutralVariantHue, 10);
+  const hp = hueOf(seeds.primary);
+  const neutral =
+    seeds.neutral && chromaOf(seeds.neutral) >= 4
+      ? TonalPalette.fromInt(argbFromHex(seeds.neutral))
+      : TonalPalette.fromHueAndChroma(hp, 4);
+  // Neutral-variant: a touch more chroma, for outlines and secondary text.
+  const neutralVariant = TonalPalette.fromHueAndChroma(hp, 8);
   // Error is fixed across all themes — M3 reference red.
   const error = TonalPalette.fromHueAndChroma(25, 84);
-  return { primary, secondary, tertiary, neutral, neutralVariant, error };
+  return {
+    primary,
+    secondary,
+    tertiary,
+    primaryC: floored(seeds.primary, 40),
+    secondaryC: floored(seeds.secondary, 32),
+    tertiaryC: floored(seeds.tertiary, 32),
+    neutral,
+    neutralVariant,
+    error,
+    good: TonalPalette.fromHueAndChroma(harmonise(145, hp), 48),
+  };
 }
 
 // hexFromTone → "h s% l%" so we can drop it straight into a CSS var
@@ -92,18 +116,18 @@ const tokens = {
   // Primary
   primary: (p) => mode(p.primary, 40, 80),
   'on-primary': (p) => mode(p.primary, 100, 20),
-  'primary-container': (p) => mode(p.primary, 90, 30),
-  'on-primary-container': (p) => mode(p.primary, 10, 90),
+  'primary-container': (p) => mode(p.primaryC, 86, 32),
+  'on-primary-container': (p) => mode(p.primaryC, 10, 90),
   // Secondary
   secondary: (p) => mode(p.secondary, 40, 80),
   'on-secondary': (p) => mode(p.secondary, 100, 20),
-  'secondary-container': (p) => mode(p.secondary, 90, 30),
-  'on-secondary-container': (p) => mode(p.secondary, 10, 90),
+  'secondary-container': (p) => mode(p.secondaryC, 86, 32),
+  'on-secondary-container': (p) => mode(p.secondaryC, 10, 90),
   // Tertiary
   tertiary: (p) => mode(p.tertiary, 40, 80),
   'on-tertiary': (p) => mode(p.tertiary, 100, 20),
-  'tertiary-container': (p) => mode(p.tertiary, 90, 30),
-  'on-tertiary-container': (p) => mode(p.tertiary, 10, 90),
+  'tertiary-container': (p) => mode(p.tertiaryC, 86, 32),
+  'on-tertiary-container': (p) => mode(p.tertiaryC, 10, 90),
   // Error
   error: (p) => mode(p.error, 40, 80),
   'on-error': (p) => mode(p.error, 100, 20),
@@ -115,9 +139,9 @@ const tokens = {
   'surface-bright': (p) => mode(p.neutral, 98, 24),
   'surface-container-lowest': (p) => mode(p.neutral, 100, 4),
   'surface-container-low': (p) => mode(p.neutral, 96, 10),
-  'surface-container': (p) => mode(p.neutral, 94, 12),
-  'surface-container-high': (p) => mode(p.neutral, 92, 17),
-  'surface-container-highest': (p) => mode(p.neutral, 90, 22),
+  'surface-container': (p) => mode(p.neutral, 93, 13),
+  'surface-container-high': (p) => mode(p.neutral, 90, 18),
+  'surface-container-highest': (p) => mode(p.neutral, 87, 23),
   'on-surface': (p) => mode(p.neutral, 10, 90),
   'on-surface-variant': (p) => mode(p.neutralVariant, 30, 80),
   outline: (p) => mode(p.neutralVariant, 50, 60),
@@ -126,14 +150,42 @@ const tokens = {
   'inverse-surface': (p) => mode(p.neutral, 20, 90),
   'inverse-on-surface': (p) => mode(p.neutral, 95, 20),
   'inverse-primary': (p) => mode(p.primary, 80, 40),
-  // Status accents — bias toward tertiary (calm) and secondary (cool).
-  'color-complete': (p) => mode(p.tertiary, 38, 66),
+  // Status accents: done/money in is always green (harmonised); waiting is
+  // the secondary (cool).
+  'color-complete': (p) => mode(p.good, 40, 75),
   'color-waiting': (p) => mode(p.secondary, 44, 68),
 } satisfies Record<string, Plan>;
 
 export type ThemeToken = keyof typeof tokens;
+
+// Skies (plan step 5, after skies.charmiekapoor.com): one colour family, the
+// primary hue drifting ±20°, the secondary low down and the tertiary as one
+// cloud, muted, with no near-white band (blurred, it read as a white streak).
+// Tones sit well below the page (light 78–84 vs 98, dark 17–26 vs 6) so a sky
+// card stands apart from the page, and on-surface / on-surface-variant text
+// still reads on every stop. Painted by the `sky` utility in index.css.
+const SKY = {
+  'sky-top': [0, 36, 80, 30, 26],
+  'sky-drift': [20, 30, 84, 26, 22],
+  'sky-low': ['s', 30, 82, 26, 22],
+  'sky-cloud': ['t', 28, 84, 24, 26],
+  'sky-foot': [-15, 34, 78, 30, 17],
+} as const;
+export type SkyToken = keyof typeof SKY;
+
+function skyFrom(primary: string, secondary: string, tertiary: string) {
+  const hp = hueOf(primary);
+  const out = { light: {} as Record<SkyToken, string>, dark: {} as Record<SkyToken, string> };
+  for (const [name, [h, cl, tl, cd, td]] of Object.entries(SKY) as [SkyToken, (typeof SKY)[SkyToken]][]) {
+    const hue = h === 's' ? hueOf(secondary) : h === 't' ? hueOf(tertiary) : (hp + h + 360) % 360;
+    out.light[name] = hexToHsl(hexFromArgb(Hct.from(hue, cl, tl).toInt()));
+    out.dark[name] = hexToHsl(hexFromArgb(Hct.from(hue, cd, td).toInt()));
+  }
+  return out;
+}
+
 /** One mode's resolved token set: token → "h s% l%". */
-export type Palette = Record<ThemeToken, string>;
+export type Palette = Record<ThemeToken | SkyToken, string>;
 /** Hand-authored token set: token → "#rrggbb". */
 export type HexPalette = Record<ThemeToken, string>;
 
@@ -149,7 +201,8 @@ export interface AppliedTheme {
 // buildPalette derives both modes from seeds. Pure — no DOM.
 export function buildPalette(seeds: ThemeSeeds): AppliedTheme {
   const pal = palettes(seeds);
-  const out = { light: {}, dark: {} } as AppliedTheme;
+  const sky = skyFrom(seeds.primary, seeds.secondary, seeds.tertiary);
+  const out = { light: { ...sky.light }, dark: { ...sky.dark } } as AppliedTheme;
   for (const [name, plan] of Object.entries(tokens) as [ThemeToken, Plan][]) {
     const m = plan(pal);
     out.light[name] = m.light;
@@ -161,7 +214,8 @@ export function buildPalette(seeds: ThemeSeeds): AppliedTheme {
 // fromHex converts a hand-authored hex palette into the CSS-var format.
 export function fromHex(hex: { light: HexPalette; dark: HexPalette }): AppliedTheme {
   const conv = (m: HexPalette) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, hexToHsl(v)])) as Palette;
-  return { light: conv(hex.light), dark: conv(hex.dark) };
+  const sky = skyFrom(hex.light.primary, hex.light.secondary, hex.light.tertiary);
+  return { light: { ...conv(hex.light), ...sky.light }, dark: { ...conv(hex.dark), ...sky.dark } };
 }
 
 // paletteCss emits the light block under `selector` and the dark block under

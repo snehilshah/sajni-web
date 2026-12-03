@@ -23,7 +23,7 @@ import { M3CookieLoader } from '@/components/ui/shapes';
 import { Textarea } from '@/components/ui/textarea';
 import { useTaskDetail } from '@/components/tasks/TaskDetailProvider';
 import MissedBanner from '@/components/tasks/MissedBanner';
-import { PageChrome, chromeClearance, useOwnScrolled } from '@/components/PageShell';
+import { PageChrome, chromeClearance, restFade, useOwnScrolled } from '@/components/PageShell';
 import { useNavChrome } from '@/components/nav-chrome';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useToday } from '@/hooks/use-today';
@@ -223,11 +223,11 @@ export default function TodayPage() {
       <div
         ref={scrollRef}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-        style={{ paddingTop: chromeClearance(isMobile) }}
+        style={{ paddingTop: chromeClearance(isMobile), ...restFade(isMobile, scrolledPast) }}
       >
         <div className="page-fade-in mx-auto w-full max-w-6xl px-6 pt-6 pb-24 md:px-14 md:pt-8">
-          {/* Hero */}
-          <div>
+          {/* Hero: the greeting on a sky (plan step 5), the app's only one. */}
+          <div className="sky rounded-3xl px-6 py-6 md:px-8 md:py-8">
             <div className="mb-3 text-base font-medium tracking-normal text-muted-foreground">{dateLabel}</div>
             <h1 className="serif text-4xl leading-[1.05] font-normal tracking-[-0.025em] text-foreground md:text-[56px]">
               {greeting}.
@@ -343,8 +343,9 @@ export default function TodayPage() {
               >
                 <div className="overflow-hidden rounded-xl bg-[hsl(var(--surface-container))]">
                   {dueOpen.length === 0 ? (
-                    <div className="px-5 py-8 text-center text-sm text-muted-foreground">
-                      Nothing scheduled for today.
+                    <div className="px-5 py-8 text-center">
+                      <div className="text-sm font-semibold">Nothing due today</div>
+                      <div className="mt-0.5 text-sm text-muted-foreground">Enjoy the calm.</div>
                     </div>
                   ) : (
                     dueOpenSorted.map((t, i) => (

@@ -55,7 +55,6 @@ import { type Selection, weekMondayKey, monthFirstKey } from '@/components/tasks
 import { useNavChrome } from '@/components/nav-chrome';
 import PageShell, { PageShellTabs } from '@/components/PageShell';
 import { PriorityMark } from '@/components/tasks/PriorityMark';
-import { FrostBackdrop } from '@/components/ui/frost-backdrop';
 import { FinishOverlay, useFinishTask } from '@/components/tasks/finish';
 import { SplitButton } from '@/components/ui/split-button';
 import { lazyPage } from '@/lib/lazyPage';
@@ -264,7 +263,6 @@ export default function TasksPage() {
     <PageShell
       title="Tasks"
       // The tasks tab has its own frosted backdrop: no band behind the header.
-      restBackdrop={activeTab !== 'tasks'}
       // The List and Board run (almost) edge to edge, capped for very wide
       // screens, instead of the reading column's 6xl.
       columnClassName={
@@ -342,7 +340,6 @@ export default function TasksPage() {
       ) : (
         <div className="relative flex flex-col gap-3.5">
           {/* The frosted backdrop, as on Media and the phone. */}
-          <FrostBackdrop />
           <section aria-label="Task controls" className="relative flex flex-col gap-2.5">
             <div className="flex min-w-0 items-center gap-2">
               <div className="min-w-0 flex-1">

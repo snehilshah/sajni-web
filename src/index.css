@@ -1336,3 +1336,29 @@ html[data-dock-drag] [data-dock-chrome] {
     );
   }
 }
+
+/* Skies (plan step 5, after skies.charmiekapoor.com): a card filled with soft,
+   large, blurred patches of one colour family (applyM3 `SKY`), deeper than the
+   page so it stands apart; on-surface text reads on every part. Only for
+   moments on Today (the greeting, an empty day, every habit done), never where
+   figures or lists need clarity. Android: `ui/components/Sky.kt`. */
+@utility sky {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: hsl(var(--sky-drift));
+  /* Only large, overlapping, heavily blurred patches: no thin bands and no
+     near-white, which read as lines. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -25%;
+    z-index: -1;
+    filter: blur(40px);
+    background:
+      radial-gradient(50% 60% at 85% 30%, hsl(var(--sky-cloud)), transparent 100%),
+      radial-gradient(55% 55% at 10% 90%, hsl(var(--sky-foot)), transparent 100%),
+      radial-gradient(90% 60% at 50% 105%, hsl(var(--sky-low)), transparent 100%),
+      radial-gradient(85% 75% at 20% 5%, hsl(var(--sky-top)), transparent 100%), hsl(var(--sky-drift));
+  }
+}

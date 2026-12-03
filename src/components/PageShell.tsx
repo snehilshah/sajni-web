@@ -17,6 +17,17 @@ export function chromeClearance(isMobile: boolean): string {
   return `calc(env(safe-area-inset-top, 0px) + ${isMobile ? 68 : 126}px)`;
 }
 
+// At rest the header has no backing (the title sits on the plain page), so a
+// page scroller fades its content out just above the clearance instead:
+// nothing runs under the title. Once scrolled, the header is the glass pill
+// and content may pass beneath it.
+export function restFade(isMobile: boolean, scrolled: boolean): React.CSSProperties | undefined {
+  if (scrolled) return undefined;
+  const edge = chromeClearance(isMobile);
+  const mask = `linear-gradient(transparent calc(${edge} - 12px), black ${edge})`;
+  return { maskImage: mask, WebkitMaskImage: mask };
+}
+
 // Watches a page's own scroll container. Hysteresis (enter >96px, exit
 // <24px) keeps the bar/pill merge from flapping around the threshold.
 export function useOwnScrolled(ref: React.RefObject<HTMLDivElement | null>, enabled: boolean) {
@@ -79,7 +90,6 @@ export function PageChrome({
   navigation,
   actions,
   columnClassName = PAGE_COLUMN,
-  restBackdrop = true,
 }: {
   title: ReactNode;
   leading?: ReactNode;
@@ -87,9 +97,6 @@ export function PageChrome({
   actions?: ReactNode;
   /** Width + horizontal padding of the page body this header aligns to. */
   columnClassName?: string;
-  /** At rest the header is backed with the page colour; off for pages with
-   *  their own backdrop (Media's wash), where the band reads as a box. */
-  restBackdrop?: boolean;
 }) {
   const isMobile = useIsMobile();
   const { pathname } = useLocation();
@@ -164,16 +171,13 @@ export function PageChrome({
                 'max-w-[min(94vw,720px)] gap-2 rounded-full pr-1 pl-1 glass-island',
                 isMobile ? 'min-h-12 py-1 pr-1.5 pl-1.5' : 'min-h-9 py-0.5',
               )
-            : // At rest only the header's content box is backed, not the full
-              // width: a band would cover the page's scrollbar and docked Sajni.
-              // When the header reaches the page's right edge, its last strip
-              // sits over the scrollbar: clip it so the scrollbar still takes
-              // the pointer there (the side padding leaves room for focus rings).
-              cn(
-                'mx-auto min-h-12 w-full gap-4 bg-clip-content [clip-path:inset(0_var(--scrollbar-w)_0_0)]',
-                restBackdrop && 'bg-[hsl(var(--background))]',
-                columnClassName,
-              ),
+            : // At rest the header has no backing: the title sits on the plain
+              // page and the scroller fades its content out above it
+              // (restFade). When the header reaches the page's right edge, its
+              // last strip sits over the scrollbar: clip it so the scrollbar
+              // still takes the pointer there (the side padding leaves room for
+              // focus rings).
+              cn('mx-auto min-h-12 w-full gap-4 [clip-path:inset(0_var(--scrollbar-w)_0_0)]', columnClassName),
         )}
       >
         {leading && <PillSlot className="flex shrink-0 items-center">{leading}</PillSlot>}
@@ -233,7 +237,6 @@ export default function PageShell({
   contentClassName,
   columnClassName = PAGE_COLUMN,
   hideScrollbar = false,
-  restBackdrop = true,
 }: {
   title: ReactNode;
   leading?: ReactNode;
@@ -244,8 +247,6 @@ export default function PageShell({
   /** Width + horizontal padding shared by the header and the body. */
   columnClassName?: string;
   hideScrollbar?: boolean;
-  /** See PageChrome: false drops the header's backing at rest. */
-  restBackdrop?: boolean;
 }) {
   const { setScrolled: reportScrolled } = useNavChrome();
   const isMobile = useIsMobile();
@@ -266,7 +267,6 @@ export default function PageShell({
         navigation={navigation}
         actions={actions}
         columnClassName={columnClassName}
-        restBackdrop={restBackdrop}
       />
 
       {/* stable-scrollbar reserves the scrollbar gutter so content doesn't
@@ -279,7 +279,7 @@ export default function PageShell({
           'min-h-0 flex-1 overflow-y-auto overscroll-contain',
           hideScrollbar ? 'no-scrollbar' : 'stable-scrollbar',
         )}
-        style={{ paddingTop: chromeClearance(isMobile) }}
+        style={{ paddingTop: chromeClearance(isMobile), ...restFade(isMobile, scrolled) }}
       >
         <div
           className={
