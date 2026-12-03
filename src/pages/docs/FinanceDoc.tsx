@@ -297,6 +297,11 @@ export default function FinanceDoc() {
               Tap any transaction to edit it, then press <em>Save</em>. Nothing changes until you do: close it with
               unsaved changes and it asks once (<em>Unsaved changes</em>); close again to discard them.
             </p>
+            <p>
+              <strong>Log again</strong> (the round button at the top right of an expense, income or transfer) adds the
+              same transaction once more, dated now. Your ₹22 ride to the office today: open yesterday's, tap Log again,
+              done.
+            </p>
           </Feature>
           <Feature name="Notes and tags">
             <p>
@@ -306,12 +311,19 @@ export default function FinanceDoc() {
           </Feature>
           <Feature name="Finding things">
             <p>
-              Search by title or category, and filter by account, category, type (Expense, Income, Refund, Transfer,
-              Lend, Repayment, Adjusted) or slate. Tick <strong>several accounts</strong> or{' '}
+              Search by title or category. <strong>Filters</strong> (the button beside the search) narrows by account,
+              category, type (Expense, Income, Refund, Transfer, Lend, Lend repayment, Adjusted, Borrowed, Paid back) or
+              slate, and holds <em>Manage categories</em>. Tick <strong>several accounts</strong> or{' '}
               <strong>several categories</strong> to see them together, say your two cards, or Food and Groceries.{' '}
-              <em>Unknown</em> finds expenses, income and refunds that still need a category. In the category list ↗
-              marks a spending category and ↙ an income one. <em>Clear</em> removes every filter at once. Days are
-              grouped with their totals; split bills count only your part as spent.
+              <em>Unknown</em> finds expenses, income and refunds that still need a category. Each filter you set shows
+              as a chip under the search; tap it to clear it, or <em>Clear filters</em> in the sheet for all of them.
+            </p>
+            <p>
+              Each row reads like a sentence: the title, then “Food, RuPay”, with the category in its colour and the
+              account in the colour you gave it in Accounts (a faint wash of each sits behind the row). Money in has a +
+              and turns green; spending has no sign. Lends, paybacks and transfers stay plain (“Lent to Rahul, Salary”,
+              “Kotak Neo to UPI Lite”). Each day shows money in and money out beside its name; split bills count only
+              your part as spent, and the row says “yours ₹377.48” under the full charge.
             </p>
           </Feature>
         </FeatureList>

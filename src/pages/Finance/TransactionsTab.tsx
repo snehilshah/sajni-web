@@ -5,18 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format, parseISO, startOfWeek, endOfWeek, endOfMonth } from 'date-fns';
 import { toast } from 'sonner';
-import {
-  Plus,
-  ArrowUpRight,
-  ArrowDownLeft,
-  ArrowLeftRight,
-  X,
-  Tags,
-  Hash,
-  Check,
-  Wallet,
-  Coins,
-} from '@/components/ui/icons';
+import { Plus, X, Check, Wallet, SlidersHorizontal } from '@/components/ui/icons';
 
 import {
   finance,
@@ -31,7 +20,6 @@ import { failureText } from '@/lib/errors';
 import { confirmDialog } from '@/lib/confirm';
 import { Button } from '@/components/ui/button';
 import { FieldSideButton, SearchField } from '@/components/ui/search-field';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -48,6 +36,7 @@ import { Money } from './Money';
 import { txnAtToParts, formatTxnTime, toPaise, fromPaise, sumMoney } from './utils';
 import { RowsSkeleton } from './Skeletons';
 import CategoryManager from './CategoryManager';
+import { TxnFiltersDialog, TXN_TYPE_FILTERS } from './TxnFilters';
 import TransactionDialog, { txnSplits } from './TransactionDialog';
 import SlateDialog from './SlateDialog';
 import { EditLendDialog, EditRepaymentDialog, paymentFromTxn, type Payment } from './LendsTab';
@@ -186,16 +175,6 @@ function buildLedger(txns: FinTransaction[], today: string): DayBucket[] {
   return out;
 }
 
-// One column template, shared by the week/day headers and every row. This has
-// to be fixed widths, not `auto`/`fr`: with `auto` each row sizes its own
-// amount column to its own digits, so the columns land somewhere different on
-// every line and nothing reads as a table. LEAD matches the width of the
-// select control, which headers reserve as empty space so their labels start
-// exactly where descriptions do.
-const GRID = 'grid grid-cols-[minmax(0,1fr)_6.5rem] md:grid-cols-[minmax(0,1fr)_19rem_7.5rem] items-center gap-x-3';
-const LEAD = 'pl-[3.25rem] md:pl-[3.75rem]';
-const TRAIL = 'pr-3 md:pr-4';
-
 interface Props {
   accounts: FinAccount[];
   categories: FinCategory[];
@@ -314,8 +293,7 @@ export default function TransactionsTab({
     [transactions, overrides],
   );
 
-  const filtering =
-    !!search || accountFilter.length > 0 || categoryFilter.length > 0 || !!typeFilter || slateFilter !== null;
+  const [filtersOpen, setFiltersOpen] = useState(false);
   // Filter client-side off the parent's cached list so changes are instant.
   // (Backend filtering kicks in only when reload() is called after a mutation.)
   const filtered = useMemo(() => {
@@ -439,150 +417,72 @@ export default function TransactionsTab({
   // viewed — the Slates tab can open an archived slate, and a filter that is
   // active but absent from its own dropdown reads as broken.
   const activeSlates = slates.filter((s) => !s.archived || s.id === slateFilter);
+  // What's set, as chips under the search: [key, label, clear].
+  const activeFilters: [string, string, () => void][] = [];
+  if (accountFilter.length)
+    activeFilters.push([
+      'accounts',
+      accountFilter.length === 1
+        ? accountNameById(Number(accountFilter[0])) || '1 account'
+        : `${accountFilter.length} accounts`,
+      () => setAccountFilter([]),
+    ]);
+  if (categoryFilter.length)
+    activeFilters.push([
+      'categories',
+      categoryFilter.length === 1
+        ? (categories.find((c) => String(c.id) === categoryFilter[0])?.name ?? '1 category')
+        : `${categoryFilter.length} categories`,
+      () => setCategoryFilter([]),
+    ]);
+  if (typeFilter)
+    activeFilters.push([
+      'type',
+      TXN_TYPE_FILTERS.find(([v]) => v === typeFilter)?.[1] ?? typeFilter,
+      () => setTypeFilter(''),
+    ]);
+  if (slateFilter !== null) activeFilters.push(['slate', viewing?.name ?? 'Slate', () => onSlateFilter(null)]);
+  const filterCount = activeFilters.length;
+  const clearFilters = () => {
+    setAccountFilter([]);
+    setCategoryFilter([]);
+    setTypeFilter('');
+    onSlateFilter(null);
+  };
 
   return (
     // Bottom room on phones so the last rows clear the Add FAB.
     <div className="flex flex-col gap-4 pb-20 md:pb-0">
-      {/* Filters. Search + Categories on the first line; lenses on the
-          second, horizontally scrollable so nothing clips on a phone. */}
+      {/* Search and one Filters button (Kit, like Claude's model picker):
+          every filter and Categories live in its sheet; what's set shows as
+          chips under the search, each cleared with a tap. */}
       <div className="flex flex-col gap-2">
         <div className="flex gap-2">
           <SearchField className="flex-1" placeholder="Search transactions" value={search} onValueChange={setSearch} />
-          <FieldSideButton label="Categories" onClick={() => setManageCats(true)}>
-            <Tags className="size-5" />
+          <FieldSideButton
+            label={filterCount ? `Filters (${filterCount})` : 'Filters'}
+            onClick={() => setFiltersOpen(true)}
+            className={cn(filterCount > 0 && 'text-primary')}
+          >
+            <SlidersHorizontal className="size-5" />
           </FieldSideButton>
         </div>
-
-        <div className="-mb-0.5 flex gap-2 overflow-x-auto pb-0.5">
-          {/* Several accounts at once: tick each; none ticked = all. */}
-          <Select
-            multiple
-            value={accountFilter}
-            onValueChange={(v) => setAccountFilter(v ?? [])}
-            items={accounts.map((a) => ({ value: String(a.id), label: a.name }))}
-          >
-            <SelectTrigger size="sm" className="w-[150px] shrink-0">
-              <SelectValue>
-                {(ids: string[]) =>
-                  !ids.length
-                    ? 'All accounts'
-                    : ids.length === 1
-                      ? accountNameById(Number(ids[0]))
-                      : `${ids.length} accounts`
-                }
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {accounts.map((a) => (
-                <SelectItem key={a.id} value={String(a.id)}>
-                  {a.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            multiple
-            value={categoryFilter}
-            onValueChange={(v) => setCategoryFilter(v ?? [])}
-            items={sortedCategories.map((c) => ({ value: String(c.id), label: c.name }))}
-          >
-            <SelectTrigger size="sm" className="w-[150px] shrink-0">
-              <SelectValue>
-                {(ids: string[]) =>
-                  !ids.length
-                    ? 'All categories'
-                    : ids.length === 1
-                      ? (categories.find((c) => String(c.id) === ids[0])?.name ?? '1 category')
-                      : `${ids.length} categories`
-                }
-              </SelectValue>
-            </SelectTrigger>
-            {/* Fixed width: long names end in "…" instead of widening the
-                menu. Out ↗ for spending, in ↙ for income, as on the rows, in
-                one leading column so they line up. */}
-            <SelectContent className="w-60">
-              {sortedCategories.map((c) => (
-                <SelectItem key={c.id} value={String(c.id)}>
-                  {c.kind === 'expense' ? (
-                    <ArrowUpRight aria-label="Expense" className="size-3.5 text-destructive" />
-                  ) : (
-                    <ArrowDownLeft aria-label="Income" className="size-3.5 text-[hsl(var(--color-complete))]" />
-                  )}
-                  <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={typeFilter || 'all'}
-            onValueChange={(v) => setTypeFilter(!v || v === 'all' ? '' : v)}
-            items={[
-              { value: 'all', label: 'All types' },
-              { value: 'expense', label: 'Expense' },
-              { value: 'income', label: 'Income' },
-              { value: 'refund', label: 'Refund' },
-              { value: 'transfer_out', label: 'Transfer' },
-              { value: 'lend', label: 'Lend' },
-              { value: 'lend_repayment', label: 'Lend repayment' },
-              { value: 'writeoff', label: 'Adjusted' },
-              { value: 'borrow', label: 'Borrowed' },
-              { value: 'borrow_repayment', label: 'Paid back' },
-            ]}
-          >
-            <SelectTrigger size="sm" className="w-[130px] shrink-0">
-              <SelectValue placeholder="All types" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All types</SelectItem>
-              <SelectItem value="expense">Expense</SelectItem>
-              <SelectItem value="income">Income</SelectItem>
-              <SelectItem value="refund">Refund</SelectItem>
-              <SelectItem value="transfer_out">Transfer</SelectItem>
-              <SelectItem value="lend">Lend</SelectItem>
-              <SelectItem value="lend_repayment">Lend repayment</SelectItem>
-              <SelectItem value="writeoff">Adjusted</SelectItem>
-              <SelectItem value="borrow">Borrowed</SelectItem>
-              <SelectItem value="borrow_repayment">Paid back</SelectItem>
-            </SelectContent>
-          </Select>
-          {/* Server-side slate filter (params-keyed query in FinancePage). */}
-          <Select
-            value={slateFilter === null ? 'all' : String(slateFilter)}
-            onValueChange={(v) => onSlateFilter(!v || v === 'all' ? null : parseInt(v))}
-            items={[
-              { value: 'all', label: 'All slates' },
-              ...activeSlates.map((s) => ({ value: String(s.id), label: s.name })),
-            ]}
-          >
-            <SelectTrigger size="sm" className="w-[150px] shrink-0">
-              <SelectValue placeholder="All slates" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All slates</SelectItem>
-              {activeSlates.map((s) => (
-                <SelectItem key={s.id} value={String(s.id)}>
-                  {s.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {filtering && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="shrink-0"
-              onClick={() => {
-                setSearch('');
-                setAccountFilter([]);
-                setCategoryFilter([]);
-                setTypeFilter('');
-                onSlateFilter(null);
-              }}
-            >
-              <X className="mr-1 size-4" /> Clear
-            </Button>
-          )}
-        </div>
+        {activeFilters.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {activeFilters.map(([key, label, clear]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={clear}
+                aria-label={`Clear ${label}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-[hsl(var(--secondary-container))] pr-2 pl-3 text-[13px] font-semibold text-[hsl(var(--on-secondary-container))] transition-[filter] outline-none hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring/45"
+              >
+                {label}
+                <X className="size-3.5 opacity-80" />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Filtering to a slate is how you ask "what did the trip cost" — so
@@ -640,16 +540,15 @@ export default function TransactionsTab({
                   </div>
                 )}
 
-                <div className="overflow-hidden rounded-xl bg-card">
-                  {/* Scrolls away with its rows. It was sticky once; pinning it
-                      inside the card meant the card had to drop
-                      `overflow-hidden`, and the offset then had to be kept in
-                      sync with the floating chrome island by hand. Not worth it
-                      for a date the group is already sorted by. */}
-                  <div className={cn(GRID, LEAD, TRAIL, 'py-2.5')}>
-                    <span className="text-sm font-semibold md:col-span-2">{format(parseISO(d.key), 'EEE, d MMM')}</span>
-                    <DayFigures t={d} />
-                  </div>
+                {/* The day's name as a quiet label, its figures beside it,
+                    and the rows joined under it (Kit list). */}
+                <div className="flex items-baseline justify-between gap-3 px-2 pt-1">
+                  <span className="text-sm font-semibold text-muted-foreground">
+                    {format(parseISO(d.key), 'EEE, d MMM')}
+                  </span>
+                  <DayFigures t={d} />
+                </div>
+                <div className="flex flex-col gap-0.5 overflow-hidden rounded-3xl">
                   {d.items.map((t) => (
                     <LedgerRow
                       key={t.id}
@@ -659,6 +558,7 @@ export default function TransactionsTab({
                       checked={selected.has(t.id)}
                       onToggle={() => (peopleRow(t) ? openTransaction(t) : toggle(t.id))}
                       onOpen={() => openTransaction(t)}
+                      account={accounts.find((a) => a.id === t.account_id)}
                       accountName={accountNameById(t.account_id) || t.account_name}
                       linkedName={t.investment_name ?? linkedAccountName(t.linked_account)}
                       onTag={(tag) => navigate(`/tags/${encodeURIComponent(tag)}`)}
@@ -820,6 +720,24 @@ export default function TransactionsTab({
           if (id) sweep(id, 'the new slate');
         }}
       />
+      <TxnFiltersDialog
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        accounts={accounts}
+        accountFilter={accountFilter}
+        onAccounts={setAccountFilter}
+        categories={sortedCategories}
+        categoryFilter={categoryFilter}
+        onCategories={setCategoryFilter}
+        typeFilter={typeFilter}
+        onType={setTypeFilter}
+        slates={activeSlates.length > 1 ? activeSlates : []}
+        slateFilter={slateFilter}
+        onSlate={onSlateFilter}
+        filterCount={filterCount}
+        onClear={clearFilters}
+        onManageCategories={() => setManageCats(true)}
+      />
       <CategoryManager
         open={manageCats}
         categories={categories}
@@ -830,6 +748,15 @@ export default function TransactionsTab({
   );
 }
 
+/**
+ * One ledger row (Kit calm list, like Claude's model picker; Android `TxnRow`):
+ * the title, one line under it, the amount on the right. Colour comes in only
+ * where it means something: the category's word and a faint wash of its colour
+ * from the left, the account's word and a wash of its own colour (set in
+ * Accounts) from the right, and income's amount. Moves (transfers, lends,
+ * paybacks, debts) stay plain. From md the same cells spread into aligned
+ * columns: title, category, account, time, amount.
+ */
 function LedgerRow({
   txn: t,
   slate,
@@ -837,6 +764,7 @@ function LedgerRow({
   checked,
   onToggle,
   onOpen,
+  account,
   accountName,
   linkedName,
   onTag,
@@ -847,6 +775,7 @@ function LedgerRow({
   checked: boolean;
   onToggle: () => void;
   onOpen: () => void;
+  account?: FinAccount;
   accountName: string;
   linkedName: string;
   onTag: (tag: string) => void;
@@ -854,273 +783,213 @@ function LedgerRow({
   // Money back from an investment is the in-leg with no pair.
   const fromInvestment = t.type === 'transfer_in' && !!t.investment_id;
   const isTransfer = t.type === 'transfer_out' || fromInvestment;
-  // A forgiven lend reads as spending; a refund as money in.
-  const isExpense = t.type === 'expense' || t.type === 'writeoff';
   const isLend = t.type === 'lend';
   const isLendRepayment = t.type === 'lend_repayment';
-  const isRefund = t.type === 'refund';
-  // Money the user owes: in (borrowed) and out (paid back) move the account
-  // but aren't income or spending; owed rows and net-offs move nothing.
-  const isBorrow = t.type === 'borrow';
-  const isPayBack = t.type === 'borrow_repayment';
-  const noMoney = t.type === 'owed' || t.type === 'netoff';
-  const owedPill =
-    isBorrow && t.owed
-      ? `Owe · ${t.owed.person}`
-      : isPayBack && t.owed
-        ? `Pays back · ${t.owed.person}`
-        : t.type === 'owed'
-          ? t.owed
-            ? `You owed · ${t.owed.person}`
-            : t.lend_borrower
-              ? `Owed you · ${t.lend_borrower}`
-              : 'Owed'
-          : t.type === 'netoff'
-            ? `Netted · ${t.lend_borrower ?? ''}`
-            : null;
+  // Money the user owes, debts from before Sajni and net-offs: no category.
+  const isOwedKind = ['borrow', 'borrow_repayment', 'owed', 'netoff'].includes(t.type);
+  const isMove = isTransfer || isLend || isLendRepayment || isOwedKind;
+  // In: income and money back. Green only for what earns it.
+  const moneyIn = ['income', 'refund', 'lend_repayment', 'borrow'].includes(t.type);
+  const earns = ['income', 'refund', 'lend_repayment'].includes(t.type);
   // A split bill shows the charge as it hit the account; the user's part
   // sits under it.
   const splits = txnSplits(t);
   const shown = splits.length ? sumMoney([t.amount, ...splits.map((sp) => sp.share)], (v) => v) : t.amount;
-  const marker = splits.length
-    ? `Split · ${splits.map((sp) => sp.borrower).join(', ')}`
-    : isRefund
-      ? 'Refund'
-      : t.type === 'writeoff'
-        ? 'Adjusted'
-        : null;
-  const Icon =
-    isLend || isLendRepayment || owedPill
-      ? Coins
-      : isTransfer
-        ? ArrowLeftRight
-        : isExpense
-          ? ArrowUpRight
-          : ArrowDownLeft;
-  const isMove = isTransfer || isLend || isLendRepayment || !!owedPill;
+  const person = t.owed?.person ?? t.lend_borrower ?? '';
   const title =
     t.description ||
     (isLend
       ? 'Lend'
       : isLendRepayment
-        ? 'Lend repayment'
+        ? 'Paid back'
         : isTransfer
           ? 'Transfer'
-          : owedPill || t.category_name || (isExpense ? 'Expense' : 'Income'));
-  // Identity tile, like a merchant logo: the payee's initial on a tint of
-  // the category colour; moves get a neutral glyph. The corner arrow is the
-  // type, so nothing on the row needs a badge.
-  const hue = isMove ? null : t.category_color || '#6B7280';
-  const ink = hue ? `color-mix(in srgb, ${hue} 70%, hsl(var(--foreground)))` : undefined;
-  const initial = (title.match(/[\p{L}\p{N}]/u)?.[0] ?? '•').toUpperCase();
-  // Plain is silent: only an outlier earns a spine and a chip. `slate` can be
-  // missing while the slates query is still in flight — treat that as silent
-  // rather than guessing, so nothing flickers a wrong colour.
-  const outlier = !!slate && !slate.is_plain;
+          : t.type === 'borrow'
+            ? 'Borrowed'
+            : t.type === 'borrow_repayment'
+              ? 'Paid back'
+              : t.type === 'owed' || t.type === 'netoff'
+                ? 'Owed'
+                : t.category_name || (t.type === 'expense' || t.type === 'writeoff' ? 'Expense' : 'Income'));
+  const cat = isMove ? null : t.category_color || '#6B7280';
+  const acc = isMove || !account?.color ? null : account.color;
+  // A move in plain words (no category, no colour): what happened, and
+  // whether money moved on an account (owed and net-offs move none).
+  const moveWhat = !isMove
+    ? null
+    : t.type === 'transfer_out'
+      ? linkedName
+        ? `To ${linkedName}`
+        : 'Transfer'
+      : fromInvestment
+        ? `From ${linkedName || 'investment'}`
+        : isLend
+          ? person
+            ? `Lent to ${person}`
+            : 'Lend'
+          : isLendRepayment
+            ? person
+              ? `Paid back by ${person}`
+              : 'Paid back'
+            : t.type === 'borrow'
+              ? person
+                ? `Borrowed from ${person}`
+                : 'Borrowed'
+              : t.type === 'borrow_repayment'
+                ? person
+                  ? `Paid back to ${person}`
+                  : 'Paid back'
+                : t.type === 'owed'
+                  ? t.owed
+                    ? `You owed ${t.owed.person}`
+                    : t.lend_borrower
+                      ? `${t.lend_borrower} owed you`
+                      : 'Owed, no money moved'
+                  : `Netted with ${person || 'them'}`;
+  const moveOnAccount = isMove && t.type !== 'owed' && t.type !== 'netoff';
+  // The phone's one line: a transfer reads "Kotak Neo to UPI Lite".
+  const moveLine = !moveWhat
+    ? null
+    : t.type === 'transfer_out' && linkedName
+      ? `${accountName} to ${linkedName}`
+      : fromInvestment
+        ? `${linkedName || 'Investment'} to ${accountName}`
+        : moveOnAccount
+          ? `${moveWhat}, ${accountName}`
+          : moveWhat;
+  // What else this row is: a split, a refund, an adjustment, a slate.
+  const extras = [
+    t.type === 'refund' && 'refund',
+    t.type === 'writeoff' && 'adjusted',
+    splits.length > 0 && `split with ${splits.map((sp) => sp.borrower).join(', ')}`,
+    !!slate && !slate.is_plain && slate.name,
+  ].filter(Boolean) as string[];
   const tags = extractHashtags(t.note);
+  const catWord = <span className="txn-cat">{t.category_name || 'Unknown'}</span>;
+  const accWord = <span className={cn(acc && 'txn-acc')}>{accountName}</span>;
+  const tagLinks = tags.slice(0, 3).map((tag) => (
+    <span
+      key={tag}
+      role="link"
+      onClick={(e) => {
+        e.stopPropagation();
+        onTag(tag);
+      }}
+      className="ml-2 hover:text-foreground hover:underline"
+    >
+      #{tag}
+    </span>
+  ));
+  const selectable = !peopleRow(t);
+  const amountTone = earns ? 'text-[hsl(var(--color-complete))]' : isMove ? 'text-muted-foreground' : 'text-foreground';
 
   return (
     <div
-      className={`group relative flex min-h-12 items-stretch border-b border-border transition-colors last:border-0 ${
-        checked ? 'bg-[hsl(var(--secondary-container)/0.5)]' : 'hover:bg-accent/40'
-      }`}
-    >
-      {outlier && (
-        <span aria-hidden className="absolute top-0 bottom-0 left-0 w-[3px]" style={{ backgroundColor: slate.color }} />
+      className={cn(
+        'group relative flex min-h-[4.25rem] items-stretch rounded-[6px] transition-colors md:min-h-14',
+        checked ? 'bg-[hsl(var(--secondary-container))]' : 'bg-card txn-wash hover:brightness-[0.985]',
       )}
-      {/* Fixed to LEAD's width so descriptions line up with the header labels. */}
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-pressed={checked}
-        aria-label={checked ? `Deselect ${t.description || 'transaction'}` : `Select ${t.description || 'transaction'}`}
-        className="tap-highlight-none relative grid w-[3.25rem] shrink-0 place-items-center self-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))] md:w-[3.75rem]"
-      >
-        {checked ? (
-          <span className="grid size-8 place-items-center rounded-md bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]">
-            <Check className="size-4" />
-          </span>
-        ) : (
-          <>
-            {/* Cross-fade the category glyph into an empty checkbox on hover:
-                the affordance is discoverable on a pointer, and on touch the
-                44px target simply selects. */}
-            <span
-              className={cn(
-                'relative grid size-8 place-items-center rounded-[10px] text-[13px] font-semibold transition-opacity group-hover:opacity-0',
-                !hue && 'bg-[hsl(var(--surface-container-highest))] text-muted-foreground',
-              )}
-              style={hue ? { backgroundColor: `color-mix(in srgb, ${hue} 20%, transparent)`, color: ink } : undefined}
-            >
-              {isMove ? <Icon className="size-4" /> : initial}
-              {!isMove && (
-                <span
-                  aria-label={isExpense ? 'Expense' : 'Income'}
-                  className={cn(
-                    // Filled in the direction's colour, ringed in the row's
-                    // surface so it reads as a badge on the tile.
-                    'absolute -right-1 -bottom-0.5 grid size-4 place-items-center rounded-full text-white ring-2 ring-[hsl(var(--card))]',
-                    isExpense ? 'bg-destructive' : 'bg-[hsl(var(--color-complete))]',
-                  )}
-                >
-                  {isExpense ? (
-                    <ArrowUpRight className="size-2.5" strokeWidth={3.25} />
-                  ) : (
-                    <ArrowDownLeft className="size-2.5" strokeWidth={3.25} />
-                  )}
-                </span>
-              )}
-            </span>
-            <span className="absolute grid size-8 place-items-center rounded-md border border-[hsl(var(--outline))] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
-              <Check className="size-4" />
-            </span>
-          </>
-        )}
-      </button>
-      {/* Table-shaped, not a table: one grid, columns that line up down the
-          page, no rules and no header row. Phones get two rows (what / where);
-          from md the same cells spread into aligned columns, which is what
-          kills the dead space in the middle of a wide row. Rendered once —
-          the breakpoints move the cells, they don't duplicate them. */}
+      style={{ '--cat': cat ?? 'transparent', '--acc': acc ?? 'transparent' } as React.CSSProperties}
+    >
       <button
         type="button"
         onClick={selecting ? onToggle : onOpen}
-        className={cn(
-          GRID,
-          TRAIL,
-          'tap-highlight-none min-w-0 flex-1 gap-y-0.5 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))] focus-visible:ring-inset active:bg-accent/60',
-        )}
+        // Touch: a long press selects (the phone's way); a right click too.
+        onContextMenu={(e) => {
+          if (!selectable) return;
+          e.preventDefault();
+          onToggle();
+        }}
+        className="tap-highlight-none grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-3 pr-4 pl-[1.125rem] text-left outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))] focus-visible:ring-inset md:grid-cols-[minmax(0,1fr)_10rem_10rem_5rem_8rem] md:gap-x-4 md:pl-5"
       >
-        <div className="min-w-0 md:col-start-1">
-          <div className="truncate text-sm font-medium">{title}</div>
-          {(outlier || tags.length > 0 || marker) && (
-            <div className="mt-1 flex flex-wrap gap-1">
-              {marker && (
-                <span className="inline-flex items-center rounded-full bg-[hsl(var(--secondary-container))] px-1.5 py-0.5 text-xs font-medium text-[hsl(var(--on-secondary-container))]">
-                  {marker}
-                </span>
-              )}
-              {outlier && (
-                <span
-                  className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-mono text-xs"
-                  style={{ backgroundColor: slate.color + '24', color: 'hsl(var(--foreground))' }}
-                >
-                  <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: slate.color }} />
-                  {slate.name}
-                </span>
-              )}
-              {tags.map((tag) => (
-                <span
-                  key={tag}
-                  role="link"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onTag(tag);
-                  }}
-                  className="inline-flex items-center gap-0.5 rounded-full bg-secondary/40 px-1.5 py-0.5 font-mono text-xs text-foreground/80 transition-colors hover:bg-secondary/70"
-                >
-                  <Hash className="size-2.5 opacity-70" strokeWidth={2.5} />
-                  {tag}
-                </span>
-              ))}
-            </div>
+        <span className="min-w-0">
+          <span className="block truncate text-[15px] font-medium">{title}</span>
+          {/* Phone: one line, "Category, Account" or the move in words. */}
+          <span className="mt-0.5 block truncate text-[13px] text-muted-foreground md:hidden">
+            {moveLine ?? (
+              <>
+                {catWord}, {accWord}
+              </>
+            )}
+            {extras.map((x) => `, ${x}`).join('')}
+            {tagLinks}
+          </span>
+          {/* Desktop: the columns carry category and account; only extras here. */}
+          {(extras.length > 0 || tags.length > 0) && (
+            <span className="mt-0.5 hidden truncate text-[13px] text-muted-foreground md:block">
+              {extras.join(', ').replace(/^./, (c) => c.toUpperCase())}
+              {tagLinks}
+            </span>
           )}
-        </div>
-
-        {/* Time · category · account. One line on a phone; three aligned
-            sub-columns from md, so the eye can scan straight down each. */}
-        <div className="col-start-1 row-start-2 flex min-w-0 items-center gap-1.5 font-mono text-xs text-muted-foreground md:col-start-2 md:row-start-1 md:grid md:grid-cols-[3.25rem_minmax(0,1fr)_minmax(0,1fr)] md:gap-1.5 md:gap-x-3 md:border-l md:border-border/60 md:pl-3">
-          <span className="shrink-0 tabular-nums">{formatTxnTime(t.txn_at)}</span>
-          <span aria-hidden className="md:hidden">
-            ·
-          </span>
-          <span className="flex min-w-0 items-center truncate md:justify-center">
-            {!isMove && t.category_name ? (
-              // Soft pill in the category's hue: the colour carries the
-              // category, the darkened ink keeps the label readable.
-              <span
-                className="truncate rounded-full px-2 py-0.5 font-sans font-medium"
-                style={{ backgroundColor: `color-mix(in srgb, ${hue} 16%, transparent)`, color: ink }}
-              >
-                {t.category_name}
-              </span>
-            ) : owedPill ? (
-              <span className="truncate rounded-full bg-[hsl(var(--surface-container-high))] px-2 py-0.5 font-sans font-medium text-[hsl(var(--on-surface-variant))]">
-                {owedPill}
-              </span>
-            ) : (isLend || isLendRepayment) && t.lend_borrower ? (
-              <span className="truncate rounded-full bg-[hsl(var(--surface-container-high))] px-2 py-0.5 font-sans font-medium text-[hsl(var(--on-surface-variant))]">
-                {isLend ? 'For ' : 'Settles · '}
-                {t.lend_borrower}
-              </span>
-            ) : (
-              <span className="truncate">
-                {isLend ? 'Lend' : isLendRepayment ? 'Lend repayment' : isTransfer ? 'Transfer' : 'Unknown'}
-              </span>
-            )}
-          </span>
-          <span aria-hidden className="md:hidden">
-            ·
-          </span>
-          <span className="truncate">
-            {fromInvestment ? `${linkedName} → ${accountName}` : accountName}
-            {!fromInvestment && isTransfer && (t.linked_account || t.investment_id) && ' → ' + linkedName}
-          </span>
-        </div>
-
-        <div
-          className={`col-start-2 row-span-2 row-start-1 self-center text-right text-sm font-medium md:col-start-3 md:row-span-1 md:flex md:h-full md:items-center md:justify-end md:border-l md:border-border/60 md:pl-3 ${
-            isExpense
-              ? 'text-foreground'
-              : isLend || isTransfer || owedPill
-                ? 'text-muted-foreground'
-                : 'text-[hsl(var(--color-complete))]'
-          }`}
-        >
-          <span className="flex flex-col items-end">
-            <Money value={shown} sign={isExpense || isLend || isPayBack ? '−' : isTransfer || noMoney ? '' : '+'} />
-            {splits.length > 0 && (
-              <span className="text-xs font-normal text-muted-foreground">
+        </span>
+        <span className="hidden truncate text-sm text-muted-foreground md:block">{moveWhat ?? catWord}</span>
+        <span className="hidden truncate text-sm text-muted-foreground md:block">
+          {!isMove || moveOnAccount ? accWord : ''}
+        </span>
+        <span className="hidden text-sm whitespace-nowrap text-muted-foreground tabular-nums md:block">
+          {formatTxnTime(t.txn_at)}
+        </span>
+        <span className="flex flex-col items-end text-right">
+          <Money
+            value={shown}
+            sign={moneyIn ? '+' : ''}
+            className={cn('text-[15px] font-semibold whitespace-nowrap', amountTone)}
+          />
+          <span className="mt-0.5 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+            {splits.length > 0 ? (
+              <>
                 yours <Money value={t.amount} />
-              </span>
+              </>
+            ) : (
+              <span className="md:hidden">{formatTxnTime(t.txn_at)}</span>
             )}
           </span>
-        </div>
+        </span>
       </button>
+      {/* Selecting: a check at the row's end, shown while selecting or on
+          hover (pointer); touch selects with a long press instead. */}
+      {selectable && (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-pressed={checked}
+          aria-label={checked ? `Deselect ${title}` : `Select ${title}`}
+          className={cn(
+            'tap-highlight-none my-auto mr-3 grid size-8 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))]',
+            checked
+              ? 'text-primary'
+              : selecting
+                ? 'border border-[hsl(var(--outline))] text-transparent'
+                : 'hidden border border-[hsl(var(--outline))] text-transparent md:group-hover:grid',
+          )}
+        >
+          <Check className="size-5" />
+        </button>
+      )}
     </div>
   );
 }
 
-// Day total in the group header: figures, not sentences. Spent is the
-// default reading (plain), income is positive (primary); lent/returned are
-// rarer and keep a one-word tag. Zero sides are dropped.
+// Day figures beside its name: money in (green, +), money out (plain).
 function DayFigures({ t }: { t: Tally }) {
+  const into = sumMoney([t.earned, t.returned], (v) => v);
+  const out = sumMoney([t.spent, t.lent], (v) => v);
   return (
-    <span className="flex items-baseline justify-end gap-3 text-sm whitespace-nowrap tabular-nums">
-      {t.earned > 0 && <Money value={t.earned} sign="+" className="text-[hsl(var(--color-complete))]" />}
-      {t.spent > 0 && <Money value={t.spent} sign="−" className="text-foreground" />}
-      {t.lent > 0 && (
-        <span className="text-muted-foreground">
-          <Money value={t.lent} sign="−" /> <span className="text-xs">lent</span>
-        </span>
-      )}
-      {t.returned > 0 && (
-        <span className="text-[hsl(var(--color-complete))]">
-          <Money value={t.returned} sign="+" /> <span className="text-xs">back</span>
-        </span>
-      )}
+    <span className="flex items-baseline justify-end gap-3 text-sm font-medium whitespace-nowrap tabular-nums">
+      {into > 0 && <Money value={into} sign="+" className="text-[hsl(var(--color-complete))]" />}
+      {out > 0 && <Money value={out} className="text-muted-foreground" />}
     </span>
   );
 }
 
 // Period close-out: the period on the left, one labelled figure per non-zero
-// side. `+in −out` rather than a single net — a quiet month and a heavy one
+// side. in (+) and out rather than a single net — a quiet month and a heavy one
 // can both net to zero, and only one of them is quiet.
 function PeriodStats({ label, t }: { label: string; t: Tally }) {
   const figures = [
     { name: 'Income', tag: 'in', v: t.earned, sign: '+', cls: 'text-[hsl(var(--color-complete))]' },
-    { name: 'Spent', tag: 'spent', v: t.spent, sign: '−', cls: 'text-foreground' },
-    { name: 'Lent', tag: 'lent', v: t.lent, sign: '−', cls: 'text-muted-foreground' },
+    { name: 'Spent', tag: 'spent', v: t.spent, sign: '', cls: 'text-foreground' },
+    { name: 'Lent', tag: 'lent', v: t.lent, sign: '', cls: 'text-muted-foreground' },
     { name: 'Returned', tag: 'back', v: t.returned, sign: '+', cls: 'text-[hsl(var(--color-complete))]' },
   ];
   if (figures.every((f) => f.v <= 0)) return null;

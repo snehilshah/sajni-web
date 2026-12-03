@@ -130,6 +130,7 @@ function DialogSheetHeader({
   onClose,
   warning = false,
   back = false,
+  action,
   className,
 }: {
   title: React.ReactNode;
@@ -139,6 +140,8 @@ function DialogSheetHeader({
   warning?: boolean;
   /** A step inside the dialog (a plan's editor): a back arrow instead of the X. */
   back?: boolean;
+  /** One round tool on the right, balancing the X (a transaction's Log again). */
+  action?: React.ReactNode;
   className?: string;
 }) {
   return (
@@ -159,7 +162,7 @@ function DialogSheetHeader({
         <DialogTitle className="line-clamp-2">{title}</DialogTitle>
         {description && <DialogDescription className="mt-0.5 text-xs">{description}</DialogDescription>}
       </div>
-      <span aria-hidden />
+      {action ?? <span aria-hidden />}
     </div>
   );
 }

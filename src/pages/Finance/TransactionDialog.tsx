@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { format, parseISO } from 'date-fns';
-import { Bell, Trash2, Sparkles, Plus, X } from '@/components/ui/icons';
+import { Bell, Trash2, Sparkles, Plus, X, Repeat } from '@/components/ui/icons';
 
 import { toast } from 'sonner';
 import {
@@ -652,6 +652,37 @@ export default function TransactionDialog({
     }
   };
 
+  // Log again (the header's tool, Android too): the saved transaction as a new
+  // one dated now. Not for People's rows, refunds, money owed, splits or money
+  // back from an investment: those each have their own place.
+  const canLogAgain = !!txn && !txnSplits(txn).length && ['expense', 'income', 'transfer_out'].includes(txn.type);
+  const logAgain = async () => {
+    if (!txn || saving) return;
+    const now = txnAtToParts(new Date().toISOString());
+    setSaving(true);
+    try {
+      await finance.createTransaction({
+        account_id: txn.account_id,
+        type: txn.type === 'transfer_out' ? 'transfer' : (txn.type as 'expense' | 'income'),
+        amount: txn.amount,
+        description: txn.description,
+        note: txn.note,
+        txn_at: partsToTxnAt(now.date, now.time),
+        ...(txn.type === 'transfer_out'
+          ? txn.investment_id
+            ? { investment_id: txn.investment_id }
+            : { linked_account: txn.linked_account ?? undefined }
+          : { category_id: txn.category_id, slate_id: txn.slate_id }),
+      });
+      toast.success('Logged again for today');
+      onSaved();
+    } catch (e) {
+      toast.error(failureText(e, 'Could not log it again'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   // Edit mode: splitting an existing bill or settling an existing credit is
   // a deliberate step.
   const applyToExisting = async () => {
@@ -1081,6 +1112,21 @@ export default function TransactionDialog({
           title={txn ? (isRefund ? 'Edit refund' : 'Edit transaction') : 'New transaction'}
           onClose={requestClose}
           warning={editor.warning}
+          action={
+            canLogAgain ? (
+              <Button
+                variant="tonal"
+                size="icon"
+                className="rounded-full"
+                aria-label="Log again"
+                title="Log again"
+                disabled={saving}
+                onClick={logAgain}
+              >
+                <Repeat className="size-5" />
+              </Button>
+            ) : undefined
+          }
         />
         {/* The fade sits inside the 8px padding, so at rest it touches no content. */}
         <div className="-mx-6 -my-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto [mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-8px),transparent)] px-6 py-2 md:grid md:grid-cols-2 md:gap-6 md:overflow-hidden md:[mask-image:none]">

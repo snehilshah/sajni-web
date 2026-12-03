@@ -1299,3 +1299,40 @@ html[data-dock-drag] [data-dock-chrome] {
         border-box;
   }
 }
+
+/* Transactions rows (Kit calm list, plan step 6, variant E2): the category's
+   colour washes in faintly from the left, the account's own colour from the
+   right; their words take a muted tint of the same colours. The row sets
+   --cat and --acc (transparent for moves, which stay plain). Android:
+   `TxnRow` in TransactionsTab.kt. */
+@utility txn-wash {
+  /* The colour lifted first (lightness into 0.62–0.8, chroma ×1.3), so a deep
+     account colour like #2D5A4F shows as itself, not as grey. Android: lifted(). */
+  --cat-l: oklch(from var(--cat) clamp(0.62, l, 0.8) calc(c * 1.3) h);
+  --acc-l: oklch(from var(--acc) clamp(0.62, l, 0.8) calc(c * 1.3) h);
+  background-image:
+    linear-gradient(270deg, color-mix(in oklab, var(--acc-l) 20%, transparent) 0%, transparent 45%),
+    linear-gradient(90deg, color-mix(in oklab, var(--cat-l) 20%, transparent) 0%, transparent 55%);
+}
+@utility txn-cat {
+  font-weight: 500;
+  color: color-mix(in oklab, var(--cat) 70%, hsl(var(--muted-foreground)));
+  &:where([data-mode='dark'] *) {
+    color: color-mix(
+      in oklab,
+      oklch(from var(--cat) clamp(0.62, l, 0.8) calc(c * 1.3) h) 60%,
+      hsl(var(--muted-foreground))
+    );
+  }
+}
+@utility txn-acc {
+  font-weight: 500;
+  color: color-mix(in oklab, var(--acc) 70%, hsl(var(--muted-foreground)));
+  &:where([data-mode='dark'] *) {
+    color: color-mix(
+      in oklab,
+      oklch(from var(--acc) clamp(0.62, l, 0.8) calc(c * 1.3) h) 60%,
+      hsl(var(--muted-foreground))
+    );
+  }
+}
