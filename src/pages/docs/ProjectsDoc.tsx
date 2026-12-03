@@ -32,9 +32,9 @@ export default function ProjectsDoc() {
         <RefTable
           head={['kinds', 'relations']}
           rows={[
-            ['note · entity · question · idea · reflection', 'supports · contradicts · extends · depends on'],
-            ['claim · fact · hypothesis · evidence', 'refines · fixes · refs · points · questions'],
-            ['contradiction · decision · todo', 'exemplifies · generalizes · related'],
+            ['note, entity, question, idea, reflection', 'supports, contradicts, extends, depends on'],
+            ['claim, fact, hypothesis, evidence', 'refines, fixes, refs, points, questions'],
+            ['contradiction, decision, todo', 'exemplifies, generalizes, related'],
           ]}
         />
         <FeatureList>

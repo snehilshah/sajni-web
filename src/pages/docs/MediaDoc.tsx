@@ -6,18 +6,18 @@ export const mediaMeta = {
   title: 'Media',
   blurb: 'Movies, shows and books with real tracking, plus the read-later shelves for shared links.',
   sections: [
-    { id: 'library', label: 'Movies · Shows · Books' },
+    { id: 'library', label: 'Movies, Shows, Books' },
     { id: 'statuses', label: 'Statuses' },
     { id: 'shows', label: 'Episode tracking' },
     { id: 'movies', label: 'Collections & upcoming' },
-    { id: 'bookmarks', label: 'Videos · Sites' },
+    { id: 'bookmarks', label: 'Videos, Sites' },
   ],
 };
 
 export default function MediaDoc() {
   return (
     <>
-      <Section id="library" title="The Library" chip="movies · shows · books">
+      <Section id="library" title="The Library" chip="movies, shows, books">
         <p>
           Three library tabs share one shape: search-to-add, a poster grid or list, and the item itself when you open
           it.
@@ -93,7 +93,7 @@ export default function MediaDoc() {
         </p>
         <ul>
           <li>
-            Progress is “season + episode within it” (“S2 · E5 of 10”); the cumulative count is derived, so totals stay
+            Progress is “season + episode within it” (“S2 E5 of 10”); the cumulative count is derived, so totals stay
             correct across uneven seasons.
           </li>
           <li>
@@ -108,9 +108,9 @@ export default function MediaDoc() {
             When TMDB doesn't know the counts, set totals by hand, tracking degrades gracefully instead of blocking.
           </li>
           <li>
-            Updates close together are one activity entry. On S1 · E3 you tap +1 four times: the timeline shows one
-            “Watched 4 episodes · S1 · E3 → S1 · E7”, not four. Any change within 30 minutes of the last joins it;
-            tapping back to where it started removes it.
+            Updates close together are one activity entry. On S1 E3 you tap +1 four times: the timeline shows one
+            “Watched 4 episodes, S1 E3 → S1 E7”, not four. Any change within 30 minutes of the last joins it; tapping
+            back to where it started removes it.
           </li>
           <li>
             Catching up a backlog: on the phone, tap the episode count and type it (pick the season first). The jump is
@@ -137,7 +137,7 @@ export default function MediaDoc() {
         </FeatureList>
       </Section>
 
-      <Section id="bookmarks" title="Read-Later Shelves" chip="videos · sites">
+      <Section id="bookmarks" title="Read-Later Shelves" chip="videos, sites">
         <p>
           The last two tabs are bookmarks, not library items, links you saved to come back to, split by kind (video
           hosts vs everything else).

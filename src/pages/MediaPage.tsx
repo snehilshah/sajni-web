@@ -454,7 +454,7 @@ function duplicateMediaDescription(item: MediaEntry): string {
   const type = TYPE_META[item.type]?.label || 'Item';
   const year = yearFromMedia(item);
   const status = statusMeta(item.status)?.label || item.status;
-  return `${type}${year ? ` · ${year}` : ''} · ${status}`;
+  return `${type}${year ? `, ${year}` : ''}, ${status}`;
 }
 
 function SegmentedBar({
@@ -797,7 +797,7 @@ function TitleAutocomplete({
             })}
             {/* Keyboard hint — pointless on touch, so hover-capable devices only. */}
             <div className="mono label-kicker mt-1 hidden border-t border-[hsl(var(--outline-variant))] px-3 pt-2.5 pb-1 text-xs text-muted-foreground [@media(hover:hover)]:block">
-              Enter to pick · Esc to close
+              Enter to pick, Esc to close
             </div>
           </motion.div>
         )}
@@ -2272,7 +2272,7 @@ function PosterCard({
           {item.year && <span>{item.year}</span>}
           {item.platform && (
             <>
-              {item.year && <span className="opacity-50">·</span>}
+              {item.year && <span className="opacity-50">|</span>}
               <PlatformLogo platform={item.platform} className="truncate" />
             </>
           )}
@@ -2943,8 +2943,8 @@ function SeriesDialog({
           <div className="min-w-0 flex-1 text-left">
             <DialogTitle className="serif truncate text-lg font-medium">{row.collectionName}</DialogTitle>
             <div className="mono mt-0.5 text-xs text-muted-foreground">
-              {row.members.length} movies · {watched}/{row.members.length} watched
-              {upcomingDate ? ` · upcoming ${upcomingDate}` : ''}
+              {row.members.length} movies, {watched}/{row.members.length} watched
+              {upcomingDate ? `, upcoming ${upcomingDate}` : ''}
             </div>
             <div className="mt-2 w-48">
               <SegmentedBar
@@ -3090,7 +3090,7 @@ function eventLabel(e: MediaEventRow, type: MediaKind): string {
       return type === 'show' && n > 0 ? `Watched ${n} episode${n === 1 ? '' : 's'}` : 'Progress';
     }
     case 'released':
-      return 'Released · moved to Pending';
+      return 'Released, moved to Pending';
     case 'new_season':
       return 'New season detected';
     case 'completed':
@@ -3118,14 +3118,14 @@ function eventSublabel(e: MediaEventRow): string {
     parts.push(`${m.old_seasons} → ${m.new_seasons} seasons`);
   }
   if (typeof m.season === 'number' && m.season > 0) {
-    const at = `S${m.season}` + (typeof m.episode === 'number' && m.episode > 0 ? ` · E${m.episode}` : '');
-    const from = m.from_season && m.from_episode ? `S${m.from_season} · E${m.from_episode}` : null;
+    const at = `S${m.season}` + (typeof m.episode === 'number' && m.episode > 0 ? ` E${m.episode}` : '');
+    const from = m.from_season && m.from_episode ? `S${m.from_season} E${m.from_episode}` : null;
     parts.push(from && from !== at ? `${from} → ${at}` : at);
   }
   if (typeof m.episodes_watched === 'number' && typeof m.episodes_total === 'number' && m.episodes_total > 0) {
     parts.push(`${m.episodes_watched}/${m.episodes_total} eps`);
   }
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 function formatTimelineDate(iso: string): string {
@@ -3272,7 +3272,7 @@ function ShowProgressSection({ form, setForm }: { form: FormState; setForm: (nex
       {knownSeasons ? (
         <>
           <div className="label-kicker font-mono text-xs text-muted-foreground">
-            {totalSeasons} {totalSeasons === 1 ? 'season' : 'seasons'} · {totalEpisodes} total episodes
+            {totalSeasons} {totalSeasons === 1 ? 'season' : 'seasons'}, {totalEpisodes} total episodes
           </div>
           <div className="grid grid-cols-2 gap-3">
             <FieldSelect
@@ -3281,7 +3281,7 @@ function ShowProgressSection({ form, setForm }: { form: FormState; setForm: (nex
               onChange={(v) => setSeason(parseInt(v) || 1)}
               options={form.season_episodes.map((eps, i) => ({
                 value: String(i + 1),
-                label: `Season ${i + 1}  ·  ${eps} ep${eps === 1 ? '' : 's'}`,
+                label: `Season ${i + 1} (${eps} ep${eps === 1 ? '' : 's'})`,
               }))}
             />
             <NumberField

@@ -74,7 +74,7 @@ export default function NoteContext({
         )}
 
         {backlinks.length > 0 && (
-          <Section label={`Linked from · ${backlinks.length}`}>
+          <Section label={`Linked from (${backlinks.length})`}>
             <div className="-mx-2 flex flex-col">
               {backlinks.map((b) => (
                 <LinkRow
@@ -90,7 +90,7 @@ export default function NoteContext({
         )}
 
         {outgoing.length > 0 && (
-          <Section label={`Links to · ${outgoing.length}`}>
+          <Section label={`Links to (${outgoing.length})`}>
             <div className="-mx-2 flex flex-col">
               {outgoing.map((l) => (
                 <LinkRow

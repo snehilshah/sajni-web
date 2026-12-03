@@ -211,7 +211,7 @@ function eventText(e: TaskEvent): React.ReactNode {
       return (
         <>
           Planned for{' '}
-          <b className="font-medium">{e.to.replace(/ · (\d{4}-\d{2}-\d{2})$/, (_, d: string) => ` · ${fmtDay(d)}`)}</b>
+          <b className="font-medium">{e.to.replace(/, (\d{4}-\d{2}-\d{2})$/, (_, d: string) => `, ${fmtDay(d)}`)}</b>
         </>
       );
     default:
@@ -1545,7 +1545,7 @@ function RemindersSection({
               <span className={`flex-1 text-sm ${r.sent_at ? 'text-muted-foreground line-through' : ''}`}>
                 {(() => {
                   try {
-                    return format(parseISO(r.remind_at), 'EEE, MMM d · h:mm a');
+                    return format(parseISO(r.remind_at), 'EEE, MMM d, h:mm a');
                   } catch {
                     return r.remind_at;
                   }

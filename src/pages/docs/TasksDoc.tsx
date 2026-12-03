@@ -242,7 +242,7 @@ export default function TasksDoc() {
         </Callout>
       </Section>
 
-      <Section id="reminders" title="Tasks & Standalone Reminders" chip="Tasks · Reminders">
+      <Section id="reminders" title="Tasks & Standalone Reminders" chip="Tasks, Reminders">
         <p>
           The secondary bar separates work from nudges. A task models something you intend to get done; a standalone
           reminder only needs a message and a time.

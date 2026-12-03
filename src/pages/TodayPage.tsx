@@ -457,7 +457,7 @@ export default function TodayPage() {
                         .slice(0, 220)}
                     </p>
                     <div className="mono label-kicker text-xs text-muted-foreground">
-                      YOU · {formatDistanceToNow(parseISO(echo.created_at), { addSuffix: true })}
+                      YOU, {formatDistanceToNow(parseISO(echo.created_at), { addSuffix: true })}
                     </div>
                   </div>
                 </Section>

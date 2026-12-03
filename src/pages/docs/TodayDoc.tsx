@@ -62,7 +62,7 @@ export default function TodayDoc() {
           <Feature name="Echo from earlier">
             <p>
               A memo you wrote three or more days ago, resurfaced. Behavior: picked from your memo stream, shown with
-              its age (“YOU · 4 days ago”).
+              its age (“YOU, 4 days ago”).
             </p>
             <p>
               <em>Why:</em> quick captures rot in silence. A gentle re-read a few days later is when a memo either

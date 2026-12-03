@@ -46,7 +46,7 @@ const CARE_VIEWS: CareView[] = [
     title: 'The Day, Already Gathered.',
     body: 'What is due, what you are tending, and one thought worth returning to.',
     items: [
-      { icon: CheckSquare, title: 'Review the project draft', detail: 'On deck · 10:30', state: 'Task' },
+      { icon: CheckSquare, title: 'Review the project draft', detail: 'On deck, 10:30', state: 'Task' },
       { icon: Repeat, title: 'Evening walk', detail: 'Four-day rhythm', state: 'Habit' },
       { icon: Quote, title: 'A thought from four days ago', detail: 'Resurfaced gently', state: 'Echo' },
     ],
@@ -58,7 +58,7 @@ const CARE_VIEWS: CareView[] = [
     body: 'Notes keep their links, quick captures return, and media remembers where you left off.',
     items: [
       { icon: NotebookPen, title: 'Garden planning', detail: 'Linked to three notes', state: 'Note' },
-      { icon: Film, title: 'The Odyssey', detail: 'Released · moved to Pending', state: 'Movie' },
+      { icon: Film, title: 'The Odyssey', detail: 'Released, moved to Pending', state: 'Movie' },
       { icon: Quote, title: 'A line worth keeping', detail: 'Captured last Thursday', state: 'Memo' },
     ],
   },
@@ -68,7 +68,7 @@ const CARE_VIEWS: CareView[] = [
     title: 'Small Care, at the Right Time.',
     body: 'Reminders follow your local clock. Recurring money and repeating tasks move without duplicate work.',
     items: [
-      { icon: Bell, title: 'Call home', detail: 'Tomorrow · 7:00 PM', state: 'Reminder' },
+      { icon: Bell, title: 'Call home', detail: 'Tomorrow, 7:00 PM', state: 'Reminder' },
       { icon: Wallet, title: 'Recurring deposit', detail: 'Next contribution scheduled', state: 'Finance' },
       { icon: Repeat, title: 'Read before bed', detail: 'Five days this week', state: 'Habit' },
     ],
@@ -98,28 +98,28 @@ const TENDING_ROWS: {
     number: '01',
     title: 'Capture and Connect',
     body: 'Notes, memos, backlinks, folders, and universal tags keep a passing thought close to the work it belongs to.',
-    detail: 'Notes · memos · tags',
+    detail: 'Notes, memos, tags',
   },
   {
     icon: CheckSquare,
     number: '02',
     title: 'Plan and Tend',
     body: 'Tasks, habits, reminders, and a contextual Today page surface what deserves attention without making everything urgent.',
-    detail: 'Tasks · habits · reminders',
+    detail: 'Tasks, habits, reminders',
   },
   {
     icon: BookOpen,
     number: '03',
     title: 'Remember and Reflect',
     body: 'Journal entries, project threads, old echoes, books, films, and shows preserve both progress and the texture around it.',
-    detail: 'Journal · projects · media',
+    detail: 'Journal, projects, media',
   },
   {
     icon: Wallet,
     number: '04',
     title: 'Understand and Protect',
     body: 'Money, trends, private exports, and calm analytics help you understand your life while keeping ownership with you.',
-    detail: 'Finance · analytics · takeout',
+    detail: 'Finance, analytics, takeout',
   },
 ];
 

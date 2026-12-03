@@ -390,7 +390,7 @@ export default function CommandPalette({ onOpenChange }: Props) {
                     >
                       <Sparkles className="size-3" />
                       Ask Sajni
-                      <span className="hidden opacity-60 sm:inline">· space</span>
+                      <span className="hidden opacity-60 sm:inline">(space)</span>
                     </button>
                   )}
                 </div>

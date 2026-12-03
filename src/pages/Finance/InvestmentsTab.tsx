@@ -114,8 +114,8 @@ export default function InvestmentsTab({ accounts, investments, loaded, reload }
                       {INVESTMENT_TYPES.find((t) => t.value === inv.type)?.label ?? inv.type.replace('_', ' ')}
                       {inv.frequency === 'monthly' && inv.monthly_amount > 0 && (
                         <>
-                          {' '}
-                          · <Money value={inv.monthly_amount} />
+                          {', '}
+                          <Money value={inv.monthly_amount} />
                           /mo
                         </>
                       )}
@@ -135,14 +135,14 @@ export default function InvestmentsTab({ accounts, investments, loaded, reload }
                         className={`text-sm font-medium whitespace-nowrap tabular-nums ${positive ? 'text-primary' : 'text-destructive'}`}
                       >
                         {positive ? '+' : ''}
-                        <Money value={gain} /> · {formatPercent(gainPct, 1)}
+                        <Money value={gain} /> ({formatPercent(gainPct, 1)})
                       </div>
                     </div>
                     <div className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                       of <Money value={inv.invested_amount} /> invested
                       {!(inv.type === 'rd' || inv.type === 'fd') &&
                         inv.last_updated &&
-                        ' · ' + format(parseISO(inv.last_updated), 'd MMM')}
+                        ', ' + format(parseISO(inv.last_updated), 'd MMM')}
                     </div>
                   </>
                 )}
@@ -154,7 +154,7 @@ export default function InvestmentsTab({ accounts, investments, loaded, reload }
                     {inv.frequency !== 'lumpsum' && (
                       <DateBadge tone={inv.auto_debit ? 'accent' : 'neutral'} icon={<Repeat />}>
                         {inv.frequency.charAt(0).toUpperCase() + inv.frequency.slice(1)}
-                        {inv.auto_debit && ' · auto'}
+                        {inv.auto_debit && ', auto'}
                       </DateBadge>
                     )}
                     {inv.auto_debit && inv.next_debit_date && (
@@ -702,7 +702,7 @@ function CheckRow({
         <div className="flex flex-wrap items-center gap-2 text-sm leading-none font-medium">
           {label}
           {disabled && disabledReason ? (
-            <span className="label-kicker font-mono text-xs text-[hsl(var(--tertiary))]">· {disabledReason}</span>
+            <span className="label-kicker font-mono text-xs text-[hsl(var(--tertiary))]">({disabledReason})</span>
           ) : null}
         </div>
         <div className="mt-1 text-xs text-muted-foreground">{desc}</div>
@@ -725,11 +725,11 @@ function ClosedSummary({ inv }: { inv: FinInvestment }) {
         Closed {inv.closed_on ? format(parseISO(inv.closed_on), 'd MMM yyyy') : ''}
       </div>
       <div className="tabular-nums">
-        Put in <Money value={putIn} /> · got back <Money value={back} />
+        Put in <Money value={putIn} />, got back <Money value={back} />
       </div>
       {earned > 0 && (
         <div className="text-primary tabular-nums">
-          Earned <Money value={earned} /> · {formatPercent(pct, 1)}
+          Earned <Money value={earned} /> ({formatPercent(pct, 1)})
         </div>
       )}
     </div>

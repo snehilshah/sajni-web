@@ -159,7 +159,7 @@ export default function BillersTab({ accounts, categories, enabled }: Props) {
           {suggestions.map((s) => (
             <div key={s.key} className="rounded-xl border border-dashed border-border bg-card p-3 md:p-4">
               <div className="text-sm font-medium">
-                {s.title} · {s.income ? '+' : ''}
+                {s.title}, {s.income ? '+' : ''}
                 <Money value={s.amount} /> {s.income ? 'into' : 'on'} {s.account_name}
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">{suggestionWhy(s)}</p>
@@ -627,7 +627,7 @@ function PayPopover({ biller, onPaid, button }: { biller: FinBiller; onPaid: () 
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm">{t.description || t.category_name || 'Expense'}</span>
                       <span className="block truncate font-mono text-xs text-muted-foreground">
-                        {formatTxnDate(t.txn_at)} · {t.account_name}
+                        {formatTxnDate(t.txn_at)}, {t.account_name}
                       </span>
                     </span>
                     <span className="shrink-0 font-mono text-xs tabular-nums">
@@ -804,7 +804,7 @@ function BillerDetailSheet({
                   )}
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
-                  {FREQ_LABEL[biller.frequency]} · {biller.income ? 'expected' : 'due'}{' '}
+                  {FREQ_LABEL[biller.frequency]}, {biller.income ? 'expected' : 'due'}{' '}
                   {format(parseISO(biller.next_due_date), 'd MMM yyyy')}
                 </div>
               </div>
@@ -1494,7 +1494,7 @@ function CheckRow({
         <div className="flex flex-wrap items-center gap-2 text-sm leading-none font-medium">
           {label}
           {disabled && disabledReason ? (
-            <span className="label-kicker font-mono text-xs text-[hsl(var(--tertiary))]">· {disabledReason}</span>
+            <span className="label-kicker font-mono text-xs text-[hsl(var(--tertiary))]">({disabledReason})</span>
           ) : null}
         </div>
         <div className="mt-1 text-xs text-muted-foreground">{desc}</div>

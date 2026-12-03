@@ -181,7 +181,7 @@ export function PlanBody({ plan }: { plan: DayPlan }) {
                 className="min-w-0 flex-1 truncate text-left text-[12.5px] text-muted-foreground hover:text-foreground"
               >
                 {t.title}
-                {t.due_date && <span className="text-xs"> · {format(parseISO(t.due_date), 'MMM d')}</span>}
+                {t.due_date && <span className="text-xs">, {format(parseISO(t.due_date), 'MMM d')}</span>}
               </button>
               <button
                 type="button"
@@ -354,7 +354,7 @@ export function PlanCard({ plan, showName }: { plan: DayPlan; showName: boolean 
       {plan.left_over.length > 0 && (
         <div className={cn('flex flex-col px-4 pt-3 pb-1.5 md:px-5', total > 0 && 'border-t border-border/50')}>
           <span className="mono label-kicker mb-1 text-xs text-muted-foreground">
-            Left over · {plan.left_over.length}
+            Left over ({plan.left_over.length})
           </span>
           {plan.left_over.map((t) => (
             <div key={t.id} className="flex min-h-9 items-center gap-3">
@@ -364,7 +364,7 @@ export function PlanCard({ plan, showName }: { plan: DayPlan; showName: boolean 
                 className="min-w-0 flex-1 truncate text-left text-[13.5px] text-muted-foreground transition-colors hover:text-foreground"
               >
                 {t.title}
-                {t.due_date && <span className="mono text-xs"> · {format(parseISO(t.due_date), 'MMM d')}</span>}
+                {t.due_date && <span className="mono text-xs">, {format(parseISO(t.due_date), 'MMM d')}</span>}
               </button>
               <button
                 type="button"
@@ -543,7 +543,7 @@ function PlanPicker({
   const [added, setAdded] = useState<Set<number>>(new Set());
 
   const title = `Plan ${plan.name}`;
-  const description = `${format(parseISO(plan.date), 'EEEE, MMM d')} · ${formatClock(plan.start_time)}`;
+  const description = `${format(parseISO(plan.date), 'EEEE, MMM d')}, ${formatClock(plan.start_time)}`;
   const body = (
     <div className="flex flex-col gap-4 pb-2">
       {isLoading ? (

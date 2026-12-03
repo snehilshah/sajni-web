@@ -124,7 +124,7 @@ export default function MissedBanner() {
         </span>
         <span className="min-w-0 flex-1 text-sm leading-tight font-medium">
           {missed.length} missed {missed.length === 1 ? 'task' : 'tasks'}
-          <span className="font-normal text-muted-foreground"> · review</span>
+          <span className="font-normal text-muted-foreground">, review</span>
         </span>
         <ChevronDown
           className={`size-4 shrink-0 text-muted-foreground transition-transform duration-200 ${open ? '' : '-rotate-90'}`}

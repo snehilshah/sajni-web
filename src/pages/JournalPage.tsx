@@ -1366,7 +1366,7 @@ function WeekView({
                           return (
                             <div
                               key={ds}
-                              title={`${format(day, 'EEE d')} · ${on ? 'logged' : 'not logged'}`}
+                              title={`${format(day, 'EEE d')}, ${on ? 'logged' : 'not logged'}`}
                               className="flex flex-col items-center gap-1"
                             >
                               <span className="mono label-kicker text-xs text-muted-foreground/70">
@@ -1703,7 +1703,7 @@ function DailySection({
     missedTasks.length > 0 ? `${missedTasks.length} missed` : null,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 
   return (
     <div className="overflow-hidden rounded-lg bg-card">

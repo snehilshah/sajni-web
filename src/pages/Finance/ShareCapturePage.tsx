@@ -440,7 +440,7 @@ function Capture({ text }: { text: string }) {
           <Field
             label="Account"
             className="col-span-2"
-            hint={accountHint ? `${matched ? 'matched' : 'detected'} · ${accountHint}` : undefined}
+            hint={accountHint ? `${matched ? 'matched' : 'detected'}: ${accountHint}` : undefined}
           >
             <Select
               value={accountId || null}

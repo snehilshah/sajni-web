@@ -161,7 +161,7 @@ export default function TagsPanel() {
                     >
                       <Hash className="size-3 opacity-70" strokeWidth={2.5} />
                       <span>{t.tag}</span>
-                      <span className="text-xs opacity-60">·{t.count}</span>
+                      <span className="text-xs opacity-60">({t.count})</span>
                     </button>
                   </motion.div>
                 );

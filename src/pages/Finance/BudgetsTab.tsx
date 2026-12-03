@@ -614,8 +614,9 @@ function BudgetDialog({
                 Category caps
                 {capsTotal > 0 && (
                   <>
-                    {' '}
-                    · <Money value={capsTotal} />
+                    {' ('}
+                    <Money value={capsTotal} />
+                    {' total)'}
                   </>
                 )}
               </Label>

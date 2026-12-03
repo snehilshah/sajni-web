@@ -133,7 +133,7 @@ function ActivityPanel() {
       {/* Heatmap */}
       <Panel
         title="Activity (Last 365 Days)"
-        subtitle={`${heatmap.total} contributions · ${heatmap.activeDays} active days`}
+        subtitle={`${heatmap.total} contributions, ${heatmap.activeDays} active days`}
       >
         <div className="-mx-1 overflow-x-auto px-1">
           <div className="inline-flex min-w-full flex-col gap-1">

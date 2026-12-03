@@ -77,7 +77,7 @@ export default function TweaksPanel() {
             </label>
           ))}
           <div className="mono label-kicker border-t border-border pt-1 text-xs text-muted-foreground">
-            ?tweaks=1 · runtime preview only
+            ?tweaks=1, runtime preview only
           </div>
         </div>
       )}

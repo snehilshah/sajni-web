@@ -142,7 +142,7 @@ export default function AccountsTab({ enabled, accounts, categories, savings: pa
                       <div className="truncate font-medium">{a.name}</div>
                       <div className="truncate text-xs text-muted-foreground">
                         {ACCOUNT_TYPES.find((t) => t.value === a.type)?.label}
-                        {a.institution && ' · ' + a.institution}
+                        {a.institution && ', ' + a.institution}
                       </div>
                     </div>
                   </div>
@@ -214,7 +214,7 @@ export default function AccountsTab({ enabled, accounts, categories, savings: pa
                     <DateBadge>
                       <span>
                         <Money value={a.salary_amount} />
-                        /mo{a.salary_day ? ` · day ${a.salary_day}` : ''}
+                        /mo{a.salary_day ? `, day ${a.salary_day}` : ''}
                       </span>
                     </DateBadge>
                   ) : acctSavings.length > 0 ? (

@@ -546,7 +546,7 @@ export default function NotesPage() {
                 <>
                   <dt>Length</dt>
                   <dd className="text-foreground/80 tabular-nums">
-                    {counts.words.toLocaleString()} words · {counts.characters.toLocaleString()} chars
+                    {counts.words.toLocaleString()} words, {counts.characters.toLocaleString()} chars
                   </dd>
                 </>
               )}
@@ -645,7 +645,7 @@ export default function NotesPage() {
             />
             {doc.updated_at && (
               <span className="shrink-0" title={new Date(doc.updated_at).toLocaleString()}>
-                · Edited {relTime(doc.updated_at)}
+                Edited {relTime(doc.updated_at)}
               </span>
             )}
           </div>
@@ -710,7 +710,7 @@ export default function NotesPage() {
   const countsNode = doc && (
     <>
       <span className="hidden xl:inline">
-        {counts.words.toLocaleString()} {counts.words === 1 ? 'word' : 'words'} · {counts.characters.toLocaleString()}{' '}
+        {counts.words.toLocaleString()} {counts.words === 1 ? 'word' : 'words'}, {counts.characters.toLocaleString()}{' '}
         {counts.characters === 1 ? 'character' : 'characters'}
       </span>
       <span className="xl:hidden" title={`${counts.characters.toLocaleString()} characters`}>
@@ -718,7 +718,7 @@ export default function NotesPage() {
       </span>
       {doc.backlinks.length > 0 && (
         <button type="button" className="rounded hover:text-foreground" onClick={openDetails}>
-          · {doc.backlinks.length} {doc.backlinks.length === 1 ? 'backlink' : 'backlinks'}
+          {doc.backlinks.length} {doc.backlinks.length === 1 ? 'backlink' : 'backlinks'}
         </button>
       )}
     </>
@@ -987,7 +987,7 @@ function Rail({
           role="separator"
           aria-orientation="vertical"
           aria-label="Resize"
-          title="Drag to resize · double-click to reset"
+          title="Drag to resize, double-click to reset"
           onPointerDown={startDrag}
           onDoubleClick={() => onResize(defaultWidth)}
           className={cn(
@@ -1096,7 +1096,7 @@ function NothingOpen({
             </Button>
           )}
           <h1 className="flex-1 font-serif text-[2rem] font-semibold tracking-tight">Notes</h1>
-          <Button onClick={onNew} title="New note · Alt+N">
+          <Button onClick={onNew} title="New note (Alt+N)">
             <FilePlus className="size-4" /> New note
           </Button>
         </div>

@@ -162,9 +162,9 @@ export default function NotesDoc() {
           </Feature>
           <Feature name="Shortcuts">
             <p>
-              <Kbd>Ctrl</Kbd>+<Kbd>B</Kbd> bold · <Kbd>Ctrl</Kbd>+<Kbd>I</Kbd> italic · <Kbd>Ctrl</Kbd>+<Kbd>Shift</Kbd>
-              +<Kbd>H</Kbd> highlight · <Kbd>Ctrl</Kbd>+<Kbd>Shift</Kbd>+<Kbd>C</Kbd> checklist · <Kbd>Ctrl</Kbd>+
-              <Kbd>Alt</Kbd>+<Kbd>1–3</Kbd> headings · <Kbd>Tab</Kbd> indents a list item · <Kbd>Alt</Kbd>+<Kbd>N</Kbd>{' '}
+              <Kbd>Ctrl</Kbd>+<Kbd>B</Kbd> bold, <Kbd>Ctrl</Kbd>+<Kbd>I</Kbd> italic, <Kbd>Ctrl</Kbd>+<Kbd>Shift</Kbd>+
+              <Kbd>H</Kbd> highlight, <Kbd>Ctrl</Kbd>+<Kbd>Shift</Kbd>+<Kbd>C</Kbd> checklist, <Kbd>Ctrl</Kbd>+
+              <Kbd>Alt</Kbd>+<Kbd>1–3</Kbd> headings, <Kbd>Tab</Kbd> indents a list item, <Kbd>Alt</Kbd>+<Kbd>N</Kbd>{' '}
               new note. On a touch screen a small formatting bar appears while you type.
             </p>
           </Feature>
@@ -180,7 +180,7 @@ export default function NotesDoc() {
               left: the mode as a coloured chip (NOR, INS, VIS, V-L, V-B, REP) and the save state, then what you've
               typed of an unfinished command (<Code>2d</Code>), or the <Code>:</Code> and <Code>/</Code> prompts. Next
               to it, Vim's messages (<em>3 lines yanked</em>). On the right, one linked strip: words, characters,
-              backlinks (click to open them) and Live · Source · Read, then <Kbd>⋯</Kbd> and Details, which otherwise
+              backlinks (click to open them) and Live, Source, Read, then <Kbd>⋯</Kbd> and Details, which otherwise
               float in the corner.
             </p>
             <p>

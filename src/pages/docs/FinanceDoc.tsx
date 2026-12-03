@@ -344,7 +344,7 @@ export default function FinanceDoc() {
               <strong>Include me</strong> are already on, so the bill is divided between the two of you.
             </li>
             <li>
-              Sajni shows <em>You ₹377.48 · Rahul owes ₹377.48</em>. Press Add.
+              Sajni shows <em>You ₹377.48, Rahul owes ₹377.48</em>. Press Add.
             </li>
           </ul>
         </Callout>
@@ -359,7 +359,7 @@ export default function FinanceDoc() {
           </li>
           <li>Rahul owes you ₹377.48, listed under Finance → People.</li>
           <li>
-            The transaction row reads ₹754.96 with <em>yours ₹377.48</em> under it and a <em>Split · Rahul</em> tag.
+            The transaction row reads ₹754.96 with <em>yours ₹377.48</em> under it and a <em>Split: Rahul</em> tag.
           </li>
         </ul>
         <FeatureList>
@@ -367,7 +367,7 @@ export default function FinanceDoc() {
             <p>
               Add everyone to the same bill. A ₹900 dinner with Rahul and Priya: type Rahul, press Enter (or tap his
               name), then add Priya. Equally divides it three ways, you included:{' '}
-              <em>You ₹300 · Rahul owes ₹300 · Priya owes ₹300</em>. The card shows one ₹900 charge, your spending is
+              <em>You ₹300, Rahul owes ₹300, Priya owes ₹300</em>. The card shows one ₹900 charge, your spending is
               ₹300, and Rahul and Priya each owe you ₹300 on their own, so each can pay you back separately. Everyone
               you pick lights up in the row of names under the box; tap a name again to take them out.
             </p>
@@ -807,7 +807,7 @@ export default function FinanceDoc() {
           <Feature name="Which slates it counts">
             <p>
               Leave it empty and the budget counts <strong>Plain only</strong>, your normal life. Name a slate and it
-              counts that instead, so “Goa Trip · ₹40,000” tracks just the trip. Name several and they share one limit.
+              counts that instead, so “Goa Trip, ₹40,000” tracks just the trip. Name several and they share one limit.
             </p>
           </Feature>
           <Feature name="What counts as spent">
@@ -964,7 +964,7 @@ export default function FinanceDoc() {
           <Feature name="Sajni suggests new ones">
             <p>
               Something paid once a month for two months running, on one account, about the same amount (within 10%) and
-              day (within 5 days), shows at the top as <em>Looks like it repeats</em>: “ChatGPT Plus · ₹1,950 on RuPay.
+              day (within 5 days), shows at the top as <em>Looks like it repeats</em>: “ChatGPT Plus, ₹1,950 on RuPay.
               Paid around the 23rd in October and November.” <em>Make it recurring</em> opens the form filled in;{' '}
               <em>It doesn't repeat</em> hides it for good. Anything paid more than once a month (a daily ₹22 ride) is
               never suggested, and nothing is created without you.
@@ -1084,7 +1084,7 @@ export default function FinanceDoc() {
         </FeatureList>
       </Section>
 
-      <Section id="capture" title="Capturing transactions automatically" chip="android · share">
+      <Section id="capture" title="Capturing transactions automatically" chip="android, share">
         <FeatureList>
           <Feature name="On Android">
             <p>
@@ -1185,16 +1185,16 @@ export default function FinanceDoc() {
                 ₹20,000 is your own money coming back, so only ₹493 is filed, as FD interest.
               </li>
               <li>
-                Money in from someone who owes you comes with a <em>Paid back · Papa</em> button on its notification:
-                one tap counts it toward what they owe overall (pin it to one lend from People afterwards if you like).
+                Money in from someone who owes you comes with a <em>Paid back: Papa</em> button on its notification: one
+                tap counts it toward what they owe overall (pin it to one lend from People afterwards if you like).
                 Sajni offers it when the sender's name is the person's name (“Alefiya Abbas Rampur” for Alefiya), or
                 once you've marked a payment from that name as theirs before (“Ronak Arvind Shah” is Papa). It only
                 offers when they still owe you something, and never files it without the tap.
               </li>
               <li>
-                Open a captured transaction to see where it came from: <em>Captured from bank SMS · GPay</em> lists
-                every reporter that told about it. @sajni can also tell you what the phone heard lately and what it did
-                with each message (“why wasn't my NEFT to Papa captured?”). Message text is kept for 30 days.
+                Open a captured transaction to see where it came from: <em>Captured from bank SMS, GPay</em> lists every
+                reporter that told about it. @sajni can also tell you what the phone heard lately and what it did with
+                each message (“why wasn't my NEFT to Papa captured?”). Message text is kept for 30 days.
               </li>
               <li>
                 Sajni picks the category while it reads the message, from your own categories (a merchant you've filed

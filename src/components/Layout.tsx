@@ -316,7 +316,7 @@ function PrimaryBar({
         <button
           onClick={onOpenCommand}
           className="inline-flex size-10 items-center justify-center rounded-full text-foreground/80 transition-colors outline-none hover:bg-[hsl(var(--on-surface)/0.08)] focus-visible:ring-2 focus-visible:ring-ring/45"
-          title="Search · ⌘K"
+          title="Search (⌘K)"
           aria-label="Search"
         >
           <Search className="size-[18px]" />

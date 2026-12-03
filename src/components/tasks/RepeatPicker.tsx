@@ -27,7 +27,7 @@ export function repeatLabel(rule?: ReminderRecurrence | null): string {
     case 'weekly': {
       if (n === 1 && same(rule.weekdays, WORKDAYS)) return 'Workdays';
       const days = rule.weekdays?.length
-        ? ' · ' +
+        ? ' on ' +
           WEEKDAYS.filter((d) => rule.weekdays!.includes(d))
             .map((d) => DAY_SHORT[d])
             .join(', ')

@@ -251,8 +251,8 @@ function Distribution({
           const expanded = open === g.key;
           const summary =
             g.key === 'lent'
-              ? g.members.map((m) => `${m.name} ${formatMoney(m.amount)}`).join(' · ')
-              : g.members.map((m) => m.name).join(' · ');
+              ? g.members.map((m) => `${m.name} ${formatMoney(m.amount)}`).join(', ')
+              : g.members.map((m) => m.name).join(', ');
           return (
             <div
               key={g.key}

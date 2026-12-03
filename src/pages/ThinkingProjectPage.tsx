@@ -452,8 +452,8 @@ export default function ThinkingProjectPage() {
                   Synthesis
                   {project.gap_questions?.length > 0 && (
                     <span className="font-normal text-muted-foreground">
-                      {' '}
-                      · {project.gap_questions.length} gap question{project.gap_questions.length === 1 ? '' : 's'}
+                      {', '}
+                      {project.gap_questions.length} gap question{project.gap_questions.length === 1 ? '' : 's'}
                     </span>
                   )}
                 </span>
@@ -486,7 +486,7 @@ export default function ThinkingProjectPage() {
                           <ul className="mt-2 space-y-1.5">
                             {project.gap_questions.map((q, i) => (
                               <li key={i} className="flex items-start gap-2 text-sm">
-                                <span className="mt-0.5 text-primary">·</span>
+                                <span className="mt-0.5 text-primary">–</span>
                                 <span>{q}</span>
                               </li>
                             ))}
@@ -550,7 +550,7 @@ export default function ThinkingProjectPage() {
                 ) : autoPicked && !userPickedKindState && draft.trim() ? (
                   <>
                     <Sparkles className="size-3 shrink-0 text-primary" />
-                    <span className="truncate text-primary">Auto · change anytime</span>
+                    <span className="truncate text-primary">Auto, change anytime</span>
                   </>
                 ) : (
                   <span className="hidden truncate text-muted-foreground sm:inline">⌘+Enter to add</span>
@@ -766,7 +766,7 @@ function TodoToggle({
   reduceMotion: boolean;
   onToggle: () => void;
 }) {
-  const label = complete ? 'Completed · reopen todo' : 'Open · complete todo';
+  const label = complete ? 'Done, reopen to-do' : 'Open, mark to-do done';
   return (
     <button
       type="button"

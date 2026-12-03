@@ -191,7 +191,7 @@ function ChatDock({
         role="separator"
         aria-orientation="vertical"
         aria-label="Resize Sajni"
-        title="Drag to resize · double-click to reset"
+        title="Drag to resize, double-click to reset"
         onPointerDown={startDrag}
         onDoubleClick={() => onResize(DOCK_DEFAULT)}
         className="group/resize absolute top-0 left-0 z-10 h-full w-1.5 cursor-col-resize"
@@ -537,7 +537,7 @@ export function ChatPanel({
               <Plus className="mr-1 size-3" /> New
             </Button>
             {onClose && (
-              <Button size="icon-sm" variant="ghost" onClick={onClose} title="Close · Esc" aria-label="Close Sajni">
+              <Button size="icon-sm" variant="ghost" onClick={onClose} title="Close (Esc)" aria-label="Close Sajni">
                 <X className="size-4" />
               </Button>
             )}

@@ -294,7 +294,7 @@ export default function LibraryRail(props: LibraryRailProps) {
           size="icon-sm"
           variant="ghost"
           className="rounded-full"
-          title="New note · Alt+N"
+          title="New note (Alt+N)"
           aria-label="New note"
           onClick={() => props.onNew('')}
         >

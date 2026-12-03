@@ -157,7 +157,7 @@ export default function StartDoc() {
       <Section id="offline" title="Offline on the Phone">
         <p>
           The Android app keeps a copy of everything you've opened, so it still works with no signal: on a flight, in
-          the metro, in a dead zone. A small pill above the nav bar says so (<em>Offline · changes will sync</em>, or{' '}
+          the metro, in a dead zone. A small pill above the nav bar says so (<em>Offline, changes will sync</em>, or{' '}
           <em>Can't reach Sajni right now</em> when the phone is online but the server isn't answering). Pulling to
           refresh shows the saved copy instead of an error.
         </p>
@@ -168,7 +168,7 @@ export default function StartDoc() {
               tasks (add, tick, edit, move to tomorrow, delete), habit check-ins (today, a past day or a week's), memos,
               logging an expense or income (a split included), lending cash, show and book progress, and saving a link
               from the share sheet. Each change shows straight away and waits in an outbox; the pill counts them (
-              <em>Offline · 3 changes waiting</em>).
+              <em>Offline, 3 changes waiting</em>).
             </p>
             <p>
               Everything else (settling lends, notes, the AI, search, uploads) needs a connection and says so if you

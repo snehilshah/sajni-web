@@ -503,8 +503,8 @@ function BookmarkRow({
           {displayTitle(b)}
         </p>
         <p className="truncate text-xs text-muted-foreground">
-          {siteLabel(b)} · {agoShort(b.created_at)}
-          {b.note ? <> · {b.note}</> : null}
+          {siteLabel(b)}, {agoShort(b.created_at)}
+          {b.note ? <>, {b.note}</> : null}
         </p>
       </div>
       <span onClick={(e) => e.stopPropagation()}>{menu}</span>
@@ -551,7 +551,7 @@ function VideoCard({ b, onOpen, menu }: { b: Bookmark; onOpen: () => void; menu:
             {displayTitle(b)}
           </p>
           <p className="truncate text-xs text-muted-foreground">
-            {siteLabel(b)} · {agoShort(b.created_at)}
+            {siteLabel(b)}, {agoShort(b.created_at)}
           </p>
         </div>
         <span onClick={(e) => e.stopPropagation()}>{menu}</span>

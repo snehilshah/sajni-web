@@ -53,7 +53,7 @@ export function SegmentedProgress({
         <div className="mono flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <span className="min-w-0 truncate">{label}</span>
           <span className="shrink-0 tabular-nums">
-            {safeValue}/{total} · {percent}%
+            {safeValue}/{total} ({percent}%)
           </span>
         </div>
       )}

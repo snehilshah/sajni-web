@@ -133,7 +133,7 @@ function InsightCard({
         <div className="flex flex-wrap items-baseline gap-2">
           <span className="font-serif text-base font-semibold">{insight.title}</span>
           <span className="label-kicker font-mono text-xs text-muted-foreground">
-            {insight.window_key} · score {insight.score.toFixed(2)}
+            {insight.window_key}, score {insight.score.toFixed(2)}
           </span>
         </div>
         <p className="mt-1 text-sm leading-relaxed text-foreground/85">{insight.body}</p>
@@ -283,8 +283,8 @@ function HitRow({ hit, onOpen }: { hit: TimeTravelHit; onOpen: () => void }) {
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm">{hit.title}</div>
         <div className="truncate font-mono text-xs text-muted-foreground">
-          {hit.date} · {hit.type}
-          {hit.excerpt ? ` · ${hit.excerpt}` : ''}
+          {hit.date}, {hit.type}
+          {hit.excerpt ? `, ${hit.excerpt}` : ''}
         </div>
       </div>
     </button>

@@ -254,7 +254,7 @@ function ConnectedApps() {
                     app.last_used_at ? `Used ${format(parseISO(app.last_used_at), 'd MMM, h:mm a')}` : 'Not used yet',
                   ]
                     .filter(Boolean)
-                    .join(' · ')}
+                    .join(', ')}
                 </span>
               </span>
               <Button
@@ -314,7 +314,7 @@ function Diagnostics() {
     <div className="flex flex-col gap-3">
       <div className="text-xs text-muted-foreground">
         {stats
-          ? `${stats.total.toLocaleString()} events on this device${stats.oldestAt ? ` since ${format(stats.oldestAt, 'd MMM, h:mm a')}` : ''} · ${stats.unsent.toLocaleString()} not sent`
+          ? `${stats.total.toLocaleString()} events on this device${stats.oldestAt ? ` since ${format(stats.oldestAt, 'd MMM, h:mm a')}` : ''}, ${stats.unsent.toLocaleString()} not sent`
           : 'Loading…'}
       </div>
       <div className="flex flex-wrap gap-2">

@@ -93,7 +93,7 @@ export default function JournalDoc() {
           A plan is a moment to decide what a day is about: “Office start” every workday at 9:00, “Weekend start” on
           Saturdays at 10:00. You make the ones you want. At that time you pick what the day is for, from your open
           tasks or by typing new ones, and you can plan ahead for any future day the plan runs. The day's plans sit at
-          the top of the margin, in time order (“Office start · 9:00 AM · 1/3”); today and later days open unfolded.
+          the top of the margin, in time order (“Office start, 9:00 AM, 1/3”); today and later days open unfolded.
           Today's plans also show at the top of the Today page.
         </p>
         <FeatureList>
@@ -126,9 +126,9 @@ export default function JournalDoc() {
           </Feature>
           <Feature name="The alert">
             <p>
-              Each plan sends one notification at its start time: what's planned (“Standup · Reply to Rahul +2 more”),
-              or “Nothing planned yet. Plan your day.” Tapping it opens that day in Journal. Switch <em>Alert</em> off
-              in its editor if you don't want it.
+              Each plan sends one notification at its start time: what's planned (“Standup, Reply to Rahul +2 more”), or
+              “Nothing planned yet. Plan your day.” Tapping it opens that day in Journal. Switch <em>Alert</em> off in
+              its editor if you don't want it.
             </p>
           </Feature>
         </FeatureList>
@@ -138,7 +138,7 @@ export default function JournalDoc() {
             <li>Make “Office start”: Workdays, 9:00 AM.</li>
             <li>Open Thursday in Journal, unfold Office start and add “Prepare for the client meeting”.</li>
             <li>
-              Thursday at 9:00 the alert reads “Office start · 9:00 AM: Prepare for the client meeting”. Tap it, then{' '}
+              Thursday at 9:00 the alert reads “Office start, 9:00 AM: Prepare for the client meeting”. Tap it, then{' '}
               <em>Pick from your tasks</em> and add “Send the invoice” from Overdue.
             </li>
             <li>

@@ -127,7 +127,7 @@ function relativeTime(value: string | null) {
 }
 
 function exactTime(value: string) {
-  return format(new Date(value), 'EEE, d MMM yyyy · h:mm a');
+  return format(new Date(value), 'EEE, d MMM yyyy, h:mm a');
 }
 
 // The time between two entries in calendar units: the largest one and the
@@ -376,7 +376,7 @@ export default function EventsPage() {
                       <span className="block truncate font-medium">{event.name}</span>
                       <span className="mt-0.5 block truncate text-sm text-muted-foreground">
                         {event.last_occurred_at
-                          ? format(new Date(event.last_occurred_at), 'd MMM yyyy · h:mm a')
+                          ? format(new Date(event.last_occurred_at), 'd MMM yyyy, h:mm a')
                           : event.description || 'No entries yet'}
                       </span>
                       {event.last_values.length > 0 && (
@@ -500,7 +500,7 @@ function EventDetail({
                   key={value.variable_id}
                   className="rounded-full bg-[hsl(var(--surface)/0.7)] px-3 py-1.5 text-xs font-medium"
                 >
-                  {value.name} · {value.value}
+                  {value.name}: {value.value}
                   {value.unit ? ` ${value.unit}` : ''}
                 </span>
               ))}

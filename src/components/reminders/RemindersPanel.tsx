@@ -170,12 +170,12 @@ function recurrenceLabel(rule: ReminderRecurrence) {
   if (!rule.frequency) return '';
   if (rule.frequency === 'weekly' && rule.weekdays?.length) {
     const days = rule.weekdays.map((day) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][day]).join(', ');
-    return interval === 1 ? `Weekly · ${days}` : `Every ${interval} weeks · ${days}`;
+    return interval === 1 ? `Weekly on ${days}` : `Every ${interval} weeks on ${days}`;
   }
   if (rule.frequency === 'monthly' && rule.monthly_mode === 'weekday') {
     const ordinal =
       rule.ordinal === -1 ? 'last' : ['first', 'second', 'third', 'fourth', 'fifth'][(rule.ordinal ?? 1) - 1];
-    return `${interval === 1 ? 'Monthly' : `Every ${interval} months`} · ${ordinal} ${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][rule.weekday ?? 0]}`;
+    return `${interval === 1 ? 'Monthly' : `Every ${interval} months`} on the ${ordinal} ${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][rule.weekday ?? 0]}`;
   }
   const singular = { daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year' }[rule.frequency];
   return interval === 1 ? `Every ${singular}` : `Every ${interval} ${singular}s`;
@@ -593,7 +593,7 @@ function ReminderRow({
           <div className="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
             {fireAt && (
               <span className="shrink-0">
-                {format(fireAt, isSameDay(fireAt, new Date()) ? 'h:mm a' : 'EEE, MMM d · h:mm a')}
+                {format(fireAt, isSameDay(fireAt, new Date()) ? 'h:mm a' : 'EEE, MMM d, h:mm a')}
               </span>
             )}
             {item.recurrence.frequency && (
@@ -680,8 +680,8 @@ function RecentLedger({
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-medium">{item.message}</div>
             <div className="mt-0.5 text-xs text-muted-foreground">
-              {item.status === 'skipped' ? 'Skipped' : 'Delivered'} ·{' '}
-              {format(new Date(item.delivered_at ?? item.skipped_at ?? item.fire_at), 'MMM d · h:mm a')}
+              {item.status === 'skipped' ? 'Skipped' : 'Delivered'},{' '}
+              {format(new Date(item.delivered_at ?? item.skipped_at ?? item.fire_at), 'MMM d, h:mm a')}
             </div>
             <ReminderNotes notes={item.notes} />
           </div>

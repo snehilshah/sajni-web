@@ -494,14 +494,14 @@ export default function TransactionsTab({
             <div className="truncate text-sm font-medium">{viewing.name}</div>
             <div className="font-mono text-xs text-muted-foreground">
               {viewing.is_plain
-                ? 'normal life · what your budgets count by default'
+                ? 'normal life: what your budgets count by default'
                 : 'kept out of your ordinary budgets'}
             </div>
           </div>
           <div className="shrink-0 text-right">
             <Money value={viewing.total_spend} className="block text-lg font-semibold" />
             <div className="font-mono text-xs text-muted-foreground">
-              {viewing.txn_count === 1 ? '1 txn' : `${viewing.txn_count} txns`} · lifetime
+              {viewing.txn_count === 1 ? '1 txn' : `${viewing.txn_count} txns`}, lifetime
             </div>
           </div>
         </div>

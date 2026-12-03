@@ -406,7 +406,7 @@ function PersonDetail({
       {bothWays && (
         <div className={cn(ROW, 'pt-1')}>
           <span className="label-kicker col-span-2 col-start-2 font-mono text-xs text-muted-foreground">
-            They owe you · <Money value={person.outstanding} />
+            They owe you <Money value={person.outstanding} />
           </span>
         </div>
       )}
@@ -453,7 +453,7 @@ function PersonDetail({
                 <span className="block truncate text-sm font-medium">{lend.description}</span>
                 <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="truncate">
-                    {format(parseISO(lend.lent_at), 'd MMM')} · {lend.source_account}
+                    {format(parseISO(lend.lent_at), 'd MMM')}, {lend.source_account}
                   </span>
                   {lend.status === 'open' && lend.due_date && (
                     <DateBadge
@@ -501,8 +501,8 @@ function PersonDetail({
               </span>
               <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                 {format(parseISO(s.txn_at), 'd MMM')}
-                {s.netted ? ' · against what you owe' : s.forgiven ? '' : ' · ' + s.account}
-                {s.netted ? '' : ' · ' + (s.toward ? `Toward ${s.toward}` : 'Overall')}
+                {s.netted ? ', against what you owe' : s.forgiven ? '' : ', ' + s.account}
+                {s.netted ? '' : ', ' + (s.toward ? `Toward ${s.toward}` : 'Overall')}
               </span>
             </span>
             <span className="text-right tabular-nums">
@@ -523,7 +523,7 @@ function PersonDetail({
         <>
           <div className={cn(ROW, 'pt-3')}>
             <span className="label-kicker col-span-2 col-start-2 font-mono text-xs text-muted-foreground">
-              You owe them · <Money value={youOwe} />
+              You owe them <Money value={youOwe} />
             </span>
           </div>
           {owedCut >= 0 && (
@@ -570,10 +570,10 @@ function PersonDetail({
                   <span className="truncate">
                     {format(parseISO(e.txn_at), 'd MMM')}
                     {e.type === 'owed'
-                      ? ' · from before Sajni'
+                      ? ', from before Sajni'
                       : e.type === 'netoff'
-                        ? ' · against what they owe'
-                        : ' · ' + e.account}
+                        ? ', against what they owe'
+                        : ', ' + e.account}
                   </span>
                   {e.kind === 'debt' && e.due_date && youOwe > 0 && (
                     <DateBadge>By {format(parseISO(e.due_date), 'd MMM')}</DateBadge>
@@ -1201,14 +1201,14 @@ export function EditRepaymentDialog({
         {payment && (
           <div className="flex flex-wrap gap-1.5">
             {payment.forgiven ? (
-              <DateBadge tone="positive">Settles · {payment.borrower}</DateBadge>
+              <DateBadge tone="positive">Settles: {payment.borrower}</DateBadge>
             ) : (
               <>
                 <DateBadge tone="positive">
-                  Settles · {payment.borrower} <Money value={payment.amount} />
+                  Settles: {payment.borrower} <Money value={payment.amount} />
                 </DateBadge>
                 <DateBadge>
-                  {payment.account} · {format(parseISO(payment.at), 'd MMM')}
+                  {payment.account}, {format(parseISO(payment.at), 'd MMM')}
                 </DateBadge>
               </>
             )}

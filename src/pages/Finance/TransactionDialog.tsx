@@ -1324,14 +1324,14 @@ export default function TransactionDialog({
               <div className="flex flex-col gap-1 rounded-xl bg-[hsl(var(--surface-container))] px-4 py-3 text-sm">
                 <div className="flex justify-between gap-3">
                   <span>
-                    Your money back <span className="text-xs text-muted-foreground">· transfer</span>
+                    Your money back <span className="text-xs text-muted-foreground">(transfer)</span>
                   </span>
                   <Money value={fromInvSplit.principal} />
                 </div>
                 {fromInvSplit.gain > 0 && (
                   <div className="flex justify-between gap-3 border-t border-[hsl(var(--outline-variant)/0.5)] pt-1">
                     <span>
-                      Interest <span className="text-xs text-muted-foreground">· income</span>
+                      Interest <span className="text-xs text-muted-foreground">(income)</span>
                     </span>
                     <span className="text-[hsl(var(--color-complete))]">
                       <Money value={fromInvSplit.gain} />
@@ -1364,7 +1364,7 @@ export default function TransactionDialog({
                     </span>
                   ) : categoryId && !userPickedCategory && !txn ? (
                     <span className="inline-flex items-center gap-1 text-xs tracking-normal text-primary normal-case">
-                      <Sparkles className="size-3" /> auto · change anytime
+                      <Sparkles className="size-3" /> auto, change anytime
                     </span>
                   ) : undefined
                 }
@@ -1618,7 +1618,7 @@ function RefundPicker({
     { value: '', label: 'Not linked' },
     ...items.map((c) => ({
       value: String(c.id),
-      label: `${c.description || c.category_name || 'Untitled'} · ${format(new Date(c.txn_at), 'd MMM')}`,
+      label: `${c.description || c.category_name || 'Untitled'}, ${format(new Date(c.txn_at), 'd MMM')}`,
     })),
   ];
   if (value && !items.some((c) => String(c.id) === value)) options.push({ value, label: 'Linked purchase' });
@@ -1665,7 +1665,7 @@ export function TowardPicker({
     ...theirs.map((l) => ({
       value: String(l.id),
       // Amounts are what people remember a lend by: "₹398 · Order 1 · 3 Oct".
-      label: `${formatMoney(l.principal)} · ${l.description} · ${format(new Date(l.lent_at), 'd MMM')}`,
+      label: `${formatMoney(l.principal)}, ${l.description}, ${format(new Date(l.lent_at), 'd MMM')}`,
     })),
   ];
   return (
