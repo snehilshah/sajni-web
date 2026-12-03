@@ -227,7 +227,9 @@ export default function NotesDoc() {
           <Feature name="Quick capture">
             <p>
               A single text box at the top; entries stack newest-first.
-              <Code>#tags</Code> work; pinning keeps a memo at the top.
+              <Code>#tags</Code> work; pinning keeps a memo at the top. Open a memo to read it: the pin sits top right,
+              and Delete, Copy and a wide <strong>Edit</strong> (Save while editing) sit at the bottom. On the phone a
+              memo opens straight into editing, with the same pin and Delete beside Save.
             </p>
           </Feature>
           <Feature name="The Echo loop">

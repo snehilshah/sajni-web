@@ -28,6 +28,13 @@ export default function TodayDoc() {
 
       <Section id="sections" title="What's on It">
         <FeatureList>
+          <Feature name="Capture (web)">
+            <p>
+              Under the greeting, one box for a thought: a slim pill until you click it, then it opens with{' '}
+              <strong>Memo</strong>, <strong>Task</strong> or <strong>Journal</strong> to pick where it goes, and the
+              send button (or ⌘/Ctrl+Enter). On the phone, the + button does the same.
+            </p>
+          </Feature>
           <Feature name="Missed tasks banner">
             <p>
               Yesterday's slips surface at the very top, not buried, with a reschedule action so a missed task becomes a

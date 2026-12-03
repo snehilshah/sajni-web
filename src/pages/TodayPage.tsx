@@ -4,8 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { format, formatDistanceToNow, isPast, isToday, parseISO } from 'date-fns';
 import { inkOn } from '@/lib/ink';
-import { CheckSquare, BookOpen, ArrowRight, Clock, Quote, Bell, CornerDownRight } from '@/components/ui/icons';
-import { PixelIcon } from '@/components/ui/pixel-icon';
+import { ArrowUp, ArrowRight, Clock, Quote, Bell, CornerDownRight } from '@/components/ui/icons';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -20,7 +19,8 @@ import { dateKey, habitPeriodForDate } from '@/lib/habit-periods';
 import { useMemos, useCreateMemo } from '@/queries/memos';
 import { useJournalList, useSaveJournal } from '@/queries/journal';
 import { M3CookieLoader } from '@/components/ui/shapes';
-import { Textarea } from '@/components/ui/textarea';
+import { Composer } from '@/components/ui/composer';
+import { Button } from '@/components/ui/button';
 import { useTaskDetail } from '@/components/tasks/TaskDetailProvider';
 import MissedBanner from '@/components/tasks/MissedBanner';
 import { PageChrome, chromeClearance, useOwnScrolled } from '@/components/PageShell';
@@ -245,56 +245,38 @@ export default function TodayPage() {
             </p>
           </div>
 
-          {/* Capture bar */}
-          {/* One tonal surface; the field is the surface (no box inside a box). */}
-          {/* Focus shows once, as a hairline on the card — the textarea's own
-					    inset ring doubled it and cut into the placeholder. */}
-          <div className="mt-9 rounded-xl bg-card px-5 pt-3 pb-4 transition-shadow fade-in focus-within:shadow-[inset_0_0_0_1px_hsl(var(--outline))]">
-            <Textarea
-              value={capture}
-              onChange={(e) => setCapture(e.target.value)}
-              onKeyDown={onCaptureKey}
-              placeholder="A thought, a task, a #tag…"
-              rows={2}
-              className="min-h-[72px] border-0 bg-transparent px-0 text-base leading-[1.55] shadow-none focus-visible:border-0 focus-visible:shadow-none focus-visible:ring-0"
-            />
-            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+          {/* Capture: the kit composer (as on Memos): a pill at rest, a card
+              with Memo / Task / Journal and send once focused. */}
+          <Composer
+            className="mt-9"
+            value={capture}
+            onChange={setCapture}
+            onKeyDown={onCaptureKey}
+            placeholder="A thought, a task, a #tag…"
+            title="⌘ + Enter to save"
+            tools={
               <div className="flex gap-1.5">
-                <CaptureChip
-                  kind="memo"
-                  current={captureKind}
-                  onPick={setCaptureKind}
-                  icon={<PixelIcon name="notebook" solid={captureKind === 'memo'} className="size-3" />}
-                  label="Memo"
-                />
-                <CaptureChip
-                  kind="task"
-                  current={captureKind}
-                  onPick={setCaptureKind}
-                  icon={<CheckSquare className="size-3" />}
-                  label="Task"
-                />
-                <CaptureChip
-                  kind="journal"
-                  current={captureKind}
-                  onPick={setCaptureKind}
-                  icon={<BookOpen className="size-3" />}
-                  label="Journal"
-                />
+                <CaptureChip kind="memo" current={captureKind} onPick={setCaptureKind} label="Memo" />
+                <CaptureChip kind="task" current={captureKind} onPick={setCaptureKind} label="Task" />
+                <CaptureChip kind="journal" current={captureKind} onPick={setCaptureKind} label="Journal" />
               </div>
-              <button
+            }
+            send={
+              <Button
                 onClick={handleCapture}
                 disabled={!capture.trim() || saving}
-                className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-40"
+                size="icon-sm"
+                title="Save (⌘ + Enter)"
+                aria-label={`Save as ${captureKind}`}
               >
-                {saving ? <M3CookieLoader size="sm" tone="primary" className="!text-primary-foreground" /> : null}
-                Save
-                <kbd className="mono rounded border border-primary-foreground/20 bg-primary-foreground/15 px-1 py-px text-xs text-primary-foreground/85">
-                  ⌘↵
-                </kbd>
-              </button>
-            </div>
-          </div>
+                {saving ? (
+                  <M3CookieLoader size="sm" tone="primary" className="!text-primary-foreground" />
+                ) : (
+                  <ArrowUp className="size-4" />
+                )}
+              </Button>
+            }
+          />
 
           {/* Missed tasks — surfaced up top so yesterday's slips don't vanish.
 			    Self-hides when nothing is overdue. */}
@@ -363,7 +345,7 @@ export default function TodayPage() {
                             toggleTask.mutate({ id: t.id, status: 'done' });
                           }}
                           aria-label="Mark done"
-                          className="-m-1 shrink-0 p-1"
+                          className="-m-2.5 shrink-0 rounded-full p-2.5"
                         >
                           {/* The ring, as on the task row: status by shape, priority by colour. */}
                           <TaskRing status={t.status} priority={t.priority} color={t.color} size={20} />
@@ -598,13 +580,10 @@ export default function TodayPage() {
                 >
                   <div className="mono label-kicker mb-2.5 text-xs text-primary">continued from yesterday</div>
                   <p className="serif mb-3.5 text-[18px] leading-[1.45] text-foreground italic">{journalPrompt}</p>
-                  <button
-                    onClick={() => navigate('/journal')}
-                    className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-background/50 text-[13px] text-foreground/85 transition-colors hover:bg-background"
-                  >
+                  <Button variant="tonal" className="w-full" onClick={() => navigate('/journal')}>
                     Write today's entry
-                    <ArrowRight className="size-3" />
-                  </button>
+                    <ArrowRight className="size-4" />
+                  </Button>
                 </div>
               </Section>
             </div>
@@ -658,7 +637,6 @@ function CaptureChip({
   kind: CaptureKind;
   current: CaptureKind;
   onPick: (k: CaptureKind) => void;
-  icon: React.ReactNode;
   label: string;
 }) {
   const active = current === kind;

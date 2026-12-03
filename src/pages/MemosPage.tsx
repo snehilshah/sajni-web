@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { motion, AnimatePresence } from 'framer-motion';
-import { format, isToday, isYesterday } from 'date-fns';
+import { format, isSameDay, isToday, isYesterday } from 'date-fns';
 
 import { useMemos, useCreateMemo, useUpdateMemo, useDeleteMemo, useSaveMemo } from '@/queries/memos';
 import { confirmDialog } from '@/lib/confirm';
@@ -13,22 +13,11 @@ import { SearchField } from '@/components/ui/search-field';
 import { Textarea } from '@/components/ui/textarea';
 import { Composer } from '@/components/ui/composer';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import {
-  ArrowDown,
-  Pin,
-  PinOff,
-  Pencil,
-  Trash2,
-  Loader2,
-  Copy,
-  Check,
-  Calendar as CalendarIcon,
-  Clock,
-} from '@/components/ui/icons';
+import { Dialog, DialogContent, DialogFooter, DialogSheetHeader } from '@/components/ui/dialog';
+import { ArrowDown, Pin, PinOff, Pencil, Trash2, Loader2, Copy, Check } from '@/components/ui/icons';
 import PageShell from '@/components/PageShell';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
-import { EditActions } from '@/components/editor-actions';
+import { EditActions, SheetPrimary } from '@/components/editor-actions';
 
 export default function MemosPage() {
   const [draft, setDraft] = useState('');
@@ -339,32 +328,38 @@ function MemoDetailDialog({
         if (!o) editor.close(onClose);
       }}
     >
-      <DialogContent className="flex max-h-[85vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
-        <DialogHeader className="shrink-0 px-6 pt-6 pb-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <DialogTitle className="flex items-center gap-2">
-                {memo.pinned && <Pin className="size-4 shrink-0 text-secondary" />}
-                Memo
-              </DialogTitle>
-              <div className="mt-1 flex items-center gap-3 font-mono text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1">
-                  <CalendarIcon className="size-3" />
-                  {format(created, 'MMM d, yyyy')}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="size-3" />
-                  {format(created, 'h:mm a')}
-                </span>
-              </div>
-              {wasEdited && (
-                <div className="mt-0.5 font-mono text-xs text-muted-foreground/70">
-                  edited {format(updated, 'MMM d, yyyy · h:mm a')}
-                </div>
-              )}
-            </div>
-          </div>
-        </DialogHeader>
+      <DialogContent
+        showCloseButton={false}
+        className="flex max-h-[85vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
+      >
+        {/* Kit header: the round X, "Memo" with when it was written, and
+            Pin as the one round tool on the right. */}
+        <div className="shrink-0 px-6 pt-6 pb-2">
+          <DialogSheetHeader
+            title="Memo"
+            description={
+              <>
+                {format(created, created.getFullYear() === new Date().getFullYear() ? 'MMM d, h:mm a' : 'MMM d, yyyy')}
+                {wasEdited && <>, edited {format(updated, isSameDay(updated, created) ? 'h:mm a' : 'MMM d, h:mm a')}</>}
+              </>
+            }
+            onClose={() => editor.close(onClose)}
+            warning={editor.warning}
+            action={
+              <Button
+                variant={memo.pinned ? 'tonal' : 'ghost'}
+                size="icon"
+                className="rounded-full"
+                onClick={() => onPin(memo)}
+                aria-label={memo.pinned ? 'Unpin' : 'Pin'}
+                aria-pressed={memo.pinned}
+                title={memo.pinned ? 'Unpin' : 'Pin'}
+              >
+                {memo.pinned ? <PinOff className="size-5" /> : <Pin className="size-5" />}
+              </Button>
+            }
+          />
+        </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
           {editing ? (
@@ -389,48 +384,33 @@ function MemoDetailDialog({
           )}
         </div>
 
-        <DialogFooter className="shrink-0 gap-1 px-6 py-3">
+        {/* Delete and Copy, then one wide Edit (Save while editing). */}
+        <DialogFooter className="shrink-0 flex-row items-center gap-2 px-6 py-4">
           {editing ? (
             <EditActions
+              headed
               draft={editor}
               onCancel={() => setEditing(false)}
               onSave={() => void editor.save(() => setEditing(false))}
             />
           ) : (
             <>
+              <Button variant="destructive-quiet" size="lg" onClick={() => onDelete(memo.id)}>
+                <Trash2 className="mr-1 size-4" /> Delete
+              </Button>
               <Button
-                variant="destructive-quiet"
-                size="sm"
-                onClick={() => onDelete(memo.id)}
-                className="mr-auto gap-1.5"
+                variant="outline"
+                size="icon-lg"
+                className="rounded-full"
+                onClick={handleCopy}
+                aria-label={copied ? 'Copied' : 'Copy'}
+                title={copied ? 'Copied' : 'Copy'}
               >
-                <Trash2 className="size-3.5" /> Delete
+                {copied ? <Check className="size-5" /> : <Copy className="size-5" />}
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => onPin(memo)} className="gap-1.5">
-                {memo.pinned ? (
-                  <>
-                    <PinOff className="size-3.5" /> Unpin
-                  </>
-                ) : (
-                  <>
-                    <Pin className="size-3.5" /> Pin
-                  </>
-                )}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={handleCopy} className="gap-1.5">
-                {copied ? (
-                  <>
-                    <Check className="size-3.5" /> Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="size-3.5" /> Copy
-                  </>
-                )}
-              </Button>
-              <Button variant="outline" size="sm" onClick={startEditing} className="gap-1.5">
-                <Pencil className="size-3.5" /> Edit
-              </Button>
+              <SheetPrimary onClick={startEditing}>
+                <Pencil className="size-4" /> Edit
+              </SheetPrimary>
             </>
           )}
         </DialogFooter>
