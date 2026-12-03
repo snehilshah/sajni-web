@@ -161,7 +161,7 @@ export function PageChrome({
           'pointer-events-auto flex min-w-0 items-center',
           scrolled
             ? cn(
-                'max-w-[min(94vw,720px)] gap-2 rounded-full bg-[hsl(var(--surface-container-high))] pr-1 pl-1 shadow-[var(--m3-elev-1)]',
+                'max-w-[min(94vw,720px)] gap-2 rounded-full pr-1 pl-1 glass-island',
                 isMobile ? 'min-h-12 py-1 pr-1.5 pl-1.5' : 'min-h-9 py-0.5',
               )
             : // At rest only the header's content box is backed, not the full

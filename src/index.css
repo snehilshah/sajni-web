@@ -1240,14 +1240,40 @@ html[data-dock-drag] [data-dock-chrome] {
   color: hsl(var(--on-primary));
 }
 
-/* Kit glass (DESIGN.md → Kit; Android `Glass`): for small surfaces floating
-   over frosted ones. `glass` = a barely-there light fill and a hairline edge
-   that catches light at the top; `sheen` = a faint top light over a filled tile. */
-@utility glass {
-  background:
-    linear-gradient(hsl(var(--on-surface) / 0.07), hsl(var(--on-surface) / 0.025)) padding-box,
-    linear-gradient(hsl(var(--on-surface) / 0.2), hsl(var(--outline-variant) / 0.4)) border-box;
+/* Kit glass (DESIGN.md → Kit; Android `NavBar` + `Glass`): the floating
+   islands (nav, the scrolled page pill). `glass-island` = the page frosted
+   underneath (blur, a tint that lets it through faintly), a barely-there
+   light fill and a hairline edge that catches light at the top. `glass-tile`
+   = the chosen tile on it: lighter than the container role, a soft top light
+   and its own hairline in the secondary tone. */
+@utility glass-island {
   border: 1px solid transparent;
+  background:
+    linear-gradient(hsl(var(--on-surface) / 0.05), hsl(var(--on-surface) / 0.02)) padding-box,
+    linear-gradient(hsl(var(--surface-container-low) / 0.88)) padding-box,
+    linear-gradient(hsl(var(--on-surface) / 0.16), hsl(var(--outline-variant) / 0.5)) border-box;
+  backdrop-filter: blur(24px) saturate(1.3);
+  box-shadow: 0 6px 20px -8px rgb(0 0 0 / 0.18);
+  &:where([data-mode='dark'] *) {
+    background:
+      linear-gradient(hsl(var(--on-surface) / 0.08), hsl(var(--on-surface) / 0.03)) padding-box,
+      linear-gradient(hsl(var(--surface-container) / 0.86)) padding-box,
+      linear-gradient(hsl(var(--on-surface) / 0.22), hsl(var(--outline-variant) / 0.35)) border-box;
+    box-shadow: none;
+  }
+}
+@utility glass-tile {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.16), transparent 65%) padding-box,
+    linear-gradient(color-mix(in oklab, hsl(var(--secondary-container)), hsl(var(--secondary)) 12%)) padding-box,
+    linear-gradient(hsl(var(--secondary) / 0.75), hsl(var(--secondary) / 0.3)) border-box;
+  &:where([data-mode='dark'] *) {
+    background:
+      linear-gradient(rgb(255 255 255 / 0.16), transparent 65%) padding-box,
+      linear-gradient(color-mix(in oklab, hsl(var(--secondary-container)), hsl(var(--secondary)) 28%)) padding-box,
+      linear-gradient(hsl(var(--secondary) / 0.75), hsl(var(--secondary) / 0.3)) border-box;
+  }
 }
 /* A media list card (lib/titleTones `tt.sky`; Android `titleSky`): the
    title's container drifting corner to corner into a neighbouring hue, lit
@@ -1272,7 +1298,4 @@ html[data-dock-drag] [data-dock-chrome] {
         )
         border-box;
   }
-}
-@utility sheen {
-  background-image: linear-gradient(rgb(255 255 255 / 0.12), transparent 60%);
 }

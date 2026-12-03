@@ -209,7 +209,7 @@ function DockNavIcon({
               navLanded = true;
             }}
             transition={{ ...SPATIAL, scaleX: { duration: 0.42, times: [0, 0.35, 1], ease: [0.3, 0, 0.2, 1] } }}
-            className="absolute inset-y-0 rounded-selected bg-[hsl(var(--secondary-container))] sheen"
+            className="absolute inset-y-0 rounded-selected glass-tile"
           />
         )}
         {/* Shared-element hover circle, centred on the icon; the shared
@@ -290,7 +290,7 @@ function PrimaryBar({
           setHoveredPath(null);
         }}
         className={cn(
-          'flex h-12 items-center gap-0.5 rounded-full border border-[hsl(var(--outline-variant))] bg-[hsl(var(--surface-container-low))] px-1.5 shadow-[var(--m3-elev-1)]',
+          'flex h-12 items-center gap-0.5 rounded-full px-1.5 glass-island',
           scrolled ? 'pointer-events-none' : 'pointer-events-auto',
         )}
         aria-label="Primary"
@@ -417,7 +417,7 @@ function BottomDock({
       style={{ bottom: `calc(env(safe-area-inset-bottom, 0px) + ${10 + occluded}px)` }}
     >
       <nav
-        className="pointer-events-auto flex h-14 max-w-full items-center gap-0.5 rounded-full border border-[hsl(var(--outline-variant))] bg-[hsl(var(--surface-container-high))] pr-2 pl-1.5 shadow-[var(--m3-elev-3)]"
+        className="pointer-events-auto flex h-14 max-w-full items-center gap-0.5 rounded-full pr-2 pl-1.5 glass-island"
         aria-label="Primary"
       >
         <div
