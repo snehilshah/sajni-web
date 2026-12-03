@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import type { NoteFolder } from '@/types';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogSheetHeader } from '@/components/ui/dialog';
 import { Check, ChevronDown, ChevronRight, Folder, FileText } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 
@@ -163,10 +163,8 @@ export function MoveDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-3 sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle className="truncate">Move “{title}”</DialogTitle>
-        </DialogHeader>
+      <DialogContent showCloseButton={false} className="gap-3 sm:max-w-sm">
+        <DialogSheetHeader title="Move to folder" description={title} onClose={() => onOpenChange(false)} />
         <FolderList folders={folders} current={current} onPick={onPick} />
       </DialogContent>
     </Dialog>

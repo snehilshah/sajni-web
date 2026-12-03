@@ -5,10 +5,10 @@ import { format, parseISO } from 'date-fns';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogSheetHeader } from '@/components/ui/dialog';
 import { ArrowDownToLine, CalendarClock, ChevronDown, Plus, Repeat } from '@/components/ui/icons';
 import { Input } from '@/components/ui/input';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WavyProgress } from '@/components/ui/wavy-progress';
 import { useTaskDetail } from '@/components/tasks/TaskDetailProvider';
@@ -606,10 +606,11 @@ function PlanPicker({
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent side="bottom" className="max-h-[calc(100dvh-env(safe-area-inset-top)-12px)] overflow-y-auto">
-          <SheetHeader className="pb-3">
-            <SheetTitle className="serif text-xl tracking-tight normal-case">{title}</SheetTitle>
-            <SheetDescription>{description}</SheetDescription>
-          </SheetHeader>
+          <SheetTitle className="sr-only">{title}</SheetTitle>
+          <SheetDescription className="sr-only">{description}</SheetDescription>
+          <div className="px-6 pt-6 pb-3">
+            <DialogSheetHeader plain title={title} description={description} onClose={() => onOpenChange(false)} />
+          </div>
           <div className="px-6 pb-[calc(env(safe-area-inset-bottom)+1rem)]">{body}</div>
         </SheetContent>
       </Sheet>
@@ -617,17 +618,9 @@ function PlanPicker({
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[min(86vh,760px)] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
+      <DialogContent showCloseButton={false} className="max-h-[min(86vh,760px)] overflow-y-auto sm:max-w-lg">
+        <DialogSheetHeader title={title} description={description} onClose={() => onOpenChange(false)} />
         {body}
-        <div className="flex justify-end">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Done
-          </Button>
-        </div>
       </DialogContent>
     </Dialog>
   );
