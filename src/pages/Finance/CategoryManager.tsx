@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SegmentedButton } from '@/components/ui/segmented-button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogSheetHeader } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { ACCOUNT_COLORS } from './utils';
 import { CategoryPill } from './CategoryChips';
@@ -101,10 +101,8 @@ export default function CategoryManager({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Categories</DialogTitle>
-        </DialogHeader>
+      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogSheetHeader title="Categories" onClose={onClose} />
 
         <SegmentedButton
           stretch
