@@ -30,9 +30,10 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogSheetHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetTitle } from '@/components/ui/sheet';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions } from '@/components/editor-actions';
@@ -314,11 +315,12 @@ export default function RemindersPanel({ createSignal = 0, focusId }: { createSi
           if (!open) setCustomSnooze(null);
         }}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Snooze Reminder</DialogTitle>
-            <DialogDescription>Choose when this occurrence should interrupt you again.</DialogDescription>
-          </DialogHeader>
+        <DialogContent showCloseButton={false}>
+          <DialogSheetHeader
+            title="Snooze until"
+            description="When this one should nudge you again"
+            onClose={() => setCustomSnooze(null)}
+          />
           <div className="grid gap-2">
             <Label htmlFor="custom-snooze">New time</Label>
             <Input
@@ -329,10 +331,9 @@ export default function RemindersPanel({ createSignal = 0, focusId }: { createSi
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCustomSnooze(null)}>
-              Cancel
-            </Button>
             <Button
+              size="lg"
+              className="min-w-0 flex-1 text-[15px]"
               disabled={!customWhen || snooze.isPending}
               onClick={() => {
                 if (!customSnooze) return;
@@ -759,6 +760,7 @@ export function ReminderEditor({
       onSave={save}
       saveLabel={editing ? 'Save' : 'Create reminder'}
       disabled={!editing && (saving || !!invalid)}
+      headed
     />
   );
 
@@ -766,12 +768,17 @@ export function ReminderEditor({
     return (
       <Sheet open={open} onOpenChange={handleOpenChange}>
         <SheetContent side="bottom" className="max-h-[calc(100dvh-env(safe-area-inset-top)-12px)] overflow-y-auto">
-          <SheetHeader className="pb-3">
-            <SheetTitle className="serif flex items-baseline justify-between gap-3 text-xl tracking-tight normal-case">
-              {editing ? 'Edit reminder' : 'New reminder'}
-            </SheetTitle>
-            <SheetDescription>A message and a time. Everything else is optional.</SheetDescription>
-          </SheetHeader>
+          <SheetTitle className="sr-only">{editing ? 'Edit reminder' : 'New reminder'}</SheetTitle>
+          <SheetDescription className="sr-only">A message and a time.</SheetDescription>
+          <div className="px-6 pt-6 pb-3">
+            <DialogSheetHeader
+              plain
+              title={editing ? 'Edit reminder' : 'New reminder'}
+              description="A message and a time. Everything else is optional."
+              onClose={requestClose}
+              warning={editor.warning}
+            />
+          </div>
           <div className="px-6 pb-4">{form}</div>
           <SheetFooter className="sticky bottom-0 border-t border-[hsl(var(--outline-variant))] bg-[hsl(var(--surface-container-high))] p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
             {footer}
@@ -783,12 +790,12 @@ export function ReminderEditor({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent showCloseButton={false} className="max-h-[min(86vh,760px)] overflow-y-auto sm:max-w-xl">
-        <DialogHeader>
-          <div className="flex items-baseline justify-between gap-3">
-            <DialogTitle>{editing ? 'Edit reminder' : 'New reminder'}</DialogTitle>
-          </div>
-          <DialogDescription>A message and a time. Everything else is optional.</DialogDescription>
-        </DialogHeader>
+        <DialogSheetHeader
+          title={editing ? 'Edit reminder' : 'New reminder'}
+          description="A message and a time. Everything else is optional."
+          onClose={requestClose}
+          warning={editor.warning}
+        />
         {form}
         <DialogFooter>{footer}</DialogFooter>
       </DialogContent>

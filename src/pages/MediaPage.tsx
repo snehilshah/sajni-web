@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { IntInput } from '@/components/ui/int-input';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogSheetHeader, DialogTitle } from '@/components/ui/dialog';
 import { MorphingDialog, type MorphSourceRect } from '@/components/motion/morphing-dialog';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { useVisualViewportBox } from '@/hooks/use-visual-viewport';
@@ -1632,11 +1632,12 @@ export default function MediaPage() {
   const mediaFormFooter = (
     <>
       {editItem && (
-        <Button variant="destructive-quiet" onClick={() => handleDelete(editItem.id)} className="mr-auto gap-1.5">
-          <Trash2 className="size-3.5" /> Delete
+        <Button variant="destructive-quiet" size="lg" onClick={() => handleDelete(editItem.id)} className="gap-1.5">
+          <Trash2 className="size-4" /> Delete
         </Button>
       )}
       <EditActions
+        headed
         draft={editor}
         onCancel={() => setShowForm(false)}
         onSave={() => void handleSave()}
@@ -1772,13 +1773,16 @@ export default function MediaPage() {
                       <div className="absolute inset-0 bg-gradient-to-t from-[hsl(var(--surface-container-high))] via-[hsl(var(--surface-container-high)/0.72)] to-[hsl(var(--surface-container-high)/0.18)]" />
                     </>
                   )}
-                  <div className={cn('relative flex flex-col gap-1 px-5 pb-3', form.poster_url ? 'pt-20' : 'pt-5')}>
-                    <SheetTitle className="flex items-center gap-2 font-serif text-xl leading-tight font-semibold tracking-tight normal-case">
-                      {mediaFormTitle}
-                    </SheetTitle>
-                    <SheetDescription className="label-kicker mt-0 font-mono text-xs text-muted-foreground">
-                      {mediaFormSubtitle}
-                    </SheetDescription>
+                  <SheetTitle className="sr-only">{mediaFormTitle}</SheetTitle>
+                  <SheetDescription className="sr-only">{mediaFormSubtitle}</SheetDescription>
+                  <div className={cn('relative px-5 pb-3', form.poster_url ? 'pt-20' : 'pt-5')}>
+                    <DialogSheetHeader
+                      plain
+                      title={mediaFormTitle}
+                      description={mediaFormSubtitle}
+                      onClose={closeForm}
+                      warning={editor.warning}
+                    />
                   </div>
                 </div>
 
@@ -1812,16 +1816,19 @@ export default function MediaPage() {
             detailView
           ) : (
             <>
-              <div className="shrink-0 px-6 pt-6 pb-4">
-                <div className="flex items-center gap-2 font-serif text-lg font-semibold tracking-tight">
-                  {mediaFormTitle}
-                </div>
-                <p className="label-kicker mt-0.5 font-mono text-xs text-muted-foreground">{mediaFormSubtitle}</p>
+              <div className="shrink-0 px-6 pt-6 pb-2">
+                <DialogSheetHeader
+                  plain
+                  title={mediaFormTitle}
+                  description={mediaFormSubtitle}
+                  onClose={closeForm}
+                  warning={editor.warning}
+                />
               </div>
 
               <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">{mediaFormFields}</div>
 
-              <div className="flex shrink-0 items-center justify-end gap-2 px-6 py-4">{mediaFormFooter}</div>
+              <div className="flex shrink-0 items-center gap-2 px-6 py-4">{mediaFormFooter}</div>
             </>
           )}
         </MorphingDialog>

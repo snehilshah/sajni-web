@@ -13,7 +13,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { M3CookieLoader } from '@/components/ui/shapes';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogSheetHeader } from '@/components/ui/dialog';
+import { SheetPrimary } from '@/components/editor-actions';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -359,12 +360,7 @@ export default function BookmarksPanel({
         }}
       >
         <DialogContent showCloseButton={false} className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <BookmarkPlus className="size-5 text-muted-foreground" />
-              {editItem ? 'Edit bookmark' : 'Add bookmark'}
-            </DialogTitle>
-          </DialogHeader>
+          <DialogSheetHeader title={editItem ? 'Edit bookmark' : 'Add bookmark'} onClose={() => setShowForm(false)} />
           <div className="grid gap-4 py-1">
             {!editItem && (
               <div className="grid gap-1.5">
@@ -398,14 +394,11 @@ export default function BookmarksPanel({
               />
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowForm(false)} disabled={saving}>
-              Cancel
-            </Button>
-            <Button onClick={save} disabled={saving || (!editItem && !formUrl.trim())} className="gap-1.5">
+          <DialogFooter className="flex-row">
+            <SheetPrimary onClick={save} disabled={saving || (!editItem && !formUrl.trim())}>
               {saving && <M3CookieLoader size="xs" tone="primary" className="!text-primary-foreground" />}
-              Save
-            </Button>
+              {editItem ? 'Save' : 'Add bookmark'}
+            </SheetPrimary>
           </DialogFooter>
         </DialogContent>
       </Dialog>

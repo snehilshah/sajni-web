@@ -6,7 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import PageShell, { PageShellTabs } from '@/components/PageShell';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogSheetHeader } from '@/components/ui/dialog';
 import {
   Activity,
   Archive,
@@ -987,9 +987,11 @@ function EventEditor({
   return (
     <Dialog open={value !== null} onOpenChange={(open) => (open ? onOpenChange(true) : requestClose())}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl" showCloseButton={false}>
-        <DialogHeader className="flex-row items-baseline justify-between gap-3">
-          <DialogTitle>{editing ? 'Edit event' : 'New event'}</DialogTitle>
-        </DialogHeader>
+        <DialogSheetHeader
+          title={editing ? 'Edit event' : 'New event'}
+          onClose={requestClose}
+          warning={editor.warning}
+        />
         <div className="flex flex-col gap-5">
           <div className="space-y-1.5">
             <Label htmlFor="event-name">Name</Label>
@@ -1122,25 +1124,33 @@ function EventEditor({
             ))}
           </div>
         </div>
-        <DialogFooter className="gap-2">
+        <DialogFooter className="flex-row items-center gap-2">
           {editing && (
-            <div className="mr-auto flex gap-1">
-              <Button type="button" variant="ghost" size="sm" onClick={archive}>
-                {editing.archived ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
-                {editing.archived ? 'Restore' : 'Archive'}
+            <>
+              <Button
+                type="button"
+                variant="destructive-quiet"
+                size="icon-lg"
+                onClick={removeEvent}
+                aria-label="Delete event"
+                title="Delete event"
+              >
+                <Trash2 className="size-5" />
               </Button>
               <Button
                 type="button"
-                variant="destructive-ghost"
-                size="icon-sm"
-                onClick={removeEvent}
-                aria-label="Delete event"
+                variant="outline"
+                size="icon-lg"
+                onClick={archive}
+                aria-label={editing.archived ? 'Restore' : 'Archive'}
+                title={editing.archived ? 'Restore' : 'Archive'}
               >
-                <Trash2 className="size-4" />
+                {editing.archived ? <ArchiveRestore className="size-5" /> : <Archive className="size-5" />}
               </Button>
-            </div>
+            </>
           )}
           <EditActions
+            headed
             draft={editor}
             onCancel={() => onOpenChange(false)}
             onSave={() => void save()}
@@ -1268,9 +1278,12 @@ function EntryEditor({
   return (
     <Dialog open={value !== null} onOpenChange={(open) => (open ? onOpenChange(true) : requestClose())}>
       <DialogContent className="sm:max-w-lg" showCloseButton={false}>
-        <DialogHeader className="flex-row items-baseline justify-between gap-3">
-          <DialogTitle>{entry ? `Edit ${event?.name ?? 'entry'}` : `Log ${event?.name ?? 'event'}`}</DialogTitle>
-        </DialogHeader>
+        <DialogSheetHeader
+          title={entry ? `Edit ${event?.name ?? 'entry'}` : `Log ${event?.name ?? 'event'}`}
+          description="When did it happen?"
+          onClose={requestClose}
+          warning={editor.warning}
+        />
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
@@ -1328,11 +1341,12 @@ function EntryEditor({
         </div>
         <DialogFooter className={cn(entry && 'flex-row items-center')}>
           {entry && (
-            <Button variant="destructive-quiet" onClick={remove} className="mr-auto">
+            <Button variant="destructive-quiet" size="lg" onClick={remove}>
               <Trash2 className="mr-1 size-4" /> Delete
             </Button>
           )}
           <EditActions
+            headed
             draft={editor}
             onCancel={() => onOpenChange(false)}
             onSave={() => void save()}
