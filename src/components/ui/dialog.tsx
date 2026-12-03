@@ -131,11 +131,14 @@ function DialogSheetHeader({
   warning = false,
   back = false,
   action,
+  plain = false,
   className,
 }: {
   title: React.ReactNode;
   description?: React.ReactNode;
   onClose: () => void;
+  /** Outside a `Dialog` (the task editor's own dialog): a plain heading. */
+  plain?: boolean;
   /** The editor has just warned about unsaved changes. */
   warning?: boolean;
   /** A step inside the dialog (a plan's editor): a back arrow instead of the X. */
@@ -159,8 +162,17 @@ function DialogSheetHeader({
         {back ? <ChevronLeft className="size-5" /> : <XIcon className="size-5" />}
       </Button>
       <div className="min-w-0 text-center">
-        <DialogTitle className="line-clamp-2">{title}</DialogTitle>
-        {description && <DialogDescription className="mt-0.5 text-xs">{description}</DialogDescription>}
+        {plain ? (
+          <h2 className="line-clamp-2 font-serif text-xl leading-tight font-semibold tracking-tight">{title}</h2>
+        ) : (
+          <DialogTitle className="line-clamp-2">{title}</DialogTitle>
+        )}
+        {description &&
+          (plain ? (
+            <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+          ) : (
+            <DialogDescription className="mt-0.5 text-xs">{description}</DialogDescription>
+          ))}
       </div>
       {action ?? <span aria-hidden />}
     </div>

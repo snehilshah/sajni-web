@@ -23,7 +23,7 @@ import { M3CookieLoader } from '@/components/ui/shapes';
 import { Textarea } from '@/components/ui/textarea';
 import { useTaskDetail } from '@/components/tasks/TaskDetailProvider';
 import MissedBanner from '@/components/tasks/MissedBanner';
-import { PageChrome, chromeClearance, restFade, useOwnScrolled } from '@/components/PageShell';
+import { PageChrome, chromeClearance, useOwnScrolled } from '@/components/PageShell';
 import { useNavChrome } from '@/components/nav-chrome';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useToday } from '@/hooks/use-today';
@@ -223,7 +223,7 @@ export default function TodayPage() {
       <div
         ref={scrollRef}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-        style={{ paddingTop: chromeClearance(isMobile), ...restFade(isMobile, scrolledPast) }}
+        style={{ paddingTop: chromeClearance(isMobile) }}
       >
         <div className="page-fade-in mx-auto w-full max-w-6xl px-6 pt-6 pb-24 md:px-14 md:pt-8">
           {/* Hero: the greeting on a sky (plan step 5), the app's only one. */}

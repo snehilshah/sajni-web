@@ -29,7 +29,7 @@ import { M3CookieLoader } from '@/components/ui/shapes';
 
 import type { ReminderRecurrence, Task, TaskColor, TaskList, TaskPatch, TaskStep } from '@/types';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
-import { UnsavedNotice } from '@/components/editor-actions';
+import { EditActions } from '@/components/editor-actions';
 import { DoneFoot, MarkDone, PrioritySlider, StatusRow } from './TaskControls';
 import { tasks as tasksApi, uploads, type TaskHistoryEntry, type TaskEvent, type TaskReminder } from '@/api';
 import { qk } from '@/queries/keys';
@@ -44,6 +44,7 @@ import { TimePicker } from '@/components/ui/time-picker';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { MorphingDialog } from '@/components/motion/morphing-dialog';
+import { DialogSheetHeader } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SegmentedButton } from '@/components/ui/segmented-button';
 import {
@@ -708,7 +709,17 @@ export default function TaskFormDialog({
           addFiles(files);
         }}
       >
-        <div className="shrink-0 px-4 pt-4 pb-1 md:px-6 md:pt-5">
+        {/* Kit create flow: the round X (warns once, then discards) and the
+            editor's name, like every other editor. */}
+        <div className="shrink-0 px-4 pt-4 md:px-6 md:pt-5">
+          <DialogSheetHeader
+            plain
+            title={editing ? 'Edit task' : 'New task'}
+            onClose={requestClose}
+            warning={editor.warning}
+          />
+        </div>
+        <div className="shrink-0 px-4 pt-2 pb-1 md:px-6">
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <Input
@@ -1086,7 +1097,13 @@ export default function TaskFormDialog({
               )}
             </div>
             {editing && (
-              <div className="flex items-center gap-1 border-t border-border/40 pt-3 md:col-span-2">
+              <div className="flex flex-wrap items-center gap-1 border-t border-border/40 pt-3 md:col-span-2">
+                {form.status !== 'scratched' &&
+                  (form.status === 'done' ? (
+                    <DoneFoot onReopen={() => setForm({ ...form, status: 'todo' })} />
+                  ) : (
+                    <MarkDone refusal={doneRefusal} onDone={() => void markDone()} />
+                  ))}
                 {repeats(editing.recurrence) && (
                   <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={handleSkip}>
                     <SkipForward /> Skip this time
@@ -1096,43 +1113,26 @@ export default function TaskFormDialog({
                   {form.status === 'scratched' ? <RotateCcw /> : <Ban />}
                   {form.status === 'scratched' ? 'Unscratch' : 'Scratch'}
                 </Button>
-                {/* Delete lives down here, out of the way. */}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="ml-auto text-destructive hover:text-destructive"
-                  onClick={handleDelete}
-                >
-                  <Trash2 /> Delete
-                </Button>
               </div>
             )}
           </div>
         </div>
 
+        {/* One wide Save (Add task when new), Delete beside it; ⌘/Ctrl+Enter too. */}
         <div className="flex shrink-0 flex-row items-center gap-2 border-t border-border/40 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6 md:py-4">
-          {editing &&
-            form.status !== 'scratched' &&
-            (form.status === 'done' ? (
-              <DoneFoot onReopen={() => setForm({ ...form, status: 'todo' })} />
-            ) : (
-              <MarkDone refusal={doneRefusal} onDone={() => void markDone()} />
-            ))}
-          <div className="ml-auto flex min-w-0 items-center gap-3">
-            <UnsavedNotice draft={editor} />
-            {/* Save shows once there's something to save; ⌘/Ctrl+Enter too. */}
-            {editing ? (
-              editor.changed && (
-                <Button onClick={() => void handleSave()} disabled={editor.saving}>
-                  <Check /> {editor.saving ? 'Saving…' : 'Save'}
-                </Button>
-              )
-            ) : (
-              <Button onClick={() => void handleSave()} disabled={saving || !!invalid}>
-                {saving ? 'Creating…' : 'Create task'}
-              </Button>
-            )}
-          </div>
+          {editing && (
+            <Button variant="destructive-quiet" size="lg" onClick={() => void handleDelete()}>
+              <Trash2 className="mr-1 size-4" /> Delete
+            </Button>
+          )}
+          <EditActions
+            headed
+            draft={editor}
+            onCancel={requestClose}
+            onSave={() => void handleSave()}
+            saveLabel={editing ? 'Save' : saving ? 'Adding…' : 'Add task'}
+            disabled={editing ? !editor.changed : saving || !!invalid}
+          />
         </div>
       </div>
     </MorphingDialog>

@@ -132,17 +132,19 @@ export default function TasksDoc() {
               Tick the ring, or point at a row and press <strong>Done</strong> (or focus it and press D); its neighbour{' '}
               <strong>Tomorrow</strong> (T) moves it to tomorrow. Done plays a short moment, a sage wave across the row
               with “Done”, then files it under Done with Undo. On the phone, swipe the row right for Done and left for
-              Tomorrow. Inside a task, <strong>Mark done</strong> sits at the foot. A task with open steps or subtasks
+              Tomorrow. Inside a task on the web, <strong>Mark done</strong> sits at the end of the task, beside Scratch. A task with open steps or subtasks
               can't be done yet: it says so (“Tick its 1 open step first”) and stays open, here, on the phone and when
               Sajni is asked.
             </p>
           </Feature>
           <Feature name="Saving and closing">
             <p>
-              Save appears at the foot once you've changed something (⌘/Ctrl+Enter saves too). Clicking outside the task
-              keeps your changes: it saves and closes, like swiping the sheet down on the phone. Esc (Back on the phone)
-              is how you throw changes away: the first press warns, the second discards. Scratch, Skip this time and
-              Delete sit at the end of the task.
+              A task opens like every other editor: the round × top left, “New task” or “Edit task” in the middle, and
+              one wide <strong>Add task</strong> or <strong>Save</strong> at the bottom (it lights up once you've changed
+              something; ⌘/Ctrl+Enter saves too), with Delete beside it. Clicking outside the task keeps your changes: it
+              saves and closes, like swiping the sheet down on the phone. Esc, the × or Back on the phone is how you throw
+              changes away: the first press warns, the second discards. Scratch and Skip this time sit at the end of the
+              task.
             </p>
           </Feature>
           <Feature name="Description & #tags">

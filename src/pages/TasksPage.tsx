@@ -41,7 +41,7 @@ import {
   saveGroupBy,
 } from '@/components/tasks/grouping';
 import { Calendar } from '@/components/ui/calendar';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogSheetHeader } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { useSessionState } from '@/lib/sessionState';
 import TaskRow from '@/components/tasks/TaskRow';
@@ -460,10 +460,12 @@ export default function TasksPage() {
           if (!o) setPickDue(null);
         }}
       >
-        <DialogContent className="w-auto max-w-[calc(100vw-2rem)] sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="line-clamp-2 pr-8 text-base">Due date for “{pickDue?.task.title}”</DialogTitle>
-          </DialogHeader>
+        <DialogContent showCloseButton={false} className="w-auto max-w-[calc(100vw-2rem)] sm:max-w-sm">
+          <DialogSheetHeader
+            title="Due date"
+            description={<span className="line-clamp-2">{pickDue?.task.title}</span>}
+            onClose={() => setPickDue(null)}
+          />
           {/* Later starts after this week (Monday-anchored, as week tasks are). */}
           <Calendar
             mode="single"
