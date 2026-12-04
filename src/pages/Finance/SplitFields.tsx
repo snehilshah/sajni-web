@@ -2,6 +2,7 @@ import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { DateBadge } from '@/components/ui/state-chip';
 import { HuePill } from '@/components/ui/hue-pill';
+import { Check, Plus } from '@/components/ui/icons';
 import { SegmentedButton } from '@/components/ui/segmented-button';
 import { Money } from './Money';
 import { PrefixedInput, SummaryRow, decimalOnly, personKey } from './TransactionDialog';
@@ -153,11 +154,13 @@ export function SplitFields({
         <div className="flex flex-wrap gap-1.5">
           {row.map((p) => {
             const picked = s.people.find((q) => personKey(q) === personKey(p));
-            // One weight in both states, so picking doesn't widen the pill.
+            // One weight in both states, and + to add, ✓ once in (the same
+            // width), so picking doesn't widen the pill.
             return (
               <HuePill
                 key={personKey(p)}
                 selected={!!picked}
+                icon={picked ? Check : Plus}
                 onClick={() => (picked ? remove(picked) : add(p))}
                 className="h-8 font-medium"
               >
@@ -209,8 +212,7 @@ export function SplitFields({
           />
         ))}
       {errors?.share && <p className="text-xs text-destructive">{errors.share}</p>}
-      {children}
-
+      {/* Who owes what comes before the due rows, so a tap shows its effect. */}
       <SummaryRow>
         {total > 0 && names.length > 0 && !result.error && (
           <>
@@ -227,6 +229,7 @@ export function SplitFields({
           </>
         )}
       </SummaryRow>
+      {children}
     </div>
   );
 }

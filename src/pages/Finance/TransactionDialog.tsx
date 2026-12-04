@@ -1660,24 +1660,33 @@ export function TowardPicker({
   const theirs = (lendsQ.data ?? []).filter(
     (l) => personKey(l.borrower) === personKey(person) && (l.outstanding > 0 || String(l.id) === value),
   );
+  // Amounts are what people remember a lend by: "₹398, Order 1" then "3 Oct".
+  // The title gives way to the date when space runs out.
   const options = [
-    { value: '', label: 'Overall' },
-    ...theirs.map((l) => ({
-      value: String(l.id),
-      // Amounts are what people remember a lend by: "₹398 · Order 1 · 3 Oct".
-      label: `${formatMoney(l.principal)}, ${l.description}, ${format(new Date(l.lent_at), 'd MMM')}`,
-    })),
+    { value: '', label: 'Overall', main: 'Overall', date: '' },
+    ...theirs.map((l) => {
+      const main = `${formatMoney(l.principal)}, ${l.description}`;
+      const date = format(new Date(l.lent_at), 'd MMM');
+      return { value: String(l.id), label: `${main}, ${date}`, main, date };
+    }),
   ];
+  const row = (o: (typeof options)[number]) => (
+    <>
+      <span className="min-w-0 flex-1 truncate">{o.main}</span>
+      {o.date && <span className="shrink-0 text-muted-foreground">{o.date}</span>}
+    </>
+  );
+  const picked = options.find((o) => o.value === value) ?? options[0];
   return (
     <Field label="Toward">
       <Select value={value} onValueChange={(v) => onChange(v ?? '')} items={options}>
         <SelectTrigger>
-          <SelectValue />
+          <SelectValue className="min-w-0">{row(picked)}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {options.map((o) => (
-            <SelectItem key={o.value || 'overall'} value={o.value}>
-              {o.label}
+            <SelectItem key={o.value || 'overall'} value={o.value} label={o.label}>
+              {row(o)}
             </SelectItem>
           ))}
         </SelectContent>
