@@ -36,7 +36,7 @@ import { failureText } from '@/lib/errors';
 import { useFinanceFormatters } from './useFinancePrivacy';
 import { formatTxnDate, sumMoney } from './utils';
 import { cn } from '@/lib/utils';
-import { Money } from './Money';
+import { Money, MoneySign } from './Money';
 import { RowStatus, daysUntil } from './RowStatus';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions } from '@/components/editor-actions';
@@ -159,7 +159,7 @@ export default function BillersTab({ accounts, categories, enabled }: Props) {
           {suggestions.map((s) => (
             <div key={s.key} className="rounded-xl border border-dashed border-border bg-card p-3 md:p-4">
               <div className="text-sm font-medium">
-                {s.title}, {s.income ? '+' : ''}
+                {s.title}, <MoneySign>{s.income ? '+' : ''}</MoneySign>
                 <Money value={s.amount} /> {s.income ? 'into' : 'on'} {s.account_name}
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">{suggestionWhy(s)}</p>
@@ -329,7 +329,7 @@ function BillerRow({
               )
             ) : (
               <>
-                {biller.income ? '+' : ''}
+                <MoneySign>{biller.income ? '+' : ''}</MoneySign>
                 <Money value={biller.amount} />
               </>
             )}
@@ -798,7 +798,7 @@ function BillerDetailSheet({
                     )
                   ) : (
                     <>
-                      {biller.income ? '+' : ''}
+                      <MoneySign>{biller.income ? '+' : ''}</MoneySign>
                       <Money value={biller.amount} />
                     </>
                   )}

@@ -14,7 +14,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { AnimatedMoney } from './AnimatedMoney';
 import { useFinanceFormatters } from './useFinancePrivacy';
 import { sumMoney } from './utils';
-import { Money } from './Money';
+import { Money, MoneySign } from './Money';
 import { ShareBar } from './ShareBar';
 
 type OverviewData = Awaited<ReturnType<typeof finance.overview>>;
@@ -102,7 +102,7 @@ function Hero({
           {previous ? (
             <div className="mt-2 inline-flex items-center gap-1 font-mono text-xs opacity-90">
               {positive ? <TrendingUp className="size-3" /> : <TrendingDown className="size-3" />}
-              {positive ? '+' : ''}
+              <MoneySign>{positive ? '+' : ''}</MoneySign>
               <Money value={change} /> ({formatPercent(changePct, 1)}) since last snapshot
             </div>
           ) : (

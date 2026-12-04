@@ -31,7 +31,7 @@ import { AnimatedMoney } from './AnimatedMoney';
 import { ListSkeleton } from './Skeletons';
 import { Stat, StatGroup } from './StatGroup';
 import { partsToTxnAt, txnAtToParts, sumMoney, subMoney } from './utils';
-import { Money } from './Money';
+import { Money, MoneySign } from './Money';
 import { TowardPicker, PersonField } from './TransactionDialog';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions, SheetPrimary } from '@/components/editor-actions';
@@ -582,7 +582,7 @@ function PersonDetail({
               </span>
               <span className="text-right tabular-nums">
                 <span className="block text-sm whitespace-nowrap">
-                  {e.kind === 'payment' ? '−' : ''}
+                  <MoneySign>{e.kind === 'payment' ? '−' : ''}</MoneySign>
                   <Money value={e.amount} />
                 </span>
               </span>

@@ -26,7 +26,7 @@ import type { FinAnalytics, FinAnalyticsDay } from '@/api';
 import { ChartContainer, ChartSwatch, ChartTooltipCard } from '@/components/ui/chart';
 import { hueVar } from '@/components/ui/hue-pill';
 import { cn } from '@/lib/utils';
-import { Money } from './Money';
+import { Money, MoneySign } from './Money';
 import { useFinancePrivacy } from './useFinancePrivacy';
 
 // The charts of Finance → Analytics (the approved mock is
@@ -328,7 +328,7 @@ export function WhatChanged({ data, onCategory }: { data: FinAnalytics; onCatego
         textAnchor={v < 0 ? 'end' : 'start'}
         className="fill-[hsl(var(--on-surface-variant))] text-[11px]"
       >
-        {(v > 0 ? '+' : '') + compact(v)}
+        {compact(v) && (v > 0 ? '+' : '') + compact(v)}
       </text>
     );
   };
@@ -353,7 +353,7 @@ export function WhatChanged({ data, onCategory }: { data: FinAnalytics; onCatego
                   title={r.name}
                   figure={
                     <span style={{ color: r.d > 0 ? RISE : FALL }}>
-                      {r.d > 0 ? '+' : '−'}
+                      <MoneySign>{r.d > 0 ? '+' : '−'}</MoneySign>
                       <Money value={Math.abs(r.d)} />
                     </span>
                   }

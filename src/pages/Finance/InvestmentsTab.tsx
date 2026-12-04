@@ -20,7 +20,7 @@ import { ListSkeleton } from './Skeletons';
 import { Stat, StatGroup } from './StatGroup';
 import { cardClass } from '@/components/ui/card';
 import { DateBadge } from '@/components/ui/state-chip';
-import { Money } from './Money';
+import { Money, MoneySign } from './Money';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions } from '@/components/editor-actions';
 
@@ -62,7 +62,7 @@ export default function InvestmentsTab({ accounts, investments, loaded, reload }
           label={totals.gain >= 0 ? 'Gain' : 'Loss'}
           value={
             <>
-              {totals.gain >= 0 ? '+' : ''}
+              <MoneySign>{totals.gain >= 0 ? '+' : ''}</MoneySign>
               <AnimatedMoney value={totals.gain} />{' '}
               <span className="text-base">{formatPercent(totals.gainPct, 1)}</span>
             </>
@@ -134,7 +134,7 @@ export default function InvestmentsTab({ accounts, investments, loaded, reload }
                       <div
                         className={`text-sm font-medium whitespace-nowrap tabular-nums ${positive ? 'text-primary' : 'text-destructive'}`}
                       >
-                        {positive ? '+' : ''}
+                        <MoneySign>{positive ? '+' : ''}</MoneySign>
                         <Money value={gain} /> ({formatPercent(gainPct, 1)})
                       </div>
                     </div>

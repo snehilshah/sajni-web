@@ -10,7 +10,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { setSessionState } from '@/lib/sessionState';
 import { useFinAnalyticsCategory } from '@/queries/finance';
 import { FALL, RISE, Tile, dayDate, useCompactMoney } from './AnalyticsCharts';
-import { Money } from './Money';
+import { Money, MoneySign } from './Money';
 
 // The side panels of Finance → Analytics: a day's payments, and a category
 // opened (from the API's finstats category report, so its figures add up to
@@ -91,7 +91,7 @@ function Change({ v }: { v: number }) {
   if (Math.abs(v) < 0.5) return <span className="text-muted-foreground">Same</span>;
   return (
     <span style={{ color: v > 0 ? RISE : FALL }}>
-      {v > 0 ? '+' : '−'}
+      <MoneySign>{v > 0 ? '+' : '−'}</MoneySign>
       <Money value={Math.abs(v)} />
     </span>
   );

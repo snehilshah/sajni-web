@@ -21,7 +21,7 @@ import {
   WhatChanged,
 } from './AnalyticsCharts';
 import { AnalyticsPanel, type Panel } from './AnalyticsPanels';
-import { Money } from './Money';
+import { Money, MoneySign } from './Money';
 import { RowStatus, daysUntil } from './RowStatus';
 import { Stat, StatGroup } from './StatGroup';
 import { useFinanceFormatters } from './useFinancePrivacy';
@@ -269,7 +269,7 @@ function Report({ data, onMonth }: { data: FinAnalytics; onMonth: (m: string) =>
                                 <span className="text-muted-foreground">Same</span>
                               ) : (
                                 <span style={{ color: c.change > 0 ? RISE : FALL }}>
-                                  {c.change > 0 ? '+' : '−'}
+                                  <MoneySign>{c.change > 0 ? '+' : '−'}</MoneySign>
                                   <Money value={Math.abs(c.change)} />
                                 </span>
                               )}

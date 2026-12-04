@@ -9,7 +9,7 @@ import { RowStatus, daysUntil } from './RowStatus';
 import { SegmentedButton } from '@/components/ui/segmented-button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
-import { Money } from './Money';
+import { Money, MoneySign } from './Money';
 import { formatTxnDate } from './utils';
 
 // Card bills are worked out on the server from each card's own rows
@@ -455,7 +455,7 @@ function EntryRow({ t }: { t: FinTransaction }) {
           credit(t) && 'text-[hsl(var(--color-complete))]',
         )}
       >
-        {credit(t) ? '+' : ''}
+        <MoneySign>{credit(t) ? '+' : ''}</MoneySign>
         <Money value={charge} />
       </span>
     </li>
