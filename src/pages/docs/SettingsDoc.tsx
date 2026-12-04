@@ -123,7 +123,8 @@ export default function SettingsDoc() {
         </Callout>
         <p>
           <strong>Connected apps</strong> lists the assistants (ChatGPT, Gemini, Claude) you let use Sajni, with a copy
-          button for the address they need. See <Link to="/docs/connected-apps">Connected apps</Link>.
+          button for the address they need. Open one to choose what it can use, allow or stop changes, and see what it
+          did. See <Link to="/docs/connected-apps">Connected apps</Link>.
         </p>
       </Section>
     </>

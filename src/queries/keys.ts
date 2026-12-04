@@ -133,6 +133,8 @@ export const qk = {
   },
   connectedApps: {
     all: ['connected-apps'] as const,
+    groups: ['connected-apps', 'groups'] as const,
+    activity: (id: string, all: boolean) => ['connected-apps', 'activity', id, all ? 'all' : 'changes'] as const,
   },
   themes: {
     all: ['themes'] as const,

@@ -16,6 +16,7 @@ export default function ConnectApp() {
   const [req, setReq] = useState<ConnectRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [write, setWrite] = useState(true);
+  const [sets, setSets] = useState<string[]>([]);
   const [busy, setBusy] = useState<'allow' | 'deny' | null>(null);
   const started = useRef(false);
 
@@ -30,6 +31,7 @@ export default function ConnectApp() {
           return;
         }
         setReq(r);
+        setSets(r.toolsets ?? []);
         if (r.connected) setWrite(!!r.connected_write);
       })
       .catch((e: unknown) => setError(failureText(e)));
@@ -38,7 +40,7 @@ export default function ConnectApp() {
   async function decide(allow: boolean) {
     setBusy(allow ? 'allow' : 'deny');
     try {
-      const { redirect } = await connectedApps.decide(query, allow, write);
+      const { redirect } = await connectedApps.decide(query, allow, write, sets);
       window.location.replace(redirect);
     } catch (e) {
       setError(failureText(e));
@@ -75,15 +77,36 @@ export default function ConnectApp() {
                 <h1 className="serif text-3xl font-semibold tracking-tight">Connect {name}?</h1>
                 {req.client_host && <span className="chip mt-3 inline-flex text-xs">{req.client_host}</span>}
               </div>
-              <p className="text-sm text-muted-foreground">
-                {name} will see your tasks, habits, journal, notes, memos, media and finance.
-              </p>
+              <div>
+                <p className="mb-2 px-1 text-xs font-semibold text-muted-foreground">What it can use</p>
+                <ul className="flex flex-col gap-0.5 rounded-[20px] bg-[hsl(var(--surface-container-low))] p-1">
+                  {(req.groups ?? []).map((g) => (
+                    <li key={g.id}>
+                      <label className="flex cursor-pointer items-center gap-4 rounded-2xl px-3 py-2.5">
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-medium">{g.label}</span>
+                          <span className="block text-xs text-muted-foreground">{g.about}</span>
+                        </span>
+                        <Switch
+                          checked={sets.includes(g.id)}
+                          onCheckedChange={(on) =>
+                            setSets((cur) => (on ? [...cur, g.id] : cur.filter((id) => id !== g.id)))
+                          }
+                        />
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 px-1 text-xs text-muted-foreground">
+                  Always: today&rsquo;s date, search, and opening one item.
+                </p>
+              </div>
               {req.write_requested && (
                 <label className="flex items-center gap-4">
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium">Allow changes</span>
                     <span className="block text-xs text-muted-foreground">
-                      Add and edit tasks, memos, journal, transactions and more.
+                      Add and edit things in the groups above. Off: it can only read.
                     </span>
                   </span>
                   <Switch checked={write} onCheckedChange={setWrite} />
@@ -102,7 +125,9 @@ export default function ConnectApp() {
                   {busy === 'allow' ? <M3CookieLoader size="xs" tone="primary" /> : 'Connect'}
                 </Button>
               </div>
-              <p className="text-xs text-muted-foreground">Remove it anytime in Settings → Connected apps.</p>
+              <p className="text-xs text-muted-foreground">
+                Change this or remove it anytime in Settings, Connected apps.
+              </p>
             </div>
           )}
         </div>

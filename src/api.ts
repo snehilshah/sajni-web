@@ -764,8 +764,38 @@ export interface ConnectedApp {
   /** Where the app lives (chatgpt.com), shown so a look-alike stands out. */
   host: string;
   can_write: boolean;
+  /** Groups of tools it may use (ids from `AppToolset`). */
+  toolsets: string[];
   created_at: string;
   last_used_at?: string;
+}
+/** A group of tools a connected app may use; `default` = on for a new one. */
+export interface AppToolset {
+  id: string;
+  label: string;
+  about: string;
+  default: boolean;
+}
+/** One thing a connected app did (a change, or a refused or failed try;
+ *  reads too with `all`). `label` reads "Created task", or the tool's name. */
+export interface AppActivityItem {
+  id: number;
+  at: string;
+  tool: string;
+  writes: boolean;
+  outcome: 'ok' | 'error' | 'refused' | 'repeated';
+  label: string;
+  error?: string;
+  title?: string;
+  /** Web route of what it changed (/tasks?focus=12). */
+  route?: string;
+}
+export interface AppActivity {
+  items: AppActivityItem[];
+  has_more: boolean;
+  next_cursor?: string;
+  /** "Also read in the last 7 days: tasks 11 times, reminders 2." */
+  reads_summary?: string;
 }
 /** The consent page's view of an /oauth/authorize request. A `redirect`
  *  means send the browser straight back to the app (a request it got wrong). */
@@ -776,6 +806,9 @@ export interface ConnectRequest {
   write_requested?: boolean;
   connected?: boolean;
   connected_write?: boolean;
+  /** Every group, and the ids on for this app (its current ones, or the defaults). */
+  groups?: AppToolset[];
+  toolsets?: string[];
   redirect?: string;
 }
 export const connectedApps = {
@@ -784,8 +817,24 @@ export const connectedApps = {
     request<{ status: string }>(`/connected-apps/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   /** `query` is the authorize page's own query string, passed through as is. */
   check: (query: string) => request<ConnectRequest>(`/oauth/request${query}`),
-  decide: (query: string, allow: boolean, write: boolean) =>
-    request<{ redirect: string }>('/oauth/approve', { method: 'POST', body: JSON.stringify({ query, allow, write }) }),
+  decide: (query: string, allow: boolean, write: boolean, toolsets: string[]) =>
+    request<{ redirect: string }>('/oauth/approve', {
+      method: 'POST',
+      body: JSON.stringify({ query, allow, write, toolsets }),
+    }),
+  groups: () => request<AppToolset[]>('/connected-apps/groups'),
+  update: (id: string, change: { toolsets?: string[]; can_write?: boolean }) =>
+    request<{ can_write: boolean; toolsets: string[] }>(`/connected-apps/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(change),
+    }),
+  activity: (id: string, all: boolean, cursor?: string) =>
+    request<AppActivity>(
+      `/connected-apps/${encodeURIComponent(id)}/activity?${new URLSearchParams({
+        ...(all ? { all: '1' } : {}),
+        ...(cursor ? { cursor } : {}),
+      })}`,
+    ),
 };
 
 // --- Takeout (export/import all user data) + account delete ---
