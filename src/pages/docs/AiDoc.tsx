@@ -65,8 +65,10 @@ export default function AiDoc() {
             <strong>Habits</strong>: log ticks, check streaks.
           </li>
           <li>
-            <strong>Notes & memos</strong>: capture memos, search notes, and read any note in full: &ldquo;what does my
-            Trip ideas note say?&rdquo;
+            <strong>Notes & memos</strong>: capture memos; find, write, rename and move notes, and add to one:
+            &ldquo;add the hotel address to my Goa packing note&rdquo; puts it at the end and keeps the rest. Read any
+            note in full: &ldquo;what does my Trip ideas note say?&rdquo; Notes are never deleted from a chat; do that
+            in Notes.
           </li>
           <li>
             <strong>Journal</strong>: read entries, and write in one. &ldquo;Add to today's journal: lunch with

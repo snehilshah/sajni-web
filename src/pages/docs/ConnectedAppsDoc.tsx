@@ -53,8 +53,9 @@ export default function ConnectedAppsDoc() {
         <p>
           A connected app reads everything the in-app Sajni reads: tasks, habits, journal, plans, notes, memos, media,
           bookmarks, finance and projects. With <strong>Allow changes</strong> on, it can also add and edit them: “add
-          milk to my tasks for tomorrow”, “log ₹240 lunch on cash”. With it off, the app only reads; ask it to change
-          something and it says the connection is read-only.
+          milk to my tasks for tomorrow”, “log ₹240 lunch on cash”, “add the hotel address to my Goa packing note”. With
+          it off, the app only reads; ask it to change something and it says the connection is read-only. Notes can be
+          edited and added to, never deleted, from an app.
         </p>
         <p>
           Your theme and avatar stay in Sajni. Each app runs on its own model and its own account, so its answers and
