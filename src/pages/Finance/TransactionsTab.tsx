@@ -967,6 +967,9 @@ function LedgerRow({
           <Check className="size-5" />
         </button>
       )}
+      {/* Lends and paybacks can't be selected; the same space keeps their
+          columns in line with the rest on desktop. */}
+      {!selectable && <span aria-hidden className="my-auto mr-3 hidden size-8 shrink-0 md:block" />}
     </div>
   );
 }
