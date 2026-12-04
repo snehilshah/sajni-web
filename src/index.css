@@ -1300,40 +1300,24 @@ html[data-dock-drag] [data-dock-chrome] {
   }
 }
 
-/* Transactions rows (Kit calm list, plan step 6, variant E2): the category's
-   colour washes in faintly from the left, the account's own colour from the
-   right; their words take a muted tint of the same colours. The row sets
-   --cat and --acc (transparent for moves, which stay plain). Android:
-   `TxnRow` in TransactionsTab.kt. */
+/* Transactions rows (Kit calm list): the account's own colour washes in
+   faintly from the left; the category's name is written in the category's
+   colour (owner, 2026-12-05: one wash, not two). The row sets --cat and --acc
+   (transparent for moves, which stay plain). Android: `TxnRow` in
+   TransactionsTab.kt. */
 @utility txn-wash {
   /* The colour lifted first (lightness into 0.62–0.8, chroma ×1.3), so a deep
      account colour like #2D5A4F shows as itself, not as grey. Android: lifted(). */
-  --cat-l: oklch(from var(--cat) clamp(0.62, l, 0.8) calc(c * 1.3) h);
   --acc-l: oklch(from var(--acc) clamp(0.62, l, 0.8) calc(c * 1.3) h);
-  background-image:
-    linear-gradient(270deg, color-mix(in oklab, var(--acc-l) 20%, transparent) 0%, transparent 45%),
-    linear-gradient(90deg, color-mix(in oklab, var(--cat-l) 20%, transparent) 0%, transparent 55%);
+  background-image: linear-gradient(90deg, color-mix(in oklab, var(--acc-l) 22%, transparent) 0%, transparent 55%);
 }
 @utility txn-cat {
+  /* The category's own hue, its lightness kept where text reads (a yellow
+     darkens on light, a deep green lifts on dark). */
   font-weight: 500;
-  color: color-mix(in oklab, var(--cat) 70%, hsl(var(--muted-foreground)));
+  color: oklch(from var(--cat) clamp(0.42, l, 0.55) c h);
   &:where([data-mode='dark'] *) {
-    color: color-mix(
-      in oklab,
-      oklch(from var(--cat) clamp(0.62, l, 0.8) calc(c * 1.3) h) 60%,
-      hsl(var(--muted-foreground))
-    );
-  }
-}
-@utility txn-acc {
-  font-weight: 500;
-  color: color-mix(in oklab, var(--acc) 70%, hsl(var(--muted-foreground)));
-  &:where([data-mode='dark'] *) {
-    color: color-mix(
-      in oklab,
-      oklch(from var(--acc) clamp(0.62, l, 0.8) calc(c * 1.3) h) 60%,
-      hsl(var(--muted-foreground))
-    );
+    color: oklch(from var(--cat) clamp(0.72, l, 0.84) c h);
   }
 }
 

@@ -866,7 +866,7 @@ function LedgerRow({
   ].filter(Boolean) as string[];
   const tags = extractHashtags(t.note);
   const catWord = <span className="txn-cat">{t.category_name || 'Unknown'}</span>;
-  const accWord = <span className={cn(acc && 'txn-acc')}>{accountName}</span>;
+  const accWord = <span>{accountName}</span>;
   const tagLinks = tags.slice(0, 3).map((tag) => (
     <span
       key={tag}
@@ -960,7 +960,8 @@ function LedgerRow({
               ? 'text-primary'
               : selecting
                 ? 'border border-[hsl(var(--outline))] text-transparent'
-                : 'hidden border border-[hsl(var(--outline))] text-transparent md:group-hover:grid',
+                : // Space kept on desktop so hovering doesn't push the row left.
+                  'hidden border border-[hsl(var(--outline))] text-transparent focus-visible:visible md:invisible md:grid md:group-hover:visible',
           )}
         >
           <Check className="size-5" />
