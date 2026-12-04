@@ -617,8 +617,9 @@ export default function FinanceDoc() {
           </li>
         </ul>
         <p>
-          A refund that arrived as income (automatic capture records them that way): open it and tap <em>+ Refund</em>.
-          Tap × on the Refund pill to turn it back into income.
+          Automatic capture files a shop's refund as a refund by itself (“Refund of Rs. 1,766.22 from Souled store … to
+          your credit card”), in the category the shop's purchases go to. One that still arrived as income: open it and
+          tap <em>+ Refund</em>. Tap × on the Refund pill to turn it back into income.
         </p>
         <FeatureList>
           <Feature name="Why it says “Not linked”">
@@ -849,6 +850,11 @@ export default function FinanceDoc() {
             <strong>Paying it</strong> is a Transfer from your bank to the card (capture makes it from the bank's SMS).
             It ticks the bill; a discount on the bill (POP's ₹18 off) counts toward it, and a part payment leaves the
             rest due. It's never spending: the spends counted when you made them.
+          </li>
+          <li>
+            <strong>A refund after the bill</strong> doesn't change the bill, as with your bank's statement, but it pays
+            part of it, so you owe less. Souled Store refunded ₹2,648.87 to slice on 3 December, so slice asked for
+            ₹16,026.63 of the ₹18,675.50 bill. Recurring then reads “Paid ₹16,026.63 on 4 Dec, refunds ₹2,648.87”.
           </li>
           <li>
             <strong>Reminders</strong>: three days before the due date, and once at 8 pm on the due day if it isn't

@@ -65,12 +65,34 @@ function BillAmount({ bill }: { bill: FinCardBill }) {
   return <Money value={bill.amount} />;
 }
 
+/** How a bill was covered: what the owner paid (transfers, POP's discount)
+ *  and what refunds after the close took off it. */
+function Covered({ bill, date }: { bill: FinCardBill; date?: boolean }) {
+  const you = Math.round((bill.paid - bill.refunded) * 100) / 100;
+  if (you <= 0) {
+    return (
+      <>
+        Refunds <Money value={bill.refunded} />
+      </>
+    );
+  }
+  return (
+    <>
+      Paid <Money value={you} />
+      {date && bill.state === 'paid' && bill.paid_on ? ` on ${d(bill.paid_on)}` : ''}, refunds{' '}
+      <Money value={bill.refunded} />
+    </>
+  );
+}
+
 /** A card's latest bill as a Recurring row. */
 export function CardBillRow({ card, onOpen }: { card: FinCardBills; onOpen: () => void }) {
   const bill = card.bills[0];
   if (!bill) return null;
   const sub =
-    bill.state === 'paid' ? (
+    bill.refunded > 0 ? (
+      <Covered bill={bill} date />
+    ) : bill.state === 'paid' ? (
       `Paid ${bill.paid_on ? d(bill.paid_on) : ''}, next bill ${d(card.open?.bill_date ?? bill.bill_date)}`
     ) : bill.paid > 0 ? (
       <>
@@ -308,10 +330,22 @@ function BillDetail({ card, bill }: { card: FinCardBills; bill: FinCardBill }) {
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <BillBadge bill={bill} />
-          {bill.state !== 'paid' && bill.paid > 0 && (
+          {bill.refunded > 0 ? (
             <span>
-              <Money value={bill.paid} /> paid, <Money value={bill.left} /> left
+              <Covered bill={bill} />
+              {bill.state !== 'paid' && (
+                <>
+                  , <Money value={bill.left} /> left
+                </>
+              )}
             </span>
+          ) : (
+            bill.state !== 'paid' &&
+            bill.paid > 0 && (
+              <span>
+                <Money value={bill.paid} /> paid, <Money value={bill.left} /> left
+              </span>
+            )
           )}
         </div>
       </div>

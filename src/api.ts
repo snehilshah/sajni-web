@@ -1393,6 +1393,8 @@ export interface FinCardBill {
   /** Closed bill: what the card owed at the close. Open cycle: the bill so far. */
   amount: number;
   paid: number;
+  /** The part of paid that refunds after the close covered; the owner paid the rest. */
+  refunded: number;
   left: number;
   paid_on?: string;
   state: 'due' | 'paid' | 'late' | 'none' | 'open';
