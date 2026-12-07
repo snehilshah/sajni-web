@@ -443,13 +443,7 @@ export default function JournalPage() {
 
   const contextPanel = (
     <div className="flex flex-col gap-6 p-4">
-      <PlansPanel
-        date={selectedDate}
-        today={todayKey}
-        plans={dayPlans}
-        loading={loadingPlans}
-        onEdit={(id) => setPlansEditor({ open: true, id })}
-      />
+      <PlansPanel plans={dayPlans} loading={loadingPlans} onEdit={(id) => setPlansEditor({ open: true, id })} />
 
       {/* Tasks today */}
       <section>

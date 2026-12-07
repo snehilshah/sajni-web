@@ -93,8 +93,8 @@ export default function JournalDoc() {
           A plan is a moment to decide what a day is about: “Office start” every workday at 9:00, “Weekend start” on
           Saturdays at 10:00. You make the ones you want. At that time you pick what the day is for, from your open
           tasks or by typing new ones, and you can plan ahead for any future day the plan runs. The day's plans sit at
-          the top of the margin, in time order (“Office start, 9:00 AM, 1/3”); today and later days open unfolded.
-          Today's plans also show at the top of the Today page.
+          the top of the margin, in time order (“Office start, 9:00 AM, 1/3”), each folded until you tap it. Today's
+          plans also show at the top of the Today page.
         </p>
         <FeatureList>
           <Feature name="Setting one up">

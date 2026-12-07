@@ -20,35 +20,27 @@ import type { DayPlan, PlanTask } from '@/types';
 import { formatClock } from './PlansManager';
 
 /** Journal side panel: the day's plans in time order. Each is one row
- *  ("Office start · 9:00 AM · 1/3") that unfolds into what's planned. */
+ *  ("Office start, 9:00 AM, 1/3") that unfolds into what's planned. */
 export function PlansPanel({
-  date,
-  today,
   plans,
   loading,
   onEdit,
 }: {
-  date: string;
-  today: string;
   plans: DayPlan[];
   loading: boolean;
   /** Opens the manager: a plan's editor, 'new', or the list (null). */
   onEdit: (id: number | 'new' | null) => void;
 }) {
-  // Today and later unfold by default: that's when you plan.
-  const [closed, setClosed] = useState<Set<number>>(new Set());
+  // Every plan starts folded; these are the ones opened.
   const [opened, setOpened] = useState<Set<number>>(new Set());
-  const isOpen = (id: number) => (date >= today ? !closed.has(id) : opened.has(id));
-  const toggle = (id: number) => {
-    const flip = (prev: Set<number>) => {
+  const isOpen = (id: number) => opened.has(id);
+  const toggle = (id: number) =>
+    setOpened((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
-    };
-    if (date >= today) setClosed(flip);
-    else setOpened(flip);
-  };
+    });
 
   return (
     <section>
