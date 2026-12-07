@@ -31,11 +31,11 @@ function avatarDataUri(seed: string, colors: readonly string[], view: AvatarView
   const avatar = rendererPromise.then(({ Avatar, style }) =>
     new Avatar(style, {
       seed,
-      // Slow enough to stay peripheral in the persistent nav. Voxel Art wraps
-      // its blink/stretch CSS in prefers-reduced-motion: no-preference.
-      animationVariant: 'slow',
-      animationProbability: 100,
-      // DiceBear v10's library accepts hex colors without the leading '#'.
+      // Half speed, so the blink/stretch stays peripheral in the persistent nav;
+      // DiceBear skips it under prefers-reduced-motion by default.
+      animation: true,
+      animationSpeed: 0.5,
+      // DiceBear's library takes hex colors without the leading '#'.
       shirtColor: colors[0].slice(1),
       pantsColor: colors[1].slice(1),
       ...(view === 'nav' ? { scale: 1.4, translateY: 32 } : {}),
