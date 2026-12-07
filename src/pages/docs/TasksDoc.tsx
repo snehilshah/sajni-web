@@ -133,9 +133,10 @@ export default function TasksDoc() {
               <strong>Tomorrow</strong> (T) moves it to tomorrow. Done plays a short moment, a sage wave across the row
               with “Done”, then files it under Done with Undo. On the phone, swipe the row right for Done and left for
               Tomorrow. Inside a task, it's <strong>Mark done</strong> at the end of the task on the web (beside
-              Scratch), and the ring beside the title on the phone; either works for a task opened from Missed, Today or
-              search, and on a done task the phone's ring reopens it. A task with open steps or subtasks can't be done
-              yet: it says so (“Tick its 1 open step first”) and stays open, here, on the phone and when Sajni is asked.
+              Scratch), and <strong>Done</strong> beside Save on the phone; either works for a task opened from Missed,
+              Today or search, and on a done task the phone's button reads <strong>Reopen</strong>. A task with open
+              steps or subtasks can't be done yet: it says so (“Tick its 1 open step first”) and stays open, here, on
+              the phone and when Sajni is asked.
             </p>
           </Feature>
           <Feature name="Saving and closing">
