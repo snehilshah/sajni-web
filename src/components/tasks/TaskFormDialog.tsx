@@ -1214,8 +1214,9 @@ function SubtasksSection({
   };
   const toggle = async (s: Task) => {
     if (isDraft) return;
+    const status = s.status === 'done' ? 'todo' : 'done';
     try {
-      await tasksApi.update(s.id, { status: s.status === 'done' ? 'todo' : 'done' });
+      await tasksApi.update(s.id, { status });
     } catch (e) {
       toast.error(clientMsg(e, 'Could not update task'));
       return;

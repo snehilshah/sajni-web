@@ -2,6 +2,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { setAccessToken, authFetch, API_BASE, refreshSession } from './client';
 import log from '../lib/logger';
 
+function browserTimeZone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  } catch {
+    return ''; // Intl unavailable
+  }
+}
+
 export interface IdentityRef {
   provider: 'google' | 'github' | 'email';
 }
@@ -122,12 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userTimezone = user?.timezone;
   useEffect(() => {
     if (!userID) return;
-    let tz = '';
-    try {
-      tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-    } catch {
-      /* Intl unavailable — skip */
-    }
+    let tz = browserTimeZone();
     // Older browsers report the deprecated 'Asia/Calcutta' alias for IST; the
     // API canonicalizes to 'Asia/Kolkata'. Match it here or the compare below
     // never short-circuits and we re-POST every session.

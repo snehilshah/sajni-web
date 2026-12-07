@@ -187,18 +187,16 @@ export default function ThinkingProjectPage() {
         next.delete(cid);
         return next;
       });
-    let tries = 0;
-    const tick = async () => {
-      tries++;
+    const tick = async (tries: number) => {
       await load();
       const card = qc
         .getQueryData<{ cards?: { id: number; ai_enrichment?: unknown }[] }>(qk.thinking.project(pid))
         ?.cards?.find((c) => c.id === cid);
       const landed = !card || (card.ai_enrichment && JSON.stringify(card.ai_enrichment) !== JSON.stringify(before));
       if (landed || tries >= 6) done();
-      else setTimeout(tick, 2500);
+      else setTimeout(() => void tick(tries + 1), 2500);
     };
-    setTimeout(tick, 2500);
+    setTimeout(() => void tick(1), 2500);
   };
 
   const staleDismissed = useMemo(() => {

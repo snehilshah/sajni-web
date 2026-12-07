@@ -88,6 +88,9 @@ function rotationKeyframes(shapeCount: number, rotationStyle: 'expressive' | 'li
   return frames;
 }
 
+// Module scope: the React Compiler can't lower `import()` inside a component.
+const loadFlubber = () => import('flubber');
+
 export function MorphLoader({
   size = 'md',
   tone = 'primary',
@@ -141,7 +144,7 @@ export function MorphLoader({
     let holdTimer = 0;
     const startedAt = performance.now() - phaseOffsetMs;
 
-    void import('flubber')
+    void loadFlubber()
       .then(({ default: flubber }) => {
         if (cancelled) return;
 

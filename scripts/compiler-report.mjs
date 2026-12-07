@@ -26,8 +26,11 @@ for (const file of files) {
               if (e.kind === 'CompileSuccess') compiled++;
               else if (e.kind === 'CompileError' || e.kind === 'PipelineError') {
                 const reason = String(e.detail?.options?.reason ?? e.detail?.reason ?? e.data ?? e.kind);
-                const line = e.fnLoc?.start?.line ?? e.detail?.options?.loc?.start?.line ?? '?';
-                skips.push({ file, line, reason });
+                const d = e.detail?.options ?? e.detail ?? {};
+                const at = d.loc?.start?.line ?? d.details?.find?.((x) => x.loc)?.loc?.start?.line;
+                const fn = e.fnLoc?.start?.line ?? '?';
+                // fn = the skipped function; at = the construct that caused it.
+                skips.push({ file, line: at && at !== fn ? `${fn} (at ${at})` : fn, reason });
               }
             },
           },

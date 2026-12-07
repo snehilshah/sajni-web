@@ -35,6 +35,30 @@ function rgb(hex: string): [number, number, number] {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
+// Outside the component: the React Compiler reads `gl.useProgram` as a hook call.
+function setupProgram(gl: WebGLRenderingContext, cs: string[]) {
+  const shader = (type: number, src: string) => {
+    const s = gl.createShader(type)!;
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return s;
+  };
+  const prog = gl.createProgram()!;
+  gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERT));
+  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'a');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  ['c0', 'c1', 'c2', 'c3'].forEach((name, i) =>
+    gl.uniform3fv(gl.getUniformLocation(prog, name), rgb(cs[Math.min(i, cs.length - 1)])),
+  );
+  return { uSize: gl.getUniformLocation(prog, 'size'), uTime: gl.getUniformLocation(prog, 'time') };
+}
+
 export function FlowFill({
   colors,
   running = true,
@@ -59,28 +83,7 @@ export function FlowFill({
       canvas.style.background = `linear-gradient(90deg, ${key})`;
       return;
     }
-    const shader = (type: number, src: string) => {
-      const s = gl.createShader(type)!;
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      return s;
-    };
-    const prog = gl.createProgram()!;
-    gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERT));
-    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG));
-    gl.linkProgram(prog);
-    gl.useProgram(prog);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(prog, 'a');
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    const cs = key.split(',');
-    ['c0', 'c1', 'c2', 'c3'].forEach((name, i) =>
-      gl.uniform3fv(gl.getUniformLocation(prog, name), rgb(cs[Math.min(i, cs.length - 1)])),
-    );
-    const uSize = gl.getUniformLocation(prog, 'size');
-    const uTime = gl.getUniformLocation(prog, 'time');
+    const { uSize, uTime } = setupProgram(gl, key.split(','));
     const fit = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = Math.max(1, Math.round(canvas.clientWidth * dpr));

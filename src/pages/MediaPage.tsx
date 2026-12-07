@@ -3214,10 +3214,11 @@ function ShowProgressSection({ form, setForm }: { form: FormState; setForm: (nex
       // overshoot — i.e. land in the season we're partway through.
       s = 1;
       let acc = 0;
-      for (; s <= form.season_episodes.length; s++) {
+      while (s <= form.season_episodes.length) {
         const len = form.season_episodes[s - 1];
         if (acc + len > form.episodes_watched) break;
         acc += len;
+        s++;
       }
       if (s > form.season_episodes.length) s = form.season_episodes.length;
     }

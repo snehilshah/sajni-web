@@ -207,7 +207,10 @@ export function SplitFields({
             key={personKey(n)}
             prefix={`${n} ₹`}
             value={s.custom[personKey(n)] ?? ''}
-            onChange={(v) => set({ custom: { ...s.custom, [personKey(n)]: decimalOnly(v) } })}
+            onChange={(v) => {
+              const key = personKey(n);
+              set({ custom: { ...s.custom, [key]: decimalOnly(v) } });
+            }}
             invalid={!!errors?.share}
           />
         ))}

@@ -26,8 +26,8 @@ function Calendar({
       showOutsideDays={showOutsideDays}
       className={cn(
         'group/calendar bg-transparent p-3 text-sm [--cell-radius:9999px] [--cell-size:--spacing(9)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent',
-        String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
-        String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
+        'rtl:**:[.rdp-button\\_next>svg]:rotate-180',
+        'rtl:**:[.rdp-button\\_previous>svg]:rotate-180',
         className,
       )}
       captionLayout={captionLayout}

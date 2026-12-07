@@ -57,7 +57,7 @@ export function AnimatedMoney({ value, currency = 'INR', duration = 520, classNa
     let startedAt: number | null = null;
 
     const tick = (now: number) => {
-      startedAt ??= now;
+      if (startedAt === null) startedAt = now;
       const progress = Math.min((now - startedAt) / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
       const displayedValue = from + (value - from) * eased;

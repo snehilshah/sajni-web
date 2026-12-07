@@ -8,6 +8,16 @@ import type { Task } from '@/types';
 import { monthFirstKey, weekMondayKey } from './helpers';
 import TaskScopeBadge from './TaskScopeBadge';
 
+function dueAgo(due: string) {
+  try {
+    const d = parseISO(due);
+    const days = differenceInCalendarDays(new Date(), d);
+    return days >= 1 ? `${days}d ago` : format(d, 'MMM d');
+  } catch {
+    return due;
+  }
+}
+
 // MissedBanner surfaces every still-open overdue task with one-tap
 // rescheduling to its current scope (day/week/month) and a quick scratch.
 //
@@ -20,6 +30,7 @@ import TaskScopeBadge from './TaskScopeBadge';
 // task mutation invalidates the tasks cache, and per-row / bulk spinners read
 // straight off each mutation's isPending + variables — no local busy state, no
 // onChanged callback. Renders nothing when there's nothing missed.
+
 export default function MissedBanner() {
   const { data: missed = [] } = useMissedTasks();
   const reschedule = useRescheduleTask();
@@ -83,13 +94,7 @@ export default function MissedBanner() {
       }
     }
     if (!task.due_date) return '';
-    try {
-      const d = parseISO(task.due_date);
-      const days = differenceInCalendarDays(new Date(), d);
-      return days >= 1 ? `${days}d ago` : format(d, 'MMM d');
-    } catch {
-      return task.due_date;
-    }
+    return dueAgo(task.due_date);
   };
 
   const ctaTitle = (task: Task) => {

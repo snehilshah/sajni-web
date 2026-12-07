@@ -67,6 +67,7 @@ import {
   type OutgoingLink,
   type OutlineItem,
 } from './notes/model';
+import { readLocal, writeLocal } from '@/lib/storage';
 
 const MarkdownEditor = lazyPage(() => import('@/components/editor/MarkdownEditor'));
 
@@ -101,6 +102,14 @@ function readFlag(key: string, fallback: boolean) {
   }
 }
 
+function readExpanded(): Set<string> {
+  try {
+    return new Set(JSON.parse(readLocal(EXPANDED_KEY) || '[]'));
+  } catch {
+    return new Set();
+  }
+}
+
 export default function NotesPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -129,59 +138,29 @@ export default function NotesPage() {
   const [calm, setCalm] = useState(false);
   const vimKeys = useVimKeys();
   const [vimHost, setVimHost] = useState<HTMLDivElement | null>(null);
-  const [expanded, setExpanded] = useState<Set<string>>(() => {
-    try {
-      return new Set(JSON.parse(localStorage.getItem(EXPANDED_KEY) || '[]'));
-    } catch {
-      return new Set();
-    }
-  });
+  const [expanded, setExpanded] = useState<Set<string>>(() => readExpanded());
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const editorRef = useRef<MarkdownEditorHandle>(null);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(LIBRARY_KEY, libraryOpen ? '1' : '0');
-    } catch {
-      /* private mode */
-    }
+    writeLocal(LIBRARY_KEY, libraryOpen ? '1' : '0');
   }, [libraryOpen]);
   useEffect(() => {
-    try {
-      localStorage.setItem(DETAILS_KEY, detailsOpen ? '1' : '0');
-    } catch {
-      /* private mode */
-    }
+    writeLocal(DETAILS_KEY, detailsOpen ? '1' : '0');
   }, [detailsOpen]);
   useEffect(() => {
-    try {
-      localStorage.setItem(LIBRARY_WIDTH_KEY, String(libraryWidth));
-    } catch {
-      /* private mode */
-    }
+    writeLocal(LIBRARY_WIDTH_KEY, String(libraryWidth));
   }, [libraryWidth]);
   useEffect(() => {
-    try {
-      localStorage.setItem(DETAILS_WIDTH_KEY, String(detailsWidth));
-    } catch {
-      /* private mode */
-    }
+    writeLocal(DETAILS_WIDTH_KEY, String(detailsWidth));
   }, [detailsWidth]);
   useEffect(() => {
-    try {
-      localStorage.setItem(WIDE_KEY, wide ? '1' : '0');
-    } catch {
-      /* private mode */
-    }
+    writeLocal(WIDE_KEY, wide ? '1' : '0');
   }, [wide]);
   useEffect(() => {
-    try {
-      localStorage.setItem(EXPANDED_KEY, JSON.stringify([...expanded]));
-    } catch {
-      /* private mode */
-    }
+    writeLocal(EXPANDED_KEY, JSON.stringify([...expanded]));
   }, [expanded]);
 
   // ── Library ────────────────────────────────────────────────────────────
@@ -290,9 +269,10 @@ export default function NotesPage() {
   const openOutgoing = async (l: OutgoingLink) => {
     setDetailsSheet(false);
     if (l.id) return openNote(l.id);
+    const folder = doc?.folder ?? '';
     try {
       await flush();
-      const created = await notesApi.create(l.ref, '', doc?.folder ?? '');
+      const created = await notesApi.create(l.ref, '', folder);
       await qc.invalidateQueries({ queryKey: qk.notes.all });
       openNote(created.id);
     } catch {

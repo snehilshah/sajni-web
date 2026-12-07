@@ -40,6 +40,9 @@ interface Props {
   onOpenSlate: (id: number) => void;
 }
 
+const archivedText = (name: string, archived: boolean) =>
+  archived ? `"${name}" archived, its transactions stay where they are` : `"${name}" is back`;
+
 export default function SlatesTab({ slates, loaded, onOpenSlate }: Props) {
   const qc = useQueryClient();
   const [editing, setEditing] = useState<FinSlate | null>(null);
@@ -66,7 +69,7 @@ export default function SlatesTab({ slates, loaded, onOpenSlate }: Props) {
       // Archiving only hides a slate from the pickers; its transactions stay put
       // and its budgets keep counting them. Say so, because "archive" elsewhere
       // in the app usually means "out of the way and out of the numbers".
-      toast.success(archived ? `"${s.name}" archived, its transactions stay where they are` : `"${s.name}" is back`);
+      toast.success(archivedText(s.name, archived));
       refreshSlates();
     } catch (e) {
       toast.error(failureText(e));

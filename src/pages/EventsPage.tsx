@@ -60,6 +60,7 @@ import {
   useUpdateEvent,
 } from '@/queries/events';
 import type { TrackedEvent, TrackedEventEntry, TrackedEventTrendPoint } from '@/types';
+import { readLocal, writeLocal } from '@/lib/storage';
 
 const COLORS = ['#2D5A4F', '#4F6FA1', '#8B6FA1', '#A14B4F', '#C0783C', '#5E7C3A', '#7A7A7A'];
 const ICONS = {
@@ -154,17 +155,11 @@ function formatGap(from: Date, to: Date) {
 
 function useRememberedSort() {
   const [sort, setSort] = useState<SortMode>(() => {
-    try {
-      const saved = localStorage.getItem('sajni:event-sort');
-      return saved === 'recent' || saved === 'name' ? saved : 'longest';
-    } catch {
-      return 'longest';
-    }
+    const saved = readLocal('sajni:event-sort');
+    return saved === 'recent' || saved === 'name' ? saved : 'longest';
   });
   useEffect(() => {
-    try {
-      localStorage.setItem('sajni:event-sort', sort);
-    } catch {}
+    writeLocal('sajni:event-sort', sort);
   }, [sort]);
   return [sort, setSort] as const;
 }
@@ -1307,12 +1302,10 @@ function EntryEditor({
                       inputMode="decimal"
                       step="any"
                       value={values[String(variable.id)] ?? ''}
-                      onChange={(input) =>
-                        setValues({
-                          ...values,
-                          [String(variable.id)]: input.target.value,
-                        })
-                      }
+                      onChange={(input) => {
+                        const key = String(variable.id);
+                        setValues({ ...values, [key]: input.target.value });
+                      }}
                       className={variable.unit ? 'pr-12' : undefined}
                       placeholder="Optional"
                     />

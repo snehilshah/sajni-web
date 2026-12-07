@@ -7,7 +7,7 @@
 // behavior: any surface with a selected/active state renders
 // `<PixelIcon name=… solid={selected} />`. To add an icon, drop two imports
 // (regular + solid) and one REGISTRY entry.
-import { forwardRef, createElement, useMemo, type SVGProps } from 'react';
+import { useMemo, type Ref, type SVGProps } from 'react';
 
 import _r_home from '@hackernoon/pixel-icon-library/icons/SVG/regular/home.svg?raw';
 import _s_home from '@hackernoon/pixel-icon-library/icons/SVG/solid/home-solid.svg?raw';
@@ -58,20 +58,20 @@ interface PixelIconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
   /** Render the filled (solid) glyph — use for the active/selected state. */
   solid?: boolean;
   size?: number | string;
+  ref?: Ref<SVGSVGElement>;
 }
 
-export const PixelIcon = forwardRef<SVGSVGElement, PixelIconProps>(
-  ({ name, solid = false, size = 24, children: _children, ...props }, ref) => {
-    const inner = useMemo(() => strip(REGISTRY[name][solid ? 1 : 0]), [name, solid]);
-    return createElement('svg', {
-      ref,
-      width: size,
-      height: size,
-      viewBox: '0 0 24 24',
-      fill: 'currentColor',
-      ...props,
-      dangerouslySetInnerHTML: { __html: inner },
-    });
-  },
-);
-PixelIcon.displayName = 'PixelIcon';
+export function PixelIcon({ name, solid = false, size = 24, children: _children, ref, ...props }: PixelIconProps) {
+  const inner = useMemo(() => strip(REGISTRY[name][solid ? 1 : 0]), [name, solid]);
+  return (
+    <svg
+      ref={ref}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      {...props}
+      dangerouslySetInnerHTML={{ __html: inner }}
+    />
+  );
+}

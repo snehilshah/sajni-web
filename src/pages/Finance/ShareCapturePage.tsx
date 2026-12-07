@@ -22,9 +22,12 @@ import { CategoryChips } from './CategoryChips';
 import { AddonSection, splitDraft } from './TransactionDialog';
 import { SplitFields, computeSplit, emptySplit, type SplitState } from './SplitFields';
 import { formatMoney, txnAtToParts, partsToTxnAt } from './utils';
+import { readSession, writeSession } from '@/lib/storage';
 
 const SHARE_KEY = 'sajni:shareText';
 const LAST_ACCT_KEY = 'sajni:lastTxnAccount';
+
+const bookmarkRoute = (kind: string) => `/media?tab=${kind === 'video' ? 'videos' : 'sites'}`;
 
 /**
  * PWA share-target landing. Android Chrome routes a shared bank/UPI SMS here as
@@ -42,18 +45,10 @@ export default function ShareCapturePage() {
   const [text] = useState<string>(() => {
     const incoming = [params.get('text'), params.get('title'), params.get('url')].filter(Boolean).join('\n').trim();
     if (incoming) {
-      try {
-        sessionStorage.setItem(SHARE_KEY, incoming);
-      } catch {
-        /* ignore */
-      }
+      writeSession(SHARE_KEY, incoming);
       return incoming;
     }
-    try {
-      return sessionStorage.getItem(SHARE_KEY) || '';
-    } catch {
-      return '';
-    }
+    return readSession(SHARE_KEY) || '';
   });
 
   if (loading) {
@@ -137,7 +132,7 @@ function BookmarkCapture({ text, url }: { text: string; url: string }) {
     try {
       const b = await createBookmark.mutateAsync({ url, title: title.trim(), note: note.trim() });
       toast.success('Bookmark saved');
-      done(`/media?tab=${b.kind === 'video' ? 'videos' : 'sites'}`);
+      done(bookmarkRoute(b.kind));
     } catch (e) {
       toast.error('Could not save: ' + (e as Error).message);
       setSaving(false);

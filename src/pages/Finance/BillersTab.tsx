@@ -60,6 +60,9 @@ const FREQ_LABEL: Record<BillerFrequency, string> = {
 // payment is the better guess where we have one.
 const effectiveAmount = (b: FinBiller) => (b.kind === 'bill' ? (b.last_paid_amount ?? 0) || b.amount : b.amount);
 
+const doneText = (name: string, amount: number | undefined, money: (n: number) => string) =>
+  `${name} done, ${money(amount ?? 0)}`;
+
 export default function BillersTab({ accounts, categories, enabled }: Props) {
   const qc = useQueryClient();
   const [editing, setEditing] = useState<FinBiller | null>(null);
@@ -712,9 +715,10 @@ function BillerDetailSheet({
   };
   const markDone = async () => {
     if (!biller) return;
+    const due = openBill?.due_date;
     try {
-      const r = await finance.markBillerDone(biller.id, { due_date: openBill?.due_date });
-      toast.success(`${biller.name} done, ${formatMoney(r.amount ?? 0)}`);
+      const r = await finance.markBillerDone(biller.id, { due_date: due });
+      toast.success(doneText(biller.name, r.amount, formatMoney));
       refresh();
     } catch (e) {
       toast.error(failureText(e));

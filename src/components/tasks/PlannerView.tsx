@@ -30,6 +30,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Bell, Check, ChevronLeft, ChevronRight, Plus, Repeat, StickyNote, X } from '@/components/ui/icons';
 import { ReminderEditor } from '@/components/reminders/RemindersPanel';
+import { readLocal, writeLocal } from '@/lib/storage';
 
 type PlannerViewMode = 'week' | 'month';
 
@@ -84,13 +85,7 @@ export default function PlannerView({ onCreateTask, onEditTask }: Props) {
     return () => media.removeEventListener('change', update);
   }, []);
   const [params, setParams] = useSearchParams();
-  const storedView = (() => {
-    try {
-      return localStorage.getItem(mobile ? VIEW_MOBILE_KEY : VIEW_DESKTOP_KEY) as PlannerViewMode | null;
-    } catch {
-      return null;
-    }
-  })();
+  const storedView = readLocal(mobile ? VIEW_MOBILE_KEY : VIEW_DESKTOP_KEY) as PlannerViewMode | null;
   const view: PlannerViewMode =
     params.get('view') === 'month' || params.get('view') === 'week'
       ? (params.get('view') as PlannerViewMode)
@@ -107,9 +102,7 @@ export default function PlannerView({ onCreateTask, onEditTask }: Props) {
   }, [anchor, params, setParams, view]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(mobile ? VIEW_MOBILE_KEY : VIEW_DESKTOP_KEY, view);
-    } catch {}
+    writeLocal(mobile ? VIEW_MOBILE_KEY : VIEW_DESKTOP_KEY, view);
   }, [mobile, view]);
 
   const period = useMemo(() => {
@@ -134,13 +127,7 @@ export default function PlannerView({ onCreateTask, onEditTask }: Props) {
   const { data, isLoading } = usePlanner(fromKey, toKey);
   const moveTask = usePlannerReschedule();
   const toggleStatus = useToggleTaskStatus();
-  const [hideDone, setHideDone] = useState(() => {
-    try {
-      return (localStorage.getItem(HIDE_DONE_KEY) ?? localStorage.getItem(OLD_HIDE_DONE_KEY)) === 'true';
-    } catch {
-      return false;
-    }
-  });
+  const [hideDone, setHideDone] = useState(() => (readLocal(HIDE_DONE_KEY) ?? readLocal(OLD_HIDE_DONE_KEY)) === 'true');
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!hideDone) return;
