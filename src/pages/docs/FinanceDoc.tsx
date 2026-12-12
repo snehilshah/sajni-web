@@ -482,11 +482,13 @@ export default function FinanceDoc() {
             lowers their total.
           </li>
           <li>
-            <strong>Overall</strong> (the default): the payment lowers their total, and no single lend shows it. Use it
-            for a lump sum (“₹3,000 for everything”) or when you don't know what it was for.
+            <strong>Overall</strong> (the default): the payment lowers their total and pays off their oldest lends
+            first. Use it for a lump sum (“₹3,000 for everything”) or when you don't know what it was for. Priya paid
+            ₹500 overall for a ₹139 coffee and a ₹361 lunch, then owes ₹300 for a movie: only the movie shows as open.
           </li>
           <li>
-            When their total reaches ₹0, every lend of theirs is settled. A lend never shows more left than their total.
+            When their total reaches ₹0, every lend of theirs is settled. The lends still open always add up to their
+            total.
           </li>
           <li>
             The money can land in <strong>any</strong> account. It doesn't have to be the one you lent from.
