@@ -41,9 +41,13 @@ export default function SettingsDoc() {
         <FeatureList>
           <Feature name="Preset themes">
             <p>
-              Marine, PowerPuff, Gruvbox, Peach, Mauve. Each is just a set of Material 3 seed colors, the full light{' '}
-              <em>and</em> dark token families derive from the seeds, which is why every theme respects the Appearance
-              toggle.
+              On the web, choose Marine, PowerPuff, Gruvbox, Peach or Mauve. On Android, open Settings and look under
+              Theme for Sage, Warm, Gruvbox or Dynamic. Each device remembers its own preset and appearance.
+            </p>
+            <p>
+              For cream text on charcoal, choose Gruvbox and Dark on your phone. A fine, still grain gives the greeting,
+              navigation bar and transaction rows a paper texture. Choose Auto to follow the phone’s light and dark
+              modes.
             </p>
           </Feature>
           <Feature name="AI themes">
