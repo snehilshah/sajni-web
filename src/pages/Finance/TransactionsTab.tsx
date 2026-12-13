@@ -392,22 +392,24 @@ export default function TransactionsTab({
     if (sweeping || !selected.size) return;
     setSweeping(true);
     const ids = [...selected];
+    let res: Awaited<ReturnType<typeof finance.moveTransactionsToSlate>>;
     try {
-      const res = await finance.moveTransactionsToSlate(ids, slateId);
-      setSelected(new Set());
-      // Optimistic so the spines redraw before the refetch lands.
-      setOverrides((prev) => {
-        const next = { ...prev };
-        for (const id of ids) next[id] = { ...next[id], slate_id: res.slate_id, slate_name: res.slate_name };
-        return next;
-      });
-      toast.success(`${res.moved === 1 ? '1 transaction' : `${res.moved} transactions`} moved to ${label}`);
-      reload();
+      res = await finance.moveTransactionsToSlate(ids, slateId);
     } catch (e) {
       toast.error(failureText(e));
-    } finally {
       setSweeping(false);
+      return;
     }
+    setSelected(new Set());
+    // Optimistic so the spines redraw before the refetch lands.
+    setOverrides((prev) => {
+      const next = { ...prev };
+      for (const id of ids) next[id] = { ...next[id], slate_id: res.slate_id, slate_name: res.slate_name };
+      return next;
+    });
+    toast.success(`${res.moved === 1 ? '1 transaction' : `${res.moved} transactions`} moved to ${label}`);
+    reload();
+    setSweeping(false);
   };
 
   const linkedAccountName = (id: number | null) => accounts.find((a) => a.id === id)?.name || '';

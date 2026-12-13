@@ -230,27 +230,28 @@ export function useNoteDoc() {
         savedRef.current = null;
         setLoading(true);
       }
+      let fresh: Note;
       try {
-        const fresh = await notesApi.get(id);
-        qc.setQueryData(qk.notes.detail(id), fresh);
-        if (seq !== openSeq.current) return null;
-        const cur = docRef.current;
-        // Don't replace text the user has started typing over.
-        if (cached && cur?.id === id && isDirty()) {
-          apply({ ...cur, backlinks: fresh.backlinks ?? [], tags: fresh.tags ?? [] });
-          return docRef.current;
-        }
-        apply(fromNote(fresh));
-        savedRef.current = { title: fresh.title, content: fresh.content ?? '', description: fresh.description ?? '' };
-        return docRef.current;
+        fresh = await notesApi.get(id);
       } catch (err) {
         if (seq !== openSeq.current) return null;
+        setLoading(false);
         if (!cached) apply(null);
         toast.error(failureText(err, "Couldn't open the note"));
         return null;
-      } finally {
-        if (seq === openSeq.current) setLoading(false);
       }
+      qc.setQueryData(qk.notes.detail(id), fresh);
+      if (seq !== openSeq.current) return null;
+      setLoading(false);
+      const cur = docRef.current;
+      // Don't replace text the user has started typing over.
+      if (cached && cur?.id === id && isDirty()) {
+        apply({ ...cur, backlinks: fresh.backlinks ?? [], tags: fresh.tags ?? [] });
+        return docRef.current;
+      }
+      apply(fromNote(fresh));
+      savedRef.current = { title: fresh.title, content: fresh.content ?? '', description: fresh.description ?? '' };
+      return docRef.current;
     },
     [qc, apply, flush, isDirty],
   );

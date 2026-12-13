@@ -57,6 +57,12 @@ type CaptureKind = 'memo' | 'task' | 'journal';
 // Today is the contextual home. It surfaces what's on deck, what you've
 // been thinking, today's habits, and a journal prompt — instead of
 // dropping into a search-driven feed.
+/** The day's journal with `text` appended, or just `text` when the day has none yet. */
+async function appendedJournal(date: string, text: string): Promise<string> {
+  const existing = await journalApi.get(date).catch((): JournalFull | null => null);
+  return existing?.content ? `${existing.content}\n\n${text}` : text;
+}
+
 export default function TodayPage() {
   const navigate = useNavigate();
   const { openTask } = useTaskDetail();
@@ -124,7 +130,8 @@ export default function TodayPage() {
 
   // Derive the per-habit completion for the current calendar week (Mon..Sun),
   // so today sits in its real weekday slot rather than always at the end.
-  const habitWeek = useMemo(() => {
+  // The React Compiler memoises this; a manual useMemo can't keep its deps.
+  const habitWeek = (() => {
     const week: Record<number, boolean[]> = {};
     if (habitsList.length === 0) return week;
     const todayDate = new Date();
@@ -141,7 +148,7 @@ export default function TodayPage() {
       week[h.id] = dayKeys.map((k) => set.has(k));
     }
     return week;
-  }, [habitsList, recentLogsMap]);
+  })();
 
   const greeting =
     hour < 5
@@ -196,15 +203,14 @@ export default function TodayPage() {
       } else if (captureKind === 'task') {
         await createTask.mutateAsync({ title: text, due_date: today });
       } else if (captureKind === 'journal') {
-        // Append onto today's entry if present, else create.
-        const existing = await journalApi.get(today).catch((): JournalFull | null => null);
-        const next = existing?.content ? `${existing.content}\n\n${text}` : text;
-        await saveJournal.mutateAsync({ date: today, content: next });
+        await saveJournal.mutateAsync({ date: today, content: await appendedJournal(today, text) });
       }
       setCapture('');
-    } finally {
+    } catch (err) {
       setSaving(false);
+      throw err;
     }
+    setSaving(false);
   };
 
   const onCaptureKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {

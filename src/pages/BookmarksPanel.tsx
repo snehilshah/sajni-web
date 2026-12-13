@@ -202,23 +202,25 @@ export default function BookmarksPanel({
 
   const save = async () => {
     setSaving(true);
+    let created: Bookmark | null = null;
     try {
       if (editItem) {
         await updateBookmark.mutateAsync({ id: editItem.id, data: { title: formTitle.trim(), note: formNote.trim() } });
       } else {
-        const created = await createBookmark.mutateAsync({
+        created = await createBookmark.mutateAsync({
           url: formUrl.trim(),
           title: formTitle.trim(),
           note: formNote.trim(),
         });
-        if (created.kind !== kind) toast.success(`Saved under ${created.kind === 'video' ? 'Videos' : 'Sites'}`);
       }
-      setShowForm(false);
     } catch (e) {
       toast.error('Could not save: ' + (e as Error).message);
-    } finally {
       setSaving(false);
+      return;
     }
+    if (created && created.kind !== kind) toast.success(`Saved under ${created.kind === 'video' ? 'Videos' : 'Sites'}`);
+    setShowForm(false);
+    setSaving(false);
   };
 
   const shelves: { value: Shelf; label: string; count?: number }[] = [

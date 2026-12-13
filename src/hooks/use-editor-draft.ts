@@ -96,15 +96,16 @@ export function useEditorDraft<T>({
     }
     setSaving(true);
     try {
-      await save?.(value);
-      setBaseline(snapshot);
-      setArmed(false);
-      then?.();
+      if (save) await save(value);
     } catch (err) {
       toast.error(failureText(err, "Couldn't save your changes"));
-    } finally {
       setSaving(false);
+      return;
     }
+    setBaseline(snapshot);
+    setArmed(false);
+    then?.();
+    setSaving(false);
   };
 
   const commit = async (next: T) => {

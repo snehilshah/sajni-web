@@ -328,23 +328,25 @@ export function ChatPanel({
     setSessionId(id);
     setMessages([]);
     setError(null);
+    let sess: Awaited<ReturnType<typeof ai.getSession>>;
     try {
-      const sess = await ai.getSession(id);
-      const msgs: Message[] = [];
-      for (const c of sess.messages) {
-        if (!c?.parts) continue;
-        const text = c.parts
-          .map((p) => p.text || '')
-          .filter(Boolean)
-          .join('');
-        if (!text) continue;
-        if (c.role === 'user') msgs.push({ role: 'user', text });
-        else msgs.push({ role: 'assistant', text, tools: [], streaming: false });
-      }
-      setMessages(msgs);
+      sess = await ai.getSession(id);
     } catch (e) {
-      setError((e as Error)?.message || 'Failed to load session');
+      setError(msg(e, 'Failed to load session'));
+      return;
     }
+    const msgs: Message[] = [];
+    for (const c of sess.messages) {
+      if (!c?.parts) continue;
+      const text = c.parts
+        .map((p) => p.text || '')
+        .filter(Boolean)
+        .join('');
+      if (!text) continue;
+      if (c.role === 'user') msgs.push({ role: 'user', text });
+      else msgs.push({ role: 'assistant', text, tools: [], streaming: false });
+    }
+    setMessages(msgs);
   }, []);
 
   const newChat = () => {
@@ -422,27 +424,28 @@ export function ChatPanel({
         }
       };
 
+      const session = sid ?? undefined;
       try {
-        await ai.chat({ session_id: sid ?? undefined, message: trimmed, mode: 'chat' }, onEvent, ac.signal);
+        await ai.chat({ session_id: session, message: trimmed, mode: 'chat' }, onEvent, ac.signal);
       } catch (e) {
-        if (aborted(e)) return;
-        const text = msg(e, 'AI error');
-        setError(text);
-        setMessages((arr) => {
-          const out = [...arr];
-          const last = out[out.length - 1];
-          if (last && last.role === 'assistant') {
-            out[out.length - 1] = { ...last, streaming: false, error: text };
-          }
-          return out;
-        });
-      } finally {
-        setStreaming(false);
-        // Refresh session list (title may have changed).
-        ai.listSessions()
-          .then(setSessions)
-          .catch(() => {});
+        if (!aborted(e)) {
+          const text = msg(e, 'AI error');
+          setError(text);
+          setMessages((arr) => {
+            const out = [...arr];
+            const last = out[out.length - 1];
+            if (last && last.role === 'assistant') {
+              out[out.length - 1] = { ...last, streaming: false, error: text };
+            }
+            return out;
+          });
+        }
       }
+      setStreaming(false);
+      // Refresh session list (title may have changed).
+      ai.listSessions()
+        .then(setSessions)
+        .catch(() => {});
     },
     [ensureSession, streaming],
   );

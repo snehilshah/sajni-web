@@ -3384,9 +3384,8 @@ function CollectionBadge({
         const text = msg(err, 'Could not load collection parts');
         setError(text);
         toast.error('Could not load collection parts', { description: text });
-      } finally {
-        if (!cancel) setLoading(false);
       }
+      if (!cancel) setLoading(false);
     })();
     return () => {
       cancel = true;
@@ -4014,9 +4013,8 @@ function SeriesPartPreview({
       await onAdd(status);
     } catch (err) {
       toast.error(failureText(err, `Could not add ${part.title}`));
-    } finally {
-      setAdding(false);
     }
+    setAdding(false);
   };
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">

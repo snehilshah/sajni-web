@@ -48,13 +48,9 @@ export default function MemosPage() {
   const handleCreate = async () => {
     if (!draft.trim()) return;
     setCreating(true);
-    try {
-      await createMemo.mutateAsync({ content: draft });
-      setDraft('');
-      draftRef.current?.focus();
-    } finally {
-      setCreating(false);
-    }
+    await createMemo.mutateAsync({ content: draft }).finally(() => setCreating(false));
+    setDraft('');
+    draftRef.current?.focus();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {

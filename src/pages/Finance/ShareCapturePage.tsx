@@ -27,6 +27,14 @@ import { readSession, writeSession } from '@/lib/storage';
 const SHARE_KEY = 'sajni:shareText';
 const LAST_ACCT_KEY = 'sajni:lastTxnAccount';
 
+function lastAccount(): string {
+  try {
+    return localStorage.getItem(LAST_ACCT_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
 const bookmarkRoute = (kind: string) => `/media?tab=${kind === 'video' ? 'videos' : 'sites'}`;
 
 /**
@@ -256,19 +264,14 @@ function Capture({ text }: { text: string }) {
       }
 
       // Default account: last-used, else first.
-      let last = '';
-      try {
-        last = localStorage.getItem(LAST_ACCT_KEY) || '';
-      } catch {
-        /* ignore */
-      }
+      const last = lastAccount();
       const def = accs.find((a) => String(a.id) === last) || accs[0];
       if (def) setAccountId(String(def.id));
 
       if (text) {
-        try {
-          const p = await finance.parseMessage(text);
-          if (!alive) return;
+        const p = await finance.parseMessage(text).catch(() => null);
+        if (!alive) return;
+        if (p) {
           if (p.amount > 0) setAmount(String(p.amount));
           if (p.type === 'income' || p.type === 'expense') setType(p.type);
           if (p.description) setDescription(p.description);
@@ -288,9 +291,9 @@ function Capture({ text }: { text: string }) {
             setAccountId(String(p.account_id));
             setMatched(true);
           }
-        } catch {
+        } else {
           // Parse failed/quota — seed the description so manual entry is easy.
-          if (alive) setDescription((d) => d || text.slice(0, 120));
+          setDescription((d) => d || text.slice(0, 120));
         }
       }
       if (alive) setParsing(false);
@@ -326,43 +329,43 @@ function Capture({ text }: { text: string }) {
       return;
     }
     setSaving(true);
+    const payload = {
+      account_id: parseInt(accountId),
+      type,
+      amount: amt,
+      description: description.trim(),
+      note: note.trim(),
+      txn_at: partsToTxnAt(date, time),
+      // A lend has no category: none of it is the user's spending.
+      category_id: categoryId && !allTheirs ? parseInt(categoryId) : null,
+      slate_id: parseInt(slateId) || 0,
+      // No due date sent: a card charge is due with that cycle's bill.
+      ...(splitResult ? splitDraft(splitResult.shares) : {}),
+    };
     try {
-      await finance.createTransaction({
-        account_id: parseInt(accountId),
-        type,
-        amount: amt,
-        description: description.trim(),
-        note: note.trim(),
-        txn_at: partsToTxnAt(date, time),
-        // A lend has no category: none of it is the user's spending.
-        category_id: categoryId && !allTheirs ? parseInt(categoryId) : null,
-        slate_id: parseInt(slateId) || 0,
-        // No due date sent: a card charge is due with that cycle's bill.
-        ...(splitResult ? splitDraft(splitResult.shares) : {}),
-      });
-      try {
-        localStorage.setItem(LAST_ACCT_KEY, accountId);
-      } catch {
-        /* ignore */
-      }
-      try {
-        sessionStorage.removeItem(SHARE_KEY);
-      } catch {
-        /* ignore */
-      }
-      // Refresh any warm finance views (balances, ledger, overview).
-      qc.invalidateQueries({ queryKey: qk.finance.all });
-      toast.success(
-        allTheirs && splitResult?.shares.length === 1
-          ? `Lent to ${splitResult.shares[0].borrower}`
-          : 'Transaction added',
-      );
-      navigate('/finance/transactions', { replace: true });
+      await finance.createTransaction(payload);
     } catch (e) {
       toast.error('Could not save: ' + (e as Error).message);
-    } finally {
       setSaving(false);
+      return;
     }
+    try {
+      localStorage.setItem(LAST_ACCT_KEY, accountId);
+    } catch {
+      /* ignore */
+    }
+    try {
+      sessionStorage.removeItem(SHARE_KEY);
+    } catch {
+      /* ignore */
+    }
+    // Refresh any warm finance views (balances, ledger, overview).
+    qc.invalidateQueries({ queryKey: qk.finance.all });
+    toast.success(
+      allTheirs && splitResult?.shares.length === 1 ? `Lent to ${splitResult.shares[0].borrower}` : 'Transaction added',
+    );
+    navigate('/finance/transactions', { replace: true });
+    setSaving(false);
   };
 
   const cancel = () => {

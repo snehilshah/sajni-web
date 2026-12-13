@@ -587,11 +587,7 @@ export default function Layout() {
   const onSignOut = async () => {
     if (signingOut) return;
     setSigningOut(true);
-    try {
-      await logout();
-    } finally {
-      setSigningOut(false);
-    }
+    await logout().finally(() => setSigningOut(false));
   };
 
   if (!user) return null;

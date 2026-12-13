@@ -39,9 +39,8 @@ export default function LinkChallenge() {
       navigate('/', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Wrong or expired code');
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   }
 
   return (

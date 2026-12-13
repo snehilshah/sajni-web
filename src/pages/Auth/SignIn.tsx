@@ -87,9 +87,8 @@ export default function SignIn() {
       setCode('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong');
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   }
 
   async function onVerifyCode(e: FormEvent) {
@@ -105,9 +104,8 @@ export default function SignIn() {
       navigate(afterLogin, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Wrong or expired code');
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   }
 
   return (

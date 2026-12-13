@@ -65,9 +65,8 @@ export default function SlateDialog({
       onSaved(created.id);
     } catch (e) {
       toast.error(failureText(e));
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   return (

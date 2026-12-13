@@ -269,21 +269,20 @@ export default function ThinkingProjectPage() {
       ]);
       if (guess && !userPickedKind.current) finalKind = guess;
     }
-    try {
-      const created = await thinking.addCard(pid, { kind: finalKind, content: text });
-      if (created?.id) watchEnrichment(created.id);
-      classifySeq.current++;
-      setClassifying(false);
-      setDraft('');
-      classifiedFor.current = null;
-      setAutoPicked(false);
-      setKind('note');
-      userPickedKind.current = false;
-      setUserPickedKindState(false);
-      await load();
-    } finally {
+    const created = await thinking.addCard(pid, { kind: finalKind, content: text }).catch((err: unknown) => {
       setAdding(false);
-    }
+      throw err;
+    });
+    if (created?.id) watchEnrichment(created.id);
+    classifySeq.current++;
+    setClassifying(false);
+    setDraft('');
+    classifiedFor.current = null;
+    setAutoPicked(false);
+    setKind('note');
+    userPickedKind.current = false;
+    setUserPickedKindState(false);
+    await load().finally(() => setAdding(false));
   };
 
   const removeCard = async (cid: number) => {
@@ -309,9 +308,11 @@ export default function ThinkingProjectPage() {
       await thinking.synthesize(pid);
       await load();
       setDismissedAt(null);
-    } finally {
+    } catch (err) {
       setSynthesizing(false);
+      throw err;
     }
+    setSynthesizing(false);
   };
 
   const updateCardKind = async (cid: number, newKind: ThinkingKind) => {
@@ -349,10 +350,9 @@ export default function ThinkingProjectPage() {
     } catch {
       if (previous) qc.setQueryData(queryKey, previous);
       toast.error(nextClosed ? 'Could not complete todo' : 'Could not reopen todo');
-    } finally {
-      setChangingCardId(null);
-      void load();
     }
+    setChangingCardId(null);
+    void load();
   };
 
   const kindCounts = useMemo(() => {
@@ -373,8 +373,9 @@ export default function ThinkingProjectPage() {
 
   const dismissStale = () => {
     setDismissedAt(project?.context_updated_at ?? null);
+    const key = STALE_DISMISS_KEY(pid, project?.context_updated_at ?? '');
     try {
-      localStorage.setItem(STALE_DISMISS_KEY(pid, project?.context_updated_at ?? ''), '1');
+      localStorage.setItem(key, '1');
     } catch {
       /* noop */
     }
@@ -896,9 +897,8 @@ function CardDetail({
       await refreshActivity();
     } catch {
       toast.error('Could not post comment');
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
   const startCommentEdit = (id: number, body: string) => {
     setEditingEventId(id);
@@ -917,9 +917,8 @@ function CardDetail({
       await refreshActivity();
     } catch {
       toast.error('Could not update comment');
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
   const deleteComment = async (eventID: number) => {
     if (!(await confirmDialog('Delete this comment?'))) return;
@@ -938,29 +937,27 @@ function CardDetail({
     } catch {
       qc.setQueryData(queryKey, previousEvents);
       toast.error('Could not delete comment');
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
   const changeState = async (closed: boolean) => {
     if (closed && (card.kind === 'question' || card.kind === 'contradiction') && !closingComment.trim()) return;
     setBusy(true);
+    const closing = closed ? closingComment.trim() : '';
+    const failed = closed
+      ? card.kind === 'question'
+        ? 'Could not mark question answered'
+        : 'Could not resolve contradiction'
+      : 'Could not reopen card';
     try {
-      await thinking.setCardState(card.id, closed, closed ? closingComment.trim() : '');
+      await thinking.setCardState(card.id, closed, closing);
       setClosingComment('');
       setShowCloseForm(false);
       await refreshActivity();
     } catch {
-      toast.error(
-        closed
-          ? card.kind === 'question'
-            ? 'Could not mark question answered'
-            : 'Could not resolve contradiction'
-          : 'Could not reopen card',
-      );
-    } finally {
-      setBusy(false);
+      toast.error(failed);
     }
+    setBusy(false);
   };
   const e: ThinkingEnrichment = card.ai_enrichment || {};
   const hasAny =

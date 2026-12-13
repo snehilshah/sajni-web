@@ -208,25 +208,25 @@ function Diagnostics() {
 
   async function send() {
     setProgress('Sending…');
+    let result: Awaited<ReturnType<typeof sendDiagnostics>> | null = null;
     try {
-      const { sent, left } = await sendDiagnostics((p) =>
+      result = await sendDiagnostics((p) =>
         setProgress(
           p.retrying
             ? `Connection stalled, retrying… (${p.sent.toLocaleString()} of ${p.total.toLocaleString()})`
             : `Sending ${p.sent.toLocaleString()} of ${p.total.toLocaleString()}…`,
         ),
       );
-      if (left)
-        toast.error(
-          `Sent ${sent.toLocaleString()}, ${left.toLocaleString()} still to go: couldn't reach Sajni. Send again to carry on.`,
-        );
-      else toast.success(sent ? `Sent ${sent.toLocaleString()} events` : 'Nothing new to send');
     } catch (e) {
       toast.error(failureText(e, "Couldn't send. Try again."));
-    } finally {
-      setProgress(null);
-      refresh();
     }
+    if (result?.left)
+      toast.error(
+        `Sent ${result.sent.toLocaleString()}, ${result.left.toLocaleString()} still to go: couldn't reach Sajni. Send again to carry on.`,
+      );
+    else if (result) toast.success(result.sent ? `Sent ${result.sent.toLocaleString()} events` : 'Nothing new to send');
+    setProgress(null);
+    refresh();
   }
 
   return (
@@ -379,9 +379,8 @@ function NameEditor() {
       setEditing(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save');
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   if (!editing) {
@@ -484,27 +483,28 @@ export default function SettingsPage() {
       await account.exportData();
     } catch (e) {
       toast.error((e as Error).message);
-    } finally {
-      setExporting(false);
     }
+    setExporting(false);
   };
 
   const onImportFile = async (file: File) => {
     setImporting(true);
     setImportMsg(null);
+    let res: Awaited<ReturnType<typeof account.importData>>;
     try {
-      const res = await account.importData(file);
-      const total = Object.values(res.imported || {}).reduce((a, b) => a + b, 0);
-      setImportMsg(
-        `Imported ${total} items: ${Object.entries(res.imported)
-          .map(([k, v]) => `${v} ${k}`)
-          .join(', ')}`,
-      );
+      res = await account.importData(file);
     } catch (e) {
       setImportMsg('Import failed: ' + (e as Error).message);
-    } finally {
       setImporting(false);
+      return;
     }
+    const total = Object.values(res.imported || {}).reduce((a, b) => a + b, 0);
+    setImportMsg(
+      `Imported ${total} items: ${Object.entries(res.imported)
+        .map(([k, v]) => `${v} ${k}`)
+        .join(', ')}`,
+    );
+    setImporting(false);
   };
 
   const onScheduleDelete = async () => {
@@ -515,9 +515,8 @@ export default function SettingsPage() {
       setConfirmDelete(false);
     } catch (e) {
       toast.error((e as Error).message);
-    } finally {
-      setWorking(false);
     }
+    setWorking(false);
   };
 
   const onCancelDelete = async () => {
@@ -527,9 +526,8 @@ export default function SettingsPage() {
       setDelState({ scheduled: false });
     } catch (e) {
       toast.error((e as Error).message);
-    } finally {
-      setWorking(false);
     }
+    setWorking(false);
   };
 
   return (
@@ -579,9 +577,8 @@ export default function SettingsPage() {
                         await rerollAvatar();
                       } catch (error) {
                         toast.error((error as Error).message);
-                      } finally {
-                        setRerollingAvatar(false);
                       }
+                      setRerollingAvatar(false);
                     }}
                   >
                     {rerollingAvatar ? <M3CookieLoader size="xs" tone="primary" /> : <RefreshCw className="size-3.5" />}
@@ -593,11 +590,7 @@ export default function SettingsPage() {
                     disabled={signingOut}
                     onClick={async () => {
                       setSigningOut(true);
-                      try {
-                        await logout();
-                      } finally {
-                        setSigningOut(false);
-                      }
+                      await logout().finally(() => setSigningOut(false));
                     }}
                   >
                     {signingOut ? <M3CookieLoader size="xs" tone="primary" /> : <LogOut className="size-3.5" />}

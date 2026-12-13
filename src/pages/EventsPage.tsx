@@ -927,18 +927,16 @@ function EventEditor({
     }
     if (!draft.name.trim()) return;
     setSaving(true);
-    try {
-      await createEvent.mutateAsync({
+    await createEvent
+      .mutateAsync({
         name: draft.name.trim(),
         description: draft.description.trim(),
         color: draft.color,
         icon: draft.icon,
         variables: cleanVariables(draft.variables).map(({ name, unit }) => ({ name, unit })),
-      });
-      onOpenChange(false);
-    } finally {
-      setSaving(false);
-    }
+      })
+      .finally(() => setSaving(false));
+    onOpenChange(false);
   }
 
   async function removeVariable(variable: VariableDraft, index: number) {
@@ -1247,12 +1245,8 @@ function EntryEditor({
     }
     if (!event || !date || !time) return;
     setSaving(true);
-    try {
-      await createEntry.mutateAsync({ eventId: event.id, data: entryData(form) });
-      onOpenChange(false);
-    } finally {
-      setSaving(false);
-    }
+    await createEntry.mutateAsync({ eventId: event.id, data: entryData(form) }).finally(() => setSaving(false));
+    onOpenChange(false);
   }
 
   async function remove() {

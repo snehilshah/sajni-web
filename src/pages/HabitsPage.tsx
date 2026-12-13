@@ -151,12 +151,8 @@ export default function HabitsPage() {
     }
     if (!form.name.trim()) return;
     setSaving(true);
-    try {
-      await createHabit.mutateAsync({ ...form, name: form.name.trim() });
-      setShowForm(false);
-    } finally {
-      setSaving(false);
-    }
+    await createHabit.mutateAsync({ ...form, name: form.name.trim() }).finally(() => setSaving(false));
+    setShowForm(false);
   };
 
   const removeHabit = async (habit: Habit) => {

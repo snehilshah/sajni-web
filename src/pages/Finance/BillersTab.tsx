@@ -476,17 +476,19 @@ function PayPopover({ biller, onPaid, button }: { biller: FinBiller; onPaid: () 
 
   const markDone = async () => {
     setBusy(true);
+    let r: Awaited<ReturnType<typeof finance.markBillerDone>>;
     try {
-      const r = await finance.markBillerDone(biller.id, { due_date: biller.next_due_date });
-      if (r.already_done) toast.info('This bill was already done.');
-      else toast.success(`${biller.name} done, ${formatMoney(r.amount ?? 0)}`);
-      setOpen(false);
-      onPaid();
+      r = await finance.markBillerDone(biller.id, { due_date: biller.next_due_date });
     } catch (e) {
       toast.error(failureText(e));
-    } finally {
       setBusy(false);
+      return;
     }
+    if (r.already_done) toast.info('This bill was already done.');
+    else toast.success(`${biller.name} done, ${formatMoney(r.amount ?? 0)}`);
+    setOpen(false);
+    onPaid();
+    setBusy(false);
   };
 
   const record = async () => {
@@ -496,19 +498,19 @@ function PayPopover({ biller, onPaid, button }: { biller: FinBiller; onPaid: () 
       return;
     }
     setBusy(true);
+    const actual = amt > 0 ? { amount: amt } : {};
     try {
       done(
         await finance.payBiller(biller.id, {
           paid_date: paidDate,
           due_date: biller.next_due_date,
-          ...(amt > 0 ? { amount: amt } : {}),
+          ...actual,
         }),
       );
     } catch (e) {
       toast.error(failureText(e));
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
 
   const attach = async () => {
@@ -524,9 +526,8 @@ function PayPopover({ biller, onPaid, button }: { biller: FinBiller; onPaid: () 
       );
     } catch (e) {
       toast.error(failureText(e));
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
 
   const pickedSum = recent

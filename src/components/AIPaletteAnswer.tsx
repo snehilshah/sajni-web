@@ -144,9 +144,8 @@ export default function AIPaletteAnswer({ query, onClose }: Props) {
     } catch {
       onClose();
       window.dispatchEvent(new CustomEvent('chat:open', { detail: { seedMessage: query } }));
-    } finally {
-      setAdopting(false);
     }
+    setAdopting(false);
   };
 
   const actions = tools.filter((t) => t.ok && t.meta?.kind);

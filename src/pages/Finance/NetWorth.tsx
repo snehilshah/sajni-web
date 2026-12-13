@@ -46,9 +46,8 @@ export default function NetWorth({ enabled }: { enabled: boolean }) {
       toast.error('Snapshot failed', {
         description: (e as Error)?.message || 'Try again in a moment.',
       });
-    } finally {
-      setSnapping(false);
     }
+    setSnapping(false);
   };
 
   return (

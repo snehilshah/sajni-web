@@ -28,6 +28,7 @@ import { useFinanceFormatters } from './useFinancePrivacy';
 import { ACCOUNT_TYPES, ACCOUNT_COLORS, sumMoney } from './utils';
 import { ListSkeleton } from './Skeletons';
 import NetWorth from './NetWorth';
+import { failureText } from '@/lib/errors';
 import { DateBadge } from '@/components/ui/state-chip';
 import { Money } from './Money';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
@@ -671,6 +672,7 @@ function SalaryDialog({
   const submit = async () => {
     if (!(value > 0) || busy) return;
     setBusy(true);
+    const categoryId = salaryCat ? salaryCat.id : null;
     try {
       await finance.createTransaction({
         account_id: account.id,
@@ -678,16 +680,15 @@ function SalaryDialog({
         amount: value,
         description: kind,
         txn_at: new Date().toISOString(),
-        category_id: salaryCat ? salaryCat.id : null,
+        category_id: categoryId,
       });
       toast.success(`${kind} of ${formatMoney(value)} credited`);
       onDone();
       onClose();
     } catch (e) {
-      toast.error((e as Error).message || 'Could not credit');
-    } finally {
-      setBusy(false);
+      toast.error(failureText(e, 'Could not credit'));
     }
+    setBusy(false);
   };
 
   return (

@@ -1101,15 +1101,16 @@ function WeekView({
     setLoading(true);
     dirtyRef.current = false;
     (async () => {
-      try {
-        const [entry, summ] = await Promise.all([journalApi.week.get(year, week), journalApi.week.summary(year, week)]);
-        if (!alive) return;
-        setContent(entry.content || '');
-        onTextRef.current?.(entry.content || '');
-        setSummary(summ);
-      } finally {
+      const [entry, summ] = await Promise.all([
+        journalApi.week.get(year, week),
+        journalApi.week.summary(year, week),
+      ]).finally(() => {
         if (alive) setLoading(false);
-      }
+      });
+      if (!alive) return;
+      setContent(entry.content || '');
+      onTextRef.current?.(entry.content || '');
+      setSummary(summ);
     })();
     return () => {
       alive = false;
@@ -1486,16 +1487,14 @@ function QuickAddTask({ dueDate }: { dueDate: string }) {
       return;
     }
     setSubmitting(true);
-    try {
-      await tasksApi.create({ title, due_date: dueDate });
-      setValue('');
-      qc.invalidateQueries({ queryKey: qk.tasks.all });
-      qc.invalidateQueries({ queryKey: qk.tags.all });
-    } finally {
+    await tasksApi.create({ title, due_date: dueDate }).finally(() => {
       setSubmitting(false);
-      // Stay in edit mode for rapid entry; reset value cleared above.
+      // Stay in edit mode for rapid entry.
       inputRef.current?.focus();
-    }
+    });
+    setValue('');
+    qc.invalidateQueries({ queryKey: qk.tasks.all });
+    qc.invalidateQueries({ queryKey: qk.tags.all });
   };
 
   if (!editing) {
@@ -1997,18 +1996,16 @@ function MonthView({
     setLoading(true);
     dirtyRef.current = false;
     (async () => {
-      try {
-        const [entry, summ] = await Promise.all([
-          journalApi.month.get(year, month),
-          journalApi.month.summary(year, month),
-        ]);
-        if (!alive) return;
-        setContent(entry.content || '');
-        onTextRef.current?.(entry.content || '');
-        setSummary(summ);
-      } finally {
+      const [entry, summ] = await Promise.all([
+        journalApi.month.get(year, month),
+        journalApi.month.summary(year, month),
+      ]).finally(() => {
         if (alive) setLoading(false);
-      }
+      });
+      if (!alive) return;
+      setContent(entry.content || '');
+      onTextRef.current?.(entry.content || '');
+      setSummary(summ);
     })();
     return () => {
       alive = false;

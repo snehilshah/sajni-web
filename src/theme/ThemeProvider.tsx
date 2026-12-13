@@ -196,10 +196,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           setPresetState(previousPreset);
           setActive(previousActive);
         }
-        throw error;
-      } finally {
         finishAction(version);
+        throw error;
       }
+      finishAction(version);
     },
     [active, beginAction, finishAction, preset, userID],
   );
@@ -209,16 +209,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const version = beginAction({ kind: 'activate', id: theme.id });
       const previous = active;
       setActive(theme);
-      try {
-        const confirmed = await themesApi.activate(theme.id);
-        if (selectionVersion.current === version) setActive(confirmed);
-        return confirmed;
-      } catch (error) {
-        if (selectionVersion.current === version) setActive(previous);
-        throw error;
-      } finally {
-        finishAction(version);
-      }
+      const confirmed = await themesApi
+        .activate(theme.id)
+        .catch((error: unknown) => {
+          if (selectionVersion.current === version) setActive(previous);
+          throw error;
+        })
+        .finally(() => finishAction(version));
+      if (selectionVersion.current === version) setActive(confirmed);
+      return confirmed;
     },
     [active, beginAction, finishAction],
   );
@@ -226,13 +225,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const generateTheme = useCallback(
     async (prompt: string) => {
       const version = beginAction({ kind: 'generate' });
-      try {
-        const generated = await themesApi.generate(prompt);
-        if (selectionVersion.current === version) setActive(generated);
-        return generated;
-      } finally {
-        finishAction(version);
-      }
+      const generated = await themesApi.generate(prompt).finally(() => finishAction(version));
+      if (selectionVersion.current === version) setActive(generated);
+      return generated;
     },
     [beginAction, finishAction],
   );
@@ -240,13 +235,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const deleteTheme = useCallback(
     async (theme: UserTheme) => {
       const version = beginAction({ kind: 'delete', id: theme.id });
-      try {
-        await themesApi.delete(theme.id);
-        if (selectionVersion.current === version && active?.id === theme.id) {
-          setActive(null);
-        }
-      } finally {
-        finishAction(version);
+      await themesApi.delete(theme.id).finally(() => finishAction(version));
+      if (selectionVersion.current === version && active?.id === theme.id) {
+        setActive(null);
       }
     },
     [active?.id, beginAction, finishAction],

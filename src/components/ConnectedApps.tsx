@@ -139,9 +139,8 @@ function Access({ app }: { app: ConnectedApp }) {
     } catch (e) {
       qc.setQueryData(qk.connectedApps.all, before);
       toast.error(failureText(e));
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   }
 
   return (

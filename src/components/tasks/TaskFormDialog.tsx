@@ -462,9 +462,8 @@ export default function TaskFormDialog({
         await tasksApi.attach(editing.id, file);
       } catch (e) {
         toast.error(clientMsg(e, "Couldn't attach the image"));
-      } finally {
-        setUploading((n) => n - 1);
       }
+      setUploading((n) => n - 1);
       await qc.invalidateQueries({ queryKey: qk.tasks.attachments(editing.id) });
     }
   };
@@ -547,13 +546,15 @@ export default function TaskFormDialog({
       // so this keeps the order they were typed in.
       if (f.subtasks.length > 0) {
         let failed = 0;
+        const listId = f.list_id ?? null;
         for (const sub of f.subtasks) {
+          const due = sub.due_date || undefined;
           try {
             await tasksApi.create({
               title: sub.title,
               parent_task_id: res.id,
-              list_id: f.list_id ?? null,
-              due_date: sub.due_date || undefined,
+              list_id: listId,
+              due_date: due,
             });
           } catch {
             failed++;
@@ -576,9 +577,8 @@ export default function TaskFormDialog({
       onOpenChange(false);
     } catch (e) {
       toast.error(clientMsg(e, 'Could not save task'));
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   // A repeating task moves past this date without counting as missed.
@@ -1509,9 +1509,11 @@ function RemindersSection({
       setDate('');
       setTime('09:00');
       load();
-    } finally {
+    } catch (err) {
       setSaving(false);
+      throw err;
     }
+    setSaving(false);
   };
   const remove = async (rid: number) => {
     if (isDraft) {

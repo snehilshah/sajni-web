@@ -704,21 +704,22 @@ function ForgiveDialog({
   const save = async () => {
     if (!person || saving || bad) return;
     setSaving(true);
+    const categoryId = picked ? Number(picked) : null;
+    const lend = toward ? { lend_id: Number(toward) } : {};
     try {
       await finance.forgiveLends({
         borrower: person.borrower,
         amount: value,
-        category_id: picked ? Number(picked) : null,
+        category_id: categoryId,
         forgiven_at: partsToTxnAt(date, time),
         note,
-        ...(toward ? { lend_id: Number(toward) } : {}),
+        ...lend,
       });
       onDone();
     } catch (error) {
       toast.error(failureText(error));
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
   return (
     <Dialog
@@ -1329,9 +1330,8 @@ function OwedBeforeDialog({
       onDone();
     } catch (e) {
       toast.error(failureText(e));
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
   return (
     <Dialog

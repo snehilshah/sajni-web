@@ -63,9 +63,8 @@ export default function CategoryManager({
       await refresh();
     } catch (e) {
       toast.error((e as Error).message || 'Could not add category');
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
 
   const startEdit = (c: FinCategory) => {

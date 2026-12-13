@@ -38,15 +38,13 @@ export default function ThinkingPage() {
   const create = async () => {
     if (!title.trim()) return;
     setCreating(true);
-    try {
-      const r = await createProject.mutateAsync({ title: title.trim(), description: desc.trim() });
-      setOpen(false);
-      setTitle('');
-      setDesc('');
-      navigate(`/projects/${r.id}`);
-    } finally {
-      setCreating(false);
-    }
+    const r = await createProject
+      .mutateAsync({ title: title.trim(), description: desc.trim() })
+      .finally(() => setCreating(false));
+    setOpen(false);
+    setTitle('');
+    setDesc('');
+    navigate(`/projects/${r.id}`);
   };
 
   const remove = async (id: number) => {

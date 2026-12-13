@@ -194,16 +194,14 @@ export default function CommandPalette({ onOpenChange }: Props) {
     const seq = ++fetchSeq.current;
     const t = setTimeout(async () => {
       setLoading(true);
-      try {
-        const res = await searchApi.query(parsed.query);
-        if (fetchSeq.current === seq) {
-          setResults(res.results || []);
-          setActiveIndex(0);
-        }
-      } catch {
-        if (fetchSeq.current === seq) setResults([]);
-      } finally {
-        if (fetchSeq.current === seq) setLoading(false);
+      const hits = await searchApi.query(parsed.query).then(
+        (res) => res.results || [],
+        () => null,
+      );
+      if (fetchSeq.current === seq) {
+        setResults(hits ?? []);
+        if (hits) setActiveIndex(0);
+        setLoading(false);
       }
     }, 120);
     return () => clearTimeout(t);
