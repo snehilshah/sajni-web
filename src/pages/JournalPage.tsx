@@ -91,6 +91,8 @@ import {
   CalendarRange,
   Clock,
 } from '@/components/ui/icons';
+import { useToday } from '@/hooks/use-today';
+import { useOnChange } from '@/hooks/use-on-change';
 
 interface TaskItem {
   id: number;
@@ -134,8 +136,8 @@ export default function JournalPage() {
   const [periodText, setPeriodText] = useState('');
   const [periodSaving, setPeriodSaving] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [params, setParams] = useSearchParams();
-  const initialDate = params.get('date') || format(new Date(), 'yyyy-MM-dd');
-  const todayKey = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
+  const todayKey = useToday();
+  const initialDate = params.get('date') || todayKey;
 
   const [selectedDate, setSelectedDate] = useState(initialDate);
   const [viewMonth, setViewMonth] = useState(parseISO(initialDate));
@@ -199,9 +201,10 @@ export default function JournalPage() {
       touched = true;
     }
     if (touched) setParams(next, { replace: true });
-    setExpandedMonths((prev) => new Set([...prev, selectedDate.slice(0, 7)]));
   });
   useEffect(() => syncUrl(), [selectedDate]);
+  // The sidebar opens the picked day's month.
+  useOnChange([selectedDate], () => setExpandedMonths((prev) => new Set([...prev, selectedDate.slice(0, 7)])));
 
   const goWeek = useCallback(
     (year: number, week: number) => {
@@ -254,9 +257,12 @@ export default function JournalPage() {
     qc.invalidateQueries({ queryKey: qk.journal.list() });
   }, [qc]);
 
+  // A loaded entry is the saved text: nothing to autosave yet.
   useEffect(() => {
+    if (entryData) dirtyRef.current = false;
+  }, [entryData, selectedDate]);
+  useOnChange([entryData, selectedDate], () => {
     if (!entryData) return;
-    dirtyRef.current = false;
     setContent(entryData.content || '');
     setLocation(
       entryData.location_label
@@ -265,11 +271,9 @@ export default function JournalPage() {
     );
     setTags(entryData.tags || []);
     setBacklinks(entryData.backlinks || []);
-  }, [entryData, selectedDate]);
+  });
 
-  useEffect(() => {
-    setHabitStatuses(habitStatusData ?? []);
-  }, [habitStatusData, selectedDate]);
+  useOnChange([habitStatusData, selectedDate], () => setHabitStatuses(habitStatusData ?? []));
 
   const performSave = useCallback(
     async (silent = false) => {
@@ -399,7 +403,7 @@ export default function JournalPage() {
     return () => window.removeEventListener('keydown', handler);
   }, []);
 
-  const isToday = selectedDate === format(new Date(), 'yyyy-MM-dd');
+  const isToday = selectedDate === todayKey;
   const dateObj = parseISO(selectedDate);
   const entryDates = useMemo(() => new Set(entries.map((e) => e.date)), [entries]);
 
@@ -1077,9 +1081,10 @@ function WeekView({
   };
 
   // Load entry + summary whenever the week changes.
+  // A new load starts out loading.
+  useOnChange([year, week], () => setLoading(true));
   useEffect(() => {
     let alive = true;
-    setLoading(true);
     dirtyRef.current = false;
     (async () => {
       const [entry, summ] = await Promise.all([
@@ -1125,7 +1130,7 @@ function WeekView({
     onTextRef.current?.(v);
   };
 
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const today = useToday();
 
   const totalDone = summary?.days.reduce((acc, d) => acc + d.tasks_done, 0) ?? 0;
   const totalDue = summary?.days.reduce((acc, d) => acc + d.tasks_due + d.tasks_done, 0) ?? 0;
@@ -1548,6 +1553,7 @@ function CalendarGrid({
   onPick: (d: string) => void;
   onPickWeek: (year: number, week: number) => void;
 }) {
+  const today = useToday();
   // Mon-first grid: anchor on the Monday of the ISO week that contains
   // the 1st of the visible month, then walk forward in 7-day rows until
   // every day of the month is covered. The first column shows the
@@ -1559,8 +1565,8 @@ function CalendarGrid({
   const rows: Date[][] = [];
   for (let i = 0; i < allDays.length; i += 7) rows.push(allDays.slice(i, i + 7));
 
-  const todayISOYear = getISOWeekYear(new Date());
-  const todayISOWeek = getISOWeek(new Date());
+  const todayISOYear = getISOWeekYear(parseISO(today));
+  const todayISOWeek = getISOWeek(parseISO(today));
 
   return (
     <div className="grid grid-cols-8 gap-0.5">
@@ -1972,9 +1978,10 @@ function MonthView({
     qc.invalidateQueries({ queryKey: qk.tags.all });
   };
 
+  // A new load starts out loading.
+  useOnChange([year, month], () => setLoading(true));
   useEffect(() => {
     let alive = true;
-    setLoading(true);
     dirtyRef.current = false;
     (async () => {
       const [entry, summ] = await Promise.all([

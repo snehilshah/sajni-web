@@ -1,3 +1,4 @@
+import { parseISO } from 'date-fns';
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -8,6 +9,7 @@ import { Film, BookOpen, Tv, TrendingUp, Hash, Activity, Lightbulb } from '@/com
 import PageShell, { PageShellTabs } from '@/components/PageShell';
 import InsightsPanel from '@/pages/InsightsPage';
 import TagsPanel from '@/pages/TagsPage';
+import { useToday } from '@/hooks/use-today';
 
 const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WEEKDAY_LABELS = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
@@ -47,11 +49,12 @@ export default function AnalyticsPage() {
 
 function ActivityPanel() {
   const { data } = useAnalytics();
+  const todayIso = useToday();
 
   const heatmap = useMemo(() => {
     if (!data) return null;
     const map = new Map(data.activity_heatmap.map((d) => [d.date, d.count]));
-    const today = new Date();
+    const today = parseISO(todayIso);
     const start = new Date(today);
     start.setDate(start.getDate() - 364);
     start.setDate(start.getDate() - start.getDay()); // align to Sunday
@@ -89,7 +92,7 @@ function ActivityPanel() {
     const activeDays = data.activity_heatmap.filter((d) => d.count > 0).length;
 
     return { weeks, monthLabels, total, activeDays };
-  }, [data]);
+  }, [data, todayIso]);
 
   if (!data || !heatmap) {
     return (

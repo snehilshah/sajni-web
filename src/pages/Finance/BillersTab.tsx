@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format, parseISO } from 'date-fns';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -40,6 +40,7 @@ import { Money, MoneySign } from './Money';
 import { RowStatus, daysUntil } from './RowStatus';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions } from '@/components/editor-actions';
+import { useOnChange } from '@/hooks/use-on-change';
 
 interface Props {
   accounts: FinAccount[];
@@ -438,14 +439,14 @@ function PayPopover({ biller, onPaid, button }: { biller: FinBiller; onPaid: () 
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'record' | 'attach'>('record');
   const [amount, setAmount] = useState('');
-  const [paidDate, setPaidDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [paidDate, setPaidDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [busy, setBusy] = useState(false);
 
   // Attach mode: recent expenses, fetched on first open.
   const [recent, setRecent] = useState<FinTransaction[] | null>(null);
   const [picked, setPicked] = useState<Set<number>>(new Set());
 
-  useEffect(() => {
+  useOnChange([open, biller], () => {
     if (!open) return;
     setMode('record');
     // Bills ask for the actual amount (best guess = last paid, else estimate);
@@ -459,6 +460,9 @@ function PayPopover({ biller, onPaid, button }: { biller: FinBiller; onPaid: () 
     setAmount(guess > 0 ? String(Math.round(guess * 100) / 100) : '');
     setPaidDate(format(new Date(), 'yyyy-MM-dd'));
     setPicked(new Set());
+  });
+  useEffect(() => {
+    if (!open) return;
     finance
       .listTransactions({ type: biller.income ? 'income' : 'expense', limit: 20 })
       .then(setRecent)
@@ -1090,7 +1094,7 @@ function BillerDialog({
   const [kind, setKind] = useState<BillerKind>('subscription');
   const [amount, setAmount] = useState('');
   const [frequency, setFrequency] = useState<BillerFrequency>('monthly');
-  const [nextDueDate, setNextDueDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [nextDueDate, setNextDueDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [accountID, setAccountID] = useState<number | null>(null);
   const [categoryID, setCategoryID] = useState<number | null>(null);
   const [autoRenew, setAutoRenew] = useState(false);
@@ -1154,11 +1158,7 @@ function BillerDialog({
   const requestClose = () => editor.close(onClose);
 
   // Fills the form each time the dialog opens, or opens on another item.
-  const reset = useEffectEvent((v: BillerValues) => {
-    apply(v);
-    loadDraft(v);
-  });
-  useEffect(() => {
+  useOnChange([open, biller, initial], () => {
     if (!open) return;
     const v: BillerValues = biller
       ? billerValues(biller)
@@ -1195,8 +1195,9 @@ function BillerDialog({
             billDay: null,
             inParts: false,
           };
-    reset(v);
-  }, [open, biller, initial]);
+    apply(v);
+    loadDraft(v);
+  });
 
   const canSubmit = !invalid;
 

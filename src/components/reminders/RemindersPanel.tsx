@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { motion } from 'framer-motion';
@@ -58,6 +58,8 @@ import {
   Repeat,
   Trash2,
 } from '@/components/ui/icons';
+import { useToday } from '@/hooks/use-today';
+import { useOnChange } from '@/hooks/use-on-change';
 
 const FREQUENCIES = [
   { value: 'daily', label: 'Day' },
@@ -208,23 +210,24 @@ export default function RemindersPanel({ createSignal = 0, focusId }: { createSi
   const skip = useSkipReminder();
   const remove = useDeleteReminder();
   const removeHistory = useDeleteReminderHistory();
-  const handledFocus = useRef<number | undefined>(undefined);
+  const [handledFocus, setHandledFocus] = useState<number | undefined>(undefined);
 
-  useEffect(() => {
+  useOnChange([createSignal], () => {
     if (createSignal > 0) {
       setEditing(null);
       setCreating(true);
     }
-  }, [createSignal]);
+  });
 
-  useEffect(() => {
-    if (!focusId || handledFocus.current === focusId) return;
+  // A linked reminder opens once, when it's in the list.
+  useOnChange([focusId, reminders], () => {
+    if (!focusId || handledFocus === focusId) return;
     const item = reminders.find((candidate) => candidate.id === focusId);
     if (item) {
-      handledFocus.current = focusId;
+      setHandledFocus(focusId);
       setEditing(item);
     }
-  }, [focusId, reminders]);
+  });
 
   const groups = useMemo(() => groupReminders(reminders), [reminders]);
 
@@ -572,6 +575,7 @@ function ReminderRow({
   onSkip: () => void;
   onDelete: () => void;
 }) {
+  const today = useToday();
   const fireAt = item.next_occurrence ? new Date(item.next_occurrence.fire_at) : null;
   return (
     <div
@@ -593,7 +597,7 @@ function ReminderRow({
           <div className="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
             {fireAt && (
               <span className="shrink-0">
-                {format(fireAt, isSameDay(fireAt, new Date()) ? 'h:mm a' : 'EEE, MMM d, h:mm a')}
+                {format(fireAt, format(fireAt, 'yyyy-MM-dd') === today ? 'h:mm a' : 'EEE, MMM d, h:mm a')}
               </span>
             )}
             {item.recurrence.frequency && (
@@ -736,12 +740,12 @@ export function ReminderEditor({
   const requestClose = () => editor.close(() => onOpenChange(false));
   const handleOpenChange = (next: boolean) => (next ? onOpenChange(true) : requestClose());
 
-  useEffect(() => {
+  useOnChange([editing, open, loadDraft], () => {
     if (!open) return;
     const loaded = editing ? reminderDraft(editing) : emptyDraft();
     setDraft(loaded);
     loadDraft(loaded);
-  }, [editing, open, loadDraft]);
+  });
 
   const save = () => {
     if (editing) {

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { format, parseISO, differenceInDays } from 'date-fns';
 import { Plus, Trash2, Repeat } from '@/components/ui/icons';
@@ -23,6 +23,7 @@ import { DateBadge } from '@/components/ui/state-chip';
 import { Money, MoneySign } from './Money';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions } from '@/components/editor-actions';
+import { useOnChange } from '@/hooks/use-on-change';
 
 interface Props {
   accounts: FinAccount[];
@@ -331,11 +332,7 @@ function InvestmentDialog({
   const requestClose = () => editor.close(onClose);
 
   // Fills the form each time the dialog opens, or opens on another item.
-  const reset = useEffectEvent((v: InvestmentValues) => {
-    apply(v);
-    loadDraft(v);
-  });
-  useEffect(() => {
+  useOnChange([investment, open], () => {
     const v: InvestmentValues = investment
       ? investmentValues(investment)
       : {
@@ -353,8 +350,9 @@ function InvestmentDialog({
           autoDebit: false,
           nextDebitDate: '',
         };
-    reset(v);
-  }, [investment, open]);
+    apply(v);
+    loadDraft(v);
+  });
 
   const fixedDeposit = type === 'rd' || type === 'fd';
   const recurring = type === 'rd' || type === 'sip';

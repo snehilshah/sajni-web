@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format, formatDistanceToNow, parseISO } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -59,6 +59,7 @@ import { STATUS_LABELS, weekMondayKey, monthFirstKey } from './helpers';
 import { StepsEditor } from './TaskRow';
 import { RepeatPicker, repeats } from './RepeatPicker';
 import { TaskAttachments, imageFiles, pickImages, type AttachmentTile } from './TaskAttachments';
+import { useOnChange } from '@/hooks/use-on-change';
 
 export interface FormState {
   title: string;
@@ -364,19 +365,14 @@ export default function TaskFormDialog({
   // The dialog opens from the copy already on screen and the provider swaps
   // in the server's newer copy a moment later. That refresh reloads the form
   // only while nothing has been changed, so typing is never lost.
-  const changedRef = useRef(false);
-  useEffect(() => {
-    changedRef.current = editor.changed;
-  });
-  const loadedRef = useRef<number | null>(null);
-  useEffect(() => {
-    if (!open) loadedRef.current = null;
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    if (editing && loadedRef.current === editing.id && changedRef.current) return;
-    loadedRef.current = editing?.id ?? null;
+  const [loadedId, setLoadedId] = useState<number | null>(null);
+  useOnChange([open, editing, defaults, loadDraft], () => {
+    if (!open) {
+      setLoadedId(null);
+      return;
+    }
+    if (editing && loadedId === editing.id && editor.changed) return;
+    setLoadedId(editing?.id ?? null);
     if (editing) {
       const loaded: FormState = {
         title: editing.title,
@@ -402,9 +398,20 @@ export default function TaskFormDialog({
       };
       setForm(loaded);
       loadDraft(loaded);
-      setHistory([]);
-      setEvents([]);
-      setParent(null);
+    } else {
+      const fresh = { ...blank, ...defaults };
+      setForm(fresh);
+      loadDraft(fresh);
+    }
+    setHistory([]);
+    setEvents([]);
+    setParent(null);
+  });
+  // What the form shows around the task: its history, events, parent, and
+  // the tasks it could wait on.
+  useEffect(() => {
+    if (!open) return;
+    if (editing) {
       qc.fetchQuery({
         queryKey: qk.tasks.history(editing.id),
         queryFn: () => tasksApi.history(editing.id),
@@ -425,13 +432,6 @@ export default function TaskFormDialog({
           .then((p) => setParent({ id: p.id, title: p.title }))
           .catch(() => setParent(null));
       }
-    } else {
-      const fresh = { ...blank, ...defaults };
-      setForm(fresh);
-      loadDraft(fresh);
-      setHistory([]);
-      setEvents([]);
-      setParent(null);
     }
     qc.fetchQuery({
       queryKey: qk.tasks.list({ smart: 'all' }),
@@ -439,7 +439,7 @@ export default function TaskFormDialog({
     })
       .then(setBlockerTasks)
       .catch(() => setBlockerTasks([]));
-  }, [open, editing, defaults, qc, loadDraft]);
+  }, [open, editing, qc]);
 
   // Images: straight to the task when editing, held in the form when creating.
   const [uploading, setUploading] = useState(0);

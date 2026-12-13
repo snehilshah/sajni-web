@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Landmark,
@@ -35,6 +35,7 @@ import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions, SheetPrimary } from '@/components/editor-actions';
 import { useFinCardBills } from '@/queries/finance';
 import { CardSheet } from './CardBills';
+import { useOnChange } from '@/hooks/use-on-change';
 
 const typeIcon = (type: string) => {
   switch (type) {
@@ -71,9 +72,9 @@ export default function AccountsTab({ enabled, accounts, categories, savings: pa
   const [creating, setCreating] = useState(false);
   // Local copy so the bucket dialog can mutate without round-tripping every keystroke.
   const [savings, setSavings] = useState<FinSaving[]>(parentSavings);
-  useEffect(() => {
+  useOnChange([parentSavings], () => {
     setSavings(parentSavings);
-  }, [parentSavings]);
+  });
 
   // A card opens its bills and transactions (no Cards tab).
   const cardBills = useFinCardBills(enabled).data ?? [];
@@ -402,11 +403,7 @@ function AccountDialog({
   const requestClose = () => draft.close(onClose);
 
   // Fills the form each time the dialog opens, or opens on another item.
-  const reset = useEffectEvent((v: AccountValues) => {
-    apply(v);
-    loadDraft(v);
-  });
-  useEffect(() => {
+  useOnChange([account, open], () => {
     const v: AccountValues = account
       ? accountValues(account)
       : {
@@ -425,8 +422,9 @@ function AccountDialog({
           color: ACCOUNT_COLORS[0],
           archived: false,
         };
-    reset(v);
-  }, [account, open]);
+    apply(v);
+    loadDraft(v);
+  });
 
   const save = async () => {
     if (account) {
@@ -754,9 +752,9 @@ function SavingsDialog({
   const [editing, setEditing] = useState<FinSaving | null>(null);
   const [list, setList] = useState<FinSaving[]>(savings);
 
-  useEffect(() => {
+  useOnChange([savings], () => {
     setList(savings);
-  }, [savings]);
+  });
 
   if (!account) return null;
 

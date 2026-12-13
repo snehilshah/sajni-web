@@ -7,6 +7,7 @@ import { useMissedTasks, useRescheduleTask, useScratchTask, useUpdateTask } from
 import type { Task } from '@/types';
 import { monthFirstKey, weekMondayKey } from './helpers';
 import TaskScopeBadge from './TaskScopeBadge';
+import { useToday } from '@/hooks/use-today';
 
 function dueAgo(due: string) {
   try {
@@ -37,7 +38,7 @@ export default function MissedBanner() {
   const updateTask = useUpdateTask();
   const scratch = useScratchTask();
   const [open, setOpen] = useState(false);
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const today = useToday();
 
   // Any in-flight mutation locks the controls so a row can't be double-acted.
   const busy = reschedule.isPending || updateTask.isPending || scratch.isPending;

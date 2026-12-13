@@ -8,6 +8,7 @@ import PlacesGrid from '@/components/places-grid';
 import { MorphingPopover } from '@/components/motion/morphing-popover';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
+import { useOnChange } from '@/hooks/use-on-change';
 
 // Content clearance for the floating chrome: pills are FIXED islands, so
 // page scrollers pad their tops to start below them. Desktop stacks
@@ -23,10 +24,7 @@ export function useOwnScrolled(ref: React.RefObject<HTMLDivElement | null>, enab
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    if (!enabled) {
-      setScrolled(false);
-      return;
-    }
+    if (!enabled) return;
     const el = ref.current;
     if (!el) return;
     let raf = 0;
@@ -48,7 +46,7 @@ export function useOwnScrolled(ref: React.RefObject<HTMLDivElement | null>, enab
     };
   }, [ref, enabled]);
 
-  return scrolled;
+  return enabled && scrolled;
 }
 
 const CHROME_TWEEN = { duration: 0.3, ease: [0.2, 0, 0, 1] } as const;
@@ -97,12 +95,10 @@ export function PageChrome({
   const { scrolled } = useNavChrome();
   const [placesOpen, setPlacesOpen] = useState(false);
 
-  useEffect(() => {
-    setPlacesOpen(false);
-  }, [pathname]);
-  useEffect(() => {
+  useOnChange([pathname], () => setPlacesOpen(false));
+  useOnChange([scrolled], () => {
     if (!scrolled) setPlacesOpen(false);
-  }, [scrolled]);
+  });
 
   const divider = scrolled ? (
     <span className="h-5 w-px shrink-0 bg-[hsl(var(--outline-variant))]" aria-hidden="true" />

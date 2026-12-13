@@ -78,7 +78,7 @@ export default function TodayPage() {
     return () => reportScrolled(false);
   }, [scrolledPast, reportScrolled]);
 
-  const [hour, setHour] = useState(new Date().getHours());
+  const [hour, setHour] = useState(() => new Date().getHours());
   const [capture, setCapture] = useState('');
   const [captureKind, setCaptureKind] = useState<CaptureKind>('memo');
   const [saving, setSaving] = useState(false);
@@ -134,7 +134,7 @@ export default function TodayPage() {
   const habitWeek = (() => {
     const week: Record<number, boolean[]> = {};
     if (habitsList.length === 0) return week;
-    const todayDate = new Date();
+    const todayDate = parseISO(today);
     const monday = new Date(todayDate);
     monday.setDate(monday.getDate() - ((todayDate.getDay() + 6) % 7));
     const dayKeys: string[] = [];
@@ -178,9 +178,9 @@ export default function TodayPage() {
   // The "echo" — a memo from 3+ days ago we surface.
   const echo = useMemo(() => {
     if (recentMemos.length === 0) return null;
-    const cutoff = new Date().getTime() - 3 * 24 * 60 * 60 * 1000;
+    const cutoff = parseISO(today).getTime() - 3 * 24 * 60 * 60 * 1000;
     return [...recentMemos].reverse().find((m) => new Date(m.created_at).getTime() < cutoff) || null;
-  }, [recentMemos]);
+  }, [recentMemos, today]);
 
   // Journal prompt — we don't have an AI prompt service yet, so we
   // either show a continuation hint based on yesterday's entry or a
@@ -221,7 +221,7 @@ export default function TodayPage() {
   };
 
   const isMobile = useIsMobile();
-  const dateLabel = format(new Date(), 'EEEE, MMMM d');
+  const dateLabel = format(parseISO(today), 'EEEE, MMMM d');
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">

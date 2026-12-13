@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { parseISO } from 'date-fns';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { inkOn } from '@/lib/ink';
 
 /** Habit names stay short enough to sit in one pill (API enforces too). */
@@ -40,6 +41,7 @@ import { Check, ChevronLeft, ChevronRight, Plus, Trash2 } from '@/components/ui/
 import PageShell, { PageShellTabs } from '@/components/PageShell';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions } from '@/components/editor-actions';
+import { useToday } from '@/hooks/use-today';
 
 const SWATCHES = ['#2D5A4F', '#7C9A92', '#C49A6C', '#A14B4F', '#4F6FA1', '#8B6FA1', '#7A7A7A'];
 const FREQUENCIES: HabitFrequency[] = ['daily', 'weekly', 'fortnightly', 'monthly'];
@@ -68,7 +70,8 @@ const INITIAL_OFFSETS: Offsets = {
 export default function HabitsPage() {
   const navigate = useNavigate();
   const { data: habitsList = [], isLoading } = useHabits();
-  const today = useMemo(() => new Date(), []);
+  const todayIso = useToday();
+  const today = useMemo(() => parseISO(todayIso), [todayIso]);
   const todayKey = dateKey(today);
   const [offsets, setOffsets] = useState<Offsets>(INITIAL_OFFSETS);
 
@@ -110,31 +113,30 @@ export default function HabitsPage() {
   });
   const closeForm = () => editor.close(() => setShowForm(false));
   const loadDraft = editor.load;
-  const openEdit = useCallback(
-    (habit: Habit) => {
-      const v: HabitForm = { name: habit.name, frequency: habit.frequency, color: habit.color };
-      setEditing(habit);
-      setForm(v);
-      loadDraft(v);
-      setShowForm(true);
-    },
-    [loadDraft],
-  );
+  const openEdit = (habit: Habit) => {
+    const v: HabitForm = { name: habit.name, frequency: habit.frequency, color: habit.color };
+    setEditing(habit);
+    setForm(v);
+    loadDraft(v);
+    setShowForm(true);
+  };
 
   const [searchParams, setSearchParams] = useSearchParams();
   const focusId = searchParams.get('focus');
-  const focusHandled = useRef<string | null>(null);
-
+  // A linked habit (`?focus=`) opens once it's in the list, then leaves the URL.
+  const [focusHandled, setFocusHandled] = useState<string | null>(null);
+  const focusHabit =
+    focusId && focusHandled !== focusId ? habitsList.find((item) => String(item.id) === focusId) : undefined;
+  if (focusHabit) {
+    setFocusHandled(focusId);
+    openEdit(focusHabit);
+  }
   useEffect(() => {
-    if (!focusId || focusHandled.current === focusId) return;
-    const habit = habitsList.find((item) => String(item.id) === focusId);
-    if (!habit) return;
-    focusHandled.current = focusId;
-    openEdit(habit);
+    if (!focusId || focusHandled !== focusId) return;
     const next = new URLSearchParams(searchParams);
     next.delete('focus');
     setSearchParams(next, { replace: true });
-  }, [focusId, habitsList, openEdit, searchParams, setSearchParams]);
+  }, [focusId, focusHandled, searchParams, setSearchParams]);
 
   const openCreate = () => {
     const v: HabitForm = { name: '', frequency: 'daily', color: SWATCHES[0] };

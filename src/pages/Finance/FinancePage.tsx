@@ -3,7 +3,7 @@ import { useSessionState } from '@/lib/sessionState';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { format, startOfMonth, subMonths } from 'date-fns';
+import { format, startOfMonth, subMonths, parseISO } from 'date-fns';
 import {
   ChartColumn,
   Landmark,
@@ -54,6 +54,8 @@ import { Button } from '@/components/ui/button';
 import { ToggleButton } from '@/components/ui/toggle-button';
 import PageShell, { PageShellTabs } from '@/components/PageShell';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useToday } from '@/hooks/use-today';
+import { useOnChange } from '@/hooks/use-on-change';
 
 /** Server-side max for GET /finance/transactions. */
 const TXN_LIMIT = 1000;
@@ -107,9 +109,9 @@ export default function FinancePage() {
   // Each data set turns on when the first tab that needs it is visited, then
   // stays cached. This keeps the first tab from hydrating hidden tabs.
   const [activated, setActivated] = useState<Set<string>>(() => new Set([active]));
-  useEffect(() => {
+  useOnChange([active], () => {
     setActivated((prev) => (prev.has(active) ? prev : new Set(prev).add(active)));
-  }, [active]);
+  });
   const want = (k: string) => activated.has(k);
   const wantAny = (...tabs: TabId[]) => tabs.some((id) => want(id));
 
@@ -122,10 +124,11 @@ export default function FinancePage() {
   // complete one. TXN_LIMIT is the server's max and only a backstop; if it is
   // ever hit, TransactionsTab drops its oldest (provably partial) day.
   const [monthsBack, setMonthsBack] = useSessionState('fin:monthsBack', 2);
+  const today = useToday();
   const txnParams = useMemo(() => {
-    const from = format(startOfMonth(subMonths(new Date(), monthsBack)), 'yyyy-MM-dd');
+    const from = format(startOfMonth(subMonths(parseISO(today), monthsBack)), 'yyyy-MM-dd');
     return slateFilter === null ? { from, limit: TXN_LIMIT } : { from, limit: TXN_LIMIT, slate_id: slateFilter };
-  }, [slateFilter, monthsBack]);
+  }, [slateFilter, monthsBack, today]);
 
   const accountsQ = useFinAccounts(wantAny('accounts', 'transactions', 'lends', 'billers', 'investments'));
   const categoriesQ = useFinCategories(wantAny('accounts', 'transactions', 'budgets', 'billers'));

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useState } from 'react';
 
 import { EditActions, SheetPrimary } from '@/components/editor-actions';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,7 @@ import { useCreatePlan, useDeletePlan, usePlans } from '@/queries/plans';
 import { useQueryClient } from '@tanstack/react-query';
 import { qk } from '@/queries/keys';
 import type { Plan, PlanInput } from '@/types';
+import { useOnChange } from '@/hooks/use-on-change';
 
 const SWATCHES = ['#2D5A4F', '#7C9A92', '#C49A6C', '#A14B4F', '#4F6FA1', '#8B6FA1', '#7A7A7A'];
 const WEEKDAYS = [
@@ -109,12 +110,12 @@ export function PlansManager({
   });
   const loadDraft = editor.load;
 
-  useEffect(() => {
+  useOnChange([open, initialId], () => {
     if (open) setView(initialId);
-  }, [open, initialId]);
+  });
   // Load once per opened plan; later list refetches mustn't reset typing.
   const editingId = editing?.id ?? null;
-  const loadPlan = useEffectEvent(() => {
+  useOnChange([view, editingId, loadDraft], () => {
     if (view === 'new') {
       const blank = emptyDraft();
       setDraft(blank);
@@ -127,7 +128,6 @@ export function PlansManager({
     setDraft(loaded);
     loadDraft(loaded);
   });
-  useEffect(() => loadPlan(), [view, editingId, loadDraft]);
 
   const back = () => editor.close(() => setView(null));
   const requestClose = () => editor.close(() => onOpenChange(false));

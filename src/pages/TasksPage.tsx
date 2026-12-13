@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { addDays, format, parseISO, startOfWeek } from 'date-fns';
 import { useQueryClient } from '@tanstack/react-query';
@@ -59,6 +59,7 @@ import { FinishOverlay, useFinishTask } from '@/components/tasks/finish';
 import { SplitButton } from '@/components/ui/split-button';
 import { lazyPage } from '@/lib/lazyPage';
 import { readLocal } from '@/lib/storage';
+import { useToday } from '@/hooks/use-today';
 
 type ViewMode = 'list' | 'board';
 
@@ -66,6 +67,7 @@ const VIEW_KEY = 'sajni:tasks:view';
 
 export default function TasksPage() {
   const qc = useQueryClient();
+  const nextMonday = addDays(startOfWeek(parseISO(useToday()), { weekStartsOn: 1 }), 7);
   // The list or smart view picked, kept for this session (lib/sessionState).
   const [selection, setSelection] = useSessionState<Selection>('tasks:selection', { kind: 'smart', smart: 'my_day' });
   const [viewMode, setViewMode] = useState<ViewMode>(() => (readLocal(VIEW_KEY) as ViewMode) || 'list');
@@ -139,19 +141,23 @@ export default function TasksPage() {
   const focusId = searchParams.get('focus');
   const activeTab =
     searchParams.get('tab') === 'reminders' ? 'reminders' : searchParams.get('tab') === 'planner' ? 'planner' : 'tasks';
-  const focusHandled = useRef<string | null>(null);
+  // A linked task (`?focus=`) opens once it's in the list, then leaves the URL.
+  const [focusHandled, setFocusHandled] = useState<string | null>(null);
+  const focusTask =
+    activeTab === 'tasks' && focusId && focusHandled !== focusId
+      ? tasksList.find((x) => String(x.id) === focusId)
+      : undefined;
+  if (focusTask) {
+    setFocusHandled(focusId);
+    setEditingTask(focusTask);
+    setShowForm(true);
+  }
   useEffect(() => {
-    if (activeTab !== 'tasks' || !focusId || focusHandled.current === focusId) return;
-    const inList = tasksList.find((x) => String(x.id) === focusId);
-    if (inList) {
-      focusHandled.current = focusId;
-      setEditingTask(inList);
-      setShowForm(true);
-      const next = new URLSearchParams(searchParams);
-      next.delete('focus');
-      setSearchParams(next, { replace: true });
-    }
-  }, [activeTab, focusId, tasksList, searchParams, setSearchParams]);
+    if (!focusId || focusHandled !== focusId) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('focus');
+    setSearchParams(next, { replace: true });
+  }, [focusId, focusHandled, searchParams, setSearchParams]);
 
   // Scratched (abandoned) tasks are neither open nor done: their own
   // collapsible group, so the open list stays clean.
@@ -462,8 +468,8 @@ export default function TasksPage() {
             mode="single"
             fixedWeeks
             weekStartsOn={1}
-            defaultMonth={addDays(startOfWeek(new Date(), { weekStartsOn: 1 }), 7)}
-            disabled={{ before: addDays(startOfWeek(new Date(), { weekStartsOn: 1 }), 7) }}
+            defaultMonth={nextMonday}
+            disabled={{ before: nextMonday }}
             onSelect={(d) => {
               if (!d || !pickDue) return;
               moveOnBoard.mutate({

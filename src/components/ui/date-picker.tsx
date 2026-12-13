@@ -5,6 +5,7 @@ import { format, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useToday } from '@/hooks/use-today';
 
 /**
  * M3 outlined date field. Drop-in replacement for `<Input type="date" />`.
@@ -59,7 +60,8 @@ export function DatePicker({
   const fieldId = id ?? generatedId;
   const [open, setOpen] = React.useState(false);
   const selected = isoToDate(value);
-  const year = withYear || (selected && selected.getFullYear() !== new Date().getFullYear()) ? ' yyyy' : '';
+  const today = useToday();
+  const year = withYear || (selected && selected.getFullYear() !== Number(today.slice(0, 4))) ? ' yyyy' : '';
   const display = selected ? format(selected, showWeekday ? 'EEE, d MMM' + year : 'd MMM yyyy') : placeholder;
 
   return (

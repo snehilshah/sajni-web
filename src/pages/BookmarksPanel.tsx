@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { formatDistanceToNowStrict, parseISO } from 'date-fns';
 import { toast } from 'sonner';
@@ -37,6 +37,7 @@ import {
   MonitorPlay,
   BookmarkPlus,
 } from '@/components/ui/icons';
+import { useOnChange } from '@/hooks/use-on-change';
 
 // Pretty names for hosts whose favicon alone isn't label enough. Everything
 // else shows its fetched site_name or bare host — the favicon carries the
@@ -154,9 +155,9 @@ export default function BookmarksPanel({
 
   // Page-level "Add" button lives in MediaPage's PageShell; it pokes this
   // counter instead of the panel owning a second button.
-  useEffect(() => {
+  useOnChange([addSignal], () => {
     if (addSignal > 0) openForm();
-  }, [addSignal, openForm]);
+  });
 
   const visible = useMemo(() => {
     // The optimistic archive/restore patch flips `archived` in the cache before

@@ -40,6 +40,8 @@ import { TxnFiltersDialog, TXN_TYPE_FILTERS } from './TxnFilters';
 import TransactionDialog, { txnSplits } from './TransactionDialog';
 import SlateDialog from './SlateDialog';
 import { EditLendDialog, EditRepaymentDialog, paymentFromTxn, type Payment } from './LendsTab';
+import { useToday } from '@/hooks/use-today';
+import { useOnChange } from '@/hooks/use-on-change';
 
 /** Types that take a category; the rest (transfers, lends) never do. */
 
@@ -242,12 +244,12 @@ export default function TransactionsTab({
   const [newSlate, setNewSlate] = useState(false);
   const [sweeping, setSweeping] = useState(false);
 
-  useEffect(() => {
+  useOnChange([sheetRequest], () => {
     if (!sheetRequest) return;
     setCreateKind(sheetRequest.kind);
     setCreatePerson(sheetRequest.person);
     setCreating(true);
-  }, [sheetRequest]);
+  });
 
   // Optimistic edits (esp. account switches). Keyed by txn id, layered over the
   // parent's list so a row updates the instant you save — no wait for reload,
@@ -325,10 +327,11 @@ export default function TransactionsTab({
   // `truncated` means the server capped the result, so the oldest day present
   // is mid-day and its totals would be wrong. Drop it rather than show a
   // figure that looks authoritative and isn't.
+  const today = useToday();
   const days = useMemo(() => {
-    const all = buildLedger(filtered, format(new Date(), 'yyyy-MM-dd'));
+    const all = buildLedger(filtered, today);
     return truncated ? all.slice(0, -1) : all;
-  }, [filtered, truncated]);
+  }, [filtered, truncated, today]);
 
   // Selection is WYSIWYG: anything the filters hide is dropped, so the count in
   // the action bar always matches what the user can see and check.

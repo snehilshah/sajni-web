@@ -61,6 +61,7 @@ import {
 } from '@/queries/events';
 import type { TrackedEvent, TrackedEventEntry, TrackedEventTrendPoint } from '@/types';
 import { readLocal, writeLocal } from '@/lib/storage';
+import { useOnChange } from '@/hooks/use-on-change';
 
 const COLORS = ['#2D5A4F', '#4F6FA1', '#8B6FA1', '#A14B4F', '#C0783C', '#5E7C3A', '#7A7A7A'];
 const ICONS = {
@@ -650,11 +651,11 @@ function EventTrends({ event }: { event: TrackedEvent }) {
   const { data, isLoading } = useEventTrends(event.id);
   const [variableId, setVariableId] = useState('');
 
-  useEffect(() => {
+  useOnChange([event.variables, variableId], () => {
     if (!event.variables.some((item) => String(item.id) === variableId)) {
       setVariableId(event.variables[0] ? String(event.variables[0].id) : '');
     }
-  }, [event.variables, variableId]);
+  });
 
   if (isLoading || !data) {
     return <Skeleton className="h-80 rounded-[28px]" />;
@@ -895,7 +896,14 @@ function EventEditor({
   const loadDraft = editor.load;
   const requestClose = () => editor.close(() => onOpenChange(false));
 
+  // The variables as saved, for telling edits from new ones on save.
   useEffect(() => {
+    if (value && value !== 'new')
+      savedVariables.current = new Map(
+        value.variables.map((variable) => [variable.id, { name: variable.name, unit: variable.unit }]),
+      );
+  }, [value]);
+  useOnChange([value, loadDraft], () => {
     if (value === 'new') {
       const blank = { ...EMPTY_EVENT, variables: [] };
       setDraft(blank);
@@ -912,13 +920,10 @@ function EventEditor({
           unit: variable.unit,
         })),
       };
-      savedVariables.current = new Map(
-        value.variables.map((variable) => [variable.id, { name: variable.name, unit: variable.unit }]),
-      );
       setDraft(loaded);
       loadDraft(loaded);
     }
-  }, [value, loadDraft]);
+  });
 
   async function save() {
     if (editing) {
@@ -1222,7 +1227,7 @@ function EntryEditor({
   const loadDraft = editor.load;
   const requestClose = () => editor.close(() => onOpenChange(false));
 
-  useEffect(() => {
+  useOnChange([entry, value, loadDraft], () => {
     if (!value) return;
     const parts = localDateTimeParts(entry?.occurred_at);
     const loaded = {
@@ -1236,7 +1241,7 @@ function EntryEditor({
     setNote(loaded.note);
     setValues(loaded.values);
     loadDraft(loaded);
-  }, [entry, value, loadDraft]);
+  });
 
   async function save() {
     if (entry) {

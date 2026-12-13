@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { format, parseISO } from 'date-fns';
 import { Bell, Trash2, Sparkles, Plus, X, Repeat } from '@/components/ui/icons';
 
@@ -44,6 +44,7 @@ import { CategoryChips, CategoryPill } from './CategoryChips';
 import { Money } from './Money';
 import { formatMoney, txnAtToParts, partsToTxnAt, subMoney, sumMoney } from './utils';
 import { SplitFields, computeSplit, emptySplit, isAllTheirs, splitNames, type SplitState } from './SplitFields';
+import { useOnChange } from '@/hooks/use-on-change';
 
 // The add/edit sheet for personal-ledger transactions. Five things are always
 // there (kind, amount, title, account + date, category); everything optional
@@ -166,7 +167,7 @@ export default function TransactionDialog({
   // Slate the txn files under; '0' = Plain. There is no active-slate mode:
   // everything is normal life until the user says otherwise.
   const [slateId, setSlateId] = useState('0');
-  const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [date, setDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [time, setTime] = useState('');
   // Add-ons that are on; the one just added takes focus.
   const [addons, setAddons] = useState<Set<Addon>>(new Set());
@@ -186,11 +187,13 @@ export default function TransactionDialog({
   // Once the user picks a category by hand we stop auto-overwriting it,
   // even if they keep editing the title afterward.
   const userPickedCategoryRef = useRef(false);
-  // Render-time mirror of the ref. The ref stays the source of truth for the
-  // async infer guards below (they need the synchronous latest value mid-flight);
-  // this state exists only because the React Compiler forbids reading a ref
-  // during render (the "auto" hint at the Category field reads it).
+  // The state is what render reads (the "auto" hint at the Category field);
+  // the ref mirrors it for the async infer guards below, which need the latest
+  // value mid-flight. The React Compiler forbids reading a ref during render.
   const [userPickedCategory, setUserPickedCategory] = useState(false);
+  useEffect(() => {
+    userPickedCategoryRef.current = userPickedCategory;
+  }, [userPickedCategory]);
   const inferTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const peopleQ = useFinLendPeople(open);
@@ -351,10 +354,10 @@ export default function TransactionDialog({
   // Every close path (Esc, backdrop, ×, Cancel): with changes, warn first.
   const requestClose = () => editor.close(onClose);
 
-  // Seeds the form. It reads accounts/slates only for defaults, so it's an
-  // effect event: a background refetch hands back new arrays, and re-running
-  // on those would wipe whatever the user has typed into an open dialog.
-  const reset = useEffectEvent(() => {
+  // Seeds the form when the dialog opens. It reads accounts/slates only for
+  // defaults, so they aren't deps: a background refetch hands back new arrays,
+  // and re-seeding on those would wipe whatever the user has typed.
+  useOnChange([txn, open, defaultSlateId, initialType, initialPerson, loadDraft], () => {
     setErrors({});
     setJustAdded(null);
     setPerson('');
@@ -374,8 +377,7 @@ export default function TransactionDialog({
       if (txn.note) on.add('note');
       if (slates.find((p) => p.id === txn.slate_id && !p.is_plain)) on.add('slate');
       setAddons(on);
-      userPickedCategoryRef.current = true; // editing — treat existing pick as user's
-      setUserPickedCategory(true);
+      setUserPickedCategory(true); // editing — treat existing pick as user's
     } else {
       const lend = initialType === 'lend';
       const settle = initialType === 'settle';
@@ -420,12 +422,9 @@ export default function TransactionDialog({
         setDate(p.date);
         setTime(p.time);
       }
-      userPickedCategoryRef.current = false;
       setUserPickedCategory(false);
     }
   });
-  // The reset belongs to "the dialog opened", not "the data changed".
-  useEffect(() => reset(), [txn, open, defaultSlateId, initialType, initialPerson, loadDraft]);
 
   // A refund files under an expense category: it nets off that spending.
   const categoryKind = type === 'income' && !isRefund ? 'income' : 'expense';
@@ -435,11 +434,11 @@ export default function TransactionDialog({
   // Salary accounts are the natural landing spot for income — when the user
   // flips a fresh entry to "income", default the deposit-to account to a
   // salary account if one exists. They can still pick another.
-  useEffect(() => {
+  useOnChange([type, txn, accounts], () => {
     if (txn || type !== 'income') return;
     const sal = accounts.find((a) => a.type === 'salary');
     if (sal) setAccountId(String(sal.id));
-  }, [type, txn, accounts]);
+  });
 
   // Debounced AI category inference. Fires when the user types a title
   // on a NEW transaction (not edit), as long as they haven't picked a
@@ -448,13 +447,9 @@ export default function TransactionDialog({
   useEffect(() => {
     if (txn) return; // edit mode — don't auto-pick
     if (type === 'transfer' || allTheirs) return; // neither has a category
-    if (userPickedCategoryRef.current) return; // user took the wheel
+    if (userPickedCategory) return; // user took the wheel
     const title = description.trim();
-    if (title.length < 3) {
-      // avoid noise / 1-letter spam
-      setInferring(false);
-      return;
-    }
+    if (title.length < 3) return; // avoid noise / 1-letter spam
     if (inferTimer.current) clearTimeout(inferTimer.current);
     // Adaptive debounce: short strings settle fast, long sentences wait
     // longer so we don't fire a categorize call for every keystroke mid-word.
@@ -473,7 +468,7 @@ export default function TransactionDialog({
     return () => {
       if (inferTimer.current) clearTimeout(inferTimer.current);
     };
-  }, [description, type, txn, allTheirs, categoryKind]);
+  }, [description, type, txn, allTheirs, categoryKind, userPickedCategory]);
 
   // Switching kind drops add-ons that don't belong to the new kind.
   const switchType = (t: TxnKind) => {
@@ -1358,7 +1353,7 @@ export default function TransactionDialog({
               <Field
                 label={splitOn || existingSplits.length ? 'Category of your part' : 'Category'}
                 hint={
-                  inferring ? (
+                  inferring && description.trim().length >= 3 ? (
                     <span className="inline-flex items-center gap-1.5 text-xs tracking-normal text-muted-foreground normal-case">
                       <M3CookieLoader size="xs" tone="primary" />
                       Sajni is picking…

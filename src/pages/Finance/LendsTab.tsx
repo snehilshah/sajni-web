@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
 import { ArrowUpRight, Bell, Check, ChevronDown, Receipt, RotateCcw, Trash2 } from '@/components/ui/icons';
@@ -35,6 +35,7 @@ import { Money, MoneySign } from './Money';
 import { TowardPicker, PersonField } from './TransactionDialog';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions, SheetPrimary } from '@/components/editor-actions';
+import { useOnChange } from '@/hooks/use-on-change';
 
 interface Props {
   accounts: FinAccount[];
@@ -687,7 +688,7 @@ function ForgiveDialog({
   const [time, setTime] = useState('12:00');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
-  useEffect(() => {
+  useOnChange([person], () => {
     if (!person) return;
     const now = txnAtToParts(new Date().toISOString());
     setAmount(String(person.outstanding));
@@ -696,7 +697,7 @@ function ForgiveDialog({
     setDate(now.date);
     setTime(now.time);
     setNote('');
-  }, [person]);
+  });
   const value = Number(amount) || 0;
   const owed = person?.outstanding ?? 0;
   const bad = value <= 0 || value > owed;
@@ -896,15 +897,12 @@ export function EditLendDialog({
   const loadDraft = editor.load;
   const requestClose = () => editor.close(onClose);
   // Fills the form each time the dialog opens, or opens on another item.
-  const reset = useEffectEvent((v: LendValues) => {
+  useOnChange([lend], () => {
+    if (!lend) return;
+    const v = lendValues(lend);
     apply(v);
     loadDraft(v);
   });
-  useEffect(() => {
-    if (!lend) return;
-    const v = lendValues(lend);
-    reset(v);
-  }, [lend]);
   const remove = async () => {
     if (!lend) return;
     const ask =
@@ -1163,15 +1161,12 @@ export function EditRepaymentDialog({
   const loadDraft = editor.load;
   const requestClose = () => editor.close(onClose);
   // Fills the form each time the dialog opens, or opens on another item.
-  const reset = useEffectEvent((v: RepaymentValues) => {
+  useOnChange([payment], () => {
+    if (!payment) return;
+    const v = repaymentValues(payment);
     apply(v);
     loadDraft(v);
   });
-  useEffect(() => {
-    if (!payment) return;
-    const v = repaymentValues(payment);
-    reset(v);
-  }, [payment]);
   const unmark = async () => {
     if (!payment) return;
     if (

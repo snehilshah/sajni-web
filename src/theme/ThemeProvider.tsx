@@ -4,6 +4,7 @@ import { themes as themesApi, type UserTheme } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import { customThemeStylesheet } from './applyM3';
 import { DEFAULT_PRESET, normalizePreset, type PresetId } from './presets';
+import { useOnChange } from '@/hooks/use-on-change';
 
 const THEME_KEY = 'sajni:theme';
 const MODE_KEY = 'sajni:mode';
@@ -252,13 +253,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Signed out: drop the account's theme.
+  useOnChange([loading, userID], () => {
+    if (loading || userID) return;
+    setAction(null);
+    setActive(null);
+  });
   useEffect(() => {
     if (loading) return;
     if (!userID) {
       ++selectionVersion.current;
       actionLock.current = false;
-      setAction(null);
-      setActive(null);
       return;
     }
     void refresh().catch(console.error);

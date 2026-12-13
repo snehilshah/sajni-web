@@ -102,7 +102,7 @@ function CategoryPanel({ month, id }: { month: string; id: number }) {
   const c = q.data;
   const compact = useCompactMoney();
   const navigate = useNavigate();
-  const monthName = format(parse(month, 'yyyy-MM', new Date()), 'MMMM');
+  const monthName = format(parseISO(`${month}-01`), 'MMMM');
   const compare = c && !c.early && c.usual !== null;
   const bars = (c?.months ?? []).map((m) => ({
     ...m,

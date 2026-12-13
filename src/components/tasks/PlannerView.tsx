@@ -131,7 +131,6 @@ export default function PlannerView({ onCreateTask, onEditTask }: Props) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!hideDone) return;
-    setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, [hideDone]);
@@ -364,6 +363,7 @@ export default function PlannerView({ onCreateTask, onEditTask }: Props) {
           onClick={() => {
             const next = !hideDone;
             setHideDone(next);
+            if (next) setNow(Date.now());
             try {
               localStorage.setItem(HIDE_DONE_KEY, String(next));
             } catch {}

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { format, getDay, parse, subMonths } from 'date-fns';
+import { format, getDay, parse, subMonths, parseISO } from 'date-fns';
 import {
   Bar,
   BarChart,
@@ -196,7 +196,7 @@ export function DayByDay({ data, onDay }: { data: FinAnalytics; onDay: (day: num
     [data.days, data.cumulative, showRec, top],
   );
   const hasLast = data.cumulative.some((p) => p.last > 0);
-  const lastName = format(subMonths(parse(data.month, 'yyyy-MM', new Date()), 1), 'MMMM');
+  const lastName = format(subMonths(parseISO(`${data.month}-01`), 1), 'MMMM');
 
   const tip = ({ active, label }: TipProps) => {
     if (!active || label === undefined) return null;

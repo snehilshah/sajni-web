@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Plus, Pencil, Trash2, Check, X } from '@/components/ui/icons';
 
 import { finance, type FinCategory } from '@/api';
@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogSheetHeader } from '@/components/ui/dialog
 import { toast } from 'sonner';
 import { ACCOUNT_COLORS } from './utils';
 import { CategoryPill } from './CategoryChips';
+import { useOnChange } from '@/hooks/use-on-change';
 
 /**
  * Shared add / rename / recolor / delete UI for transaction & budget
@@ -31,9 +32,9 @@ export default function CategoryManager({
 }) {
   const [kind, setKind] = useState<'expense' | 'income'>('expense');
   const [list, setList] = useState<FinCategory[]>(categories);
-  useEffect(() => {
+  useOnChange([categories], () => {
     setList(categories);
-  }, [categories]);
+  });
 
   const shown = useMemo(() => list.filter((c) => c.kind === kind), [list, kind]);
 

@@ -1,24 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 // True while the on-screen keyboard is (very likely) up: the visual
 // viewport is meaningfully shorter than the layout viewport. Used to
 // slide the mobile bottom dock out of the way while typing.
 const KEYBOARD_MIN_PX = 140;
 
+function subscribe(onChange: () => void) {
+  const vv = window.visualViewport;
+  vv?.addEventListener('resize', onChange);
+  return () => vv?.removeEventListener('resize', onChange);
+}
+
+const keyboardUp = () => {
+  const vv = window.visualViewport;
+  return !!vv && window.innerHeight - vv.height > KEYBOARD_MIN_PX;
+};
+const never = () => false;
+const noSubscribe = () => () => {};
+
 export function useKeyboardOpen(enabled = true) {
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!enabled || !vv) {
-      setOpen(false);
-      return;
-    }
-    const update = () => setOpen(window.innerHeight - vv.height > KEYBOARD_MIN_PX);
-    update();
-    vv.addEventListener('resize', update);
-    return () => vv.removeEventListener('resize', update);
-  }, [enabled]);
-
-  return open;
+  return useSyncExternalStore(enabled ? subscribe : noSubscribe, enabled ? keyboardUp : never, never);
 }

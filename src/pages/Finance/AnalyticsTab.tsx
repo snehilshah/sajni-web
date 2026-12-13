@@ -25,6 +25,7 @@ import { Money, MoneySign } from './Money';
 import { RowStatus, daysUntil } from './RowStatus';
 import { Stat, StatGroup } from './StatGroup';
 import { useFinanceFormatters } from './useFinancePrivacy';
+import { useToday } from '@/hooks/use-today';
 
 // Finance → Analytics: one month at a time (approved mock:
 // finance/mocks/analytics-v2.html). Spending splits into recurring (linked
@@ -226,7 +227,7 @@ function Report({ data, onMonth }: { data: FinAnalytics; onMonth: (m: string) =>
                 <thead>
                   <tr className="text-xs text-muted-foreground [&>th]:px-2 [&>th]:py-2 [&>th]:text-right [&>th]:font-medium">
                     <th className="!text-left">Category</th>
-                    <th>{format(parse(data.month, 'yyyy-MM', new Date()), 'MMMM')}</th>
+                    <th>{format(parseISO(`${data.month}-01`), 'MMMM')}</th>
                     {compare && (
                       <th>
                         {data.usual_basis}
@@ -401,7 +402,7 @@ function RecurringThisMonth({ data }: { data: FinAnalytics }) {
 function MonthByMonth({ data, onMonth }: { data: FinAnalytics; onMonth: (m: string) => void }) {
   const { formatPercent } = useFinanceFormatters();
   const months = data.trend.slice(-6).reverse();
-  const nowKey = format(new Date(), 'yyyy-MM');
+  const nowKey = useToday().slice(0, 7);
   return (
     <Section title="Month by month">
       <div className="overflow-x-auto rounded-xl bg-card px-2 py-1">

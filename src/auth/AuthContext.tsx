@@ -62,9 +62,16 @@ interface AuthResponse {
   user: User;
 }
 
+/** /auth/done and /auth/link: the sign-in callback pages. */
+function onAuthCallback() {
+  const path = window.location.pathname;
+  return path === '/auth/done' || path === '/auth/link';
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  // The sign-in callback pages set the session themselves: no loader there.
+  const [loading, setLoading] = useState(() => !onAuthCallback());
   // Tracks whether OAuthDone / LinkChallenge / SignIn already populated the
   // session via setUser(). If a hydrated session exists, a *failing*
   // background refresh must NOT clobber it back to null — otherwise the
@@ -90,14 +97,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   //  2. `refreshSession()` shares an inflight Promise across callers, so
   //     React 19 StrictMode's double-mount only fires one network call.
   useEffect(() => {
-    const path = window.location.pathname;
-    if (path === '/auth/done' || path === '/auth/link') {
-      // Those pages will call hydrateFromAccessToken / verifyEmailCode
-      // themselves and set the session. Just clear the loading flag so
-      // RequireAuth doesn't keep showing the loader forever.
-      setLoading(false);
-      return;
-    }
+    // Those pages call hydrateFromAccessToken / verifyEmailCode themselves
+    // and set the session (`loading` started false for them).
+    if (onAuthCallback()) return;
 
     let cancelled = false;
     (async () => {

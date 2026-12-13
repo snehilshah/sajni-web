@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { useNavigate } from 'react-router-dom';
+import { useOnChange } from '@/hooks/use-on-change';
 
 const WINDOWS: { id: InsightWindow; label: string; long: string }[] = [
   { id: '1w', label: '1w', long: 'Past week' },
@@ -193,12 +194,12 @@ function TimeTravelSearch() {
     return () => clearTimeout(t);
   }, [q]);
 
+  useOnChange([debounced], () => {
+    if (debounced.length >= 2) setLoading(true);
+  });
   useEffect(() => {
-    if (debounced.length < 2) {
-      setHits([]);
-      return;
-    }
-    setLoading(true);
+    // Under two characters the hint shows instead of hits.
+    if (debounced.length < 2) return;
     timeTravel
       .search(debounced, { limit: 15 })
       .then((res) => setHits(res.items))

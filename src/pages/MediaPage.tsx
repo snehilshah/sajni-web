@@ -1,4 +1,4 @@
-import { Fragment, startTransition, useState, useEffect, useEffectEvent, useCallback, useRef, useMemo } from 'react';
+import { Fragment, startTransition, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -79,6 +79,7 @@ import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions } from '@/components/editor-actions';
 import { failureText } from '@/lib/errors';
 import { readLocal, writeLocal } from '@/lib/storage';
+import { useOnChange } from '@/hooks/use-on-change';
 
 const MEDIA_VIEW_KEY = 'sajni:media:view';
 const MEDIA_SORT_KEY = 'sajni:media:sort';
@@ -966,11 +967,10 @@ export default function MediaPage() {
 
   // Deep-links (`/media?tab=videos` from the share flow) can land while
   // the page is already mounted — follow the param.
-  const followTab = useEffectEvent(() => {
+  useOnChange([searchParams], () => {
     const t = TAB_TO_TYPE[searchParams.get('tab') ?? ''];
     if (t && t !== activeType) setActiveType(t);
   });
-  useEffect(() => followTab(), [searchParams]);
 
   const switchType = useCallback(
     (key: string) => {
@@ -1113,15 +1113,18 @@ export default function MediaPage() {
 
   // `?id=` (from a tag reference) opens that entry once its shelf loads.
   const deepLinkId = Number(searchParams.get('id')) || null;
-  const openDeepLink = useEffectEvent(() => {
-    if (!deepLinkId || loading) return;
+  const [linkHandled, setLinkHandled] = useState<number | null>(null);
+  if (deepLinkId && !loading && linkHandled !== deepLinkId) {
+    setLinkHandled(deepLinkId);
     const item = items.find((m) => m.id === deepLinkId);
     if (item) openForm(item);
+  }
+  useEffect(() => {
+    if (!deepLinkId || loading) return;
     const next = new URLSearchParams(searchParams);
     next.delete('id');
     setSearchParams(next, { replace: true });
-  });
-  useEffect(() => openDeepLink(), [deepLinkId, loading, items]);
+  }, [deepLinkId, loading, searchParams, setSearchParams]);
 
   const mediaAddLabel = `Add ${(TYPE_META[activeType]?.label || 'entry').toLowerCase()}`;
   const handleAdd = useCallback(
@@ -2974,9 +2977,10 @@ function ActivityTimeline({ mediaId, type }: { mediaId: number; type: MediaKind 
   const [events, setEvents] = useState<MediaEventRow[] | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // A new load starts out loading.
+  useOnChange([mediaId], () => setLoading(true));
   useEffect(() => {
     let cancel = false;
-    setLoading(true);
     mediaApi
       .events(mediaId)
       .then((rows) => {
@@ -3133,9 +3137,7 @@ function NumberField({
 
 function YearField({ value, onChange }: { value: number | null; onChange: (y: number | null) => void }) {
   const [draft, setDraft] = useState(value ? String(value) : '');
-  useEffect(() => {
-    setDraft(value ? String(value) : '');
-  }, [value]);
+  useOnChange([value], () => setDraft(value ? String(value) : ''));
   return (
     <Input
       type="number"
@@ -3338,11 +3340,14 @@ function CollectionBadge({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  useOnChange([open, parts], () => {
+    if (!open || parts !== null) return;
+    setLoading(true);
+    setError('');
+  });
   useEffect(() => {
     if (!open || parts !== null) return;
     let cancel = false;
-    setLoading(true);
-    setError('');
     (async () => {
       try {
         const [c, owned] = await Promise.all([

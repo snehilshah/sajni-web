@@ -16,6 +16,7 @@ import { useFinanceFormatters } from './useFinancePrivacy';
 import { sumMoney } from './utils';
 import { Money, MoneySign } from './Money';
 import { ShareBar } from './ShareBar';
+import { useToday } from '@/hooks/use-today';
 
 type OverviewData = Awaited<ReturnType<typeof finance.overview>>;
 type Snapshot = Awaited<ReturnType<typeof finance.networthHistory>>[number];
@@ -83,7 +84,7 @@ function Hero({
   const positive = change >= 0;
 
   const lastSnap = history.length > 0 ? history[history.length - 1] : null;
-  const todayStr = format(new Date(), 'yyyy-MM-dd');
+  const todayStr = useToday();
   const snappedToday = lastSnap?.date === todayStr;
 
   return (

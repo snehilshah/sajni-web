@@ -4,6 +4,7 @@ import { IntInput } from '@/components/ui/int-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import type { ReminderRecurrence } from '@/types';
+import { useToday } from '@/hooks/use-today';
 
 type Scope = 'day' | 'week' | 'month';
 type Preset = 'none' | 'daily' | 'workdays' | 'weekly' | 'monthly' | 'yearly' | 'custom';
@@ -102,7 +103,8 @@ export function RepeatPicker({
   /** The task's day, Monday or 1st (YYYY-MM-DD); '' when undated. */
   date: string;
 }) {
-  const anchor = date ? parseISO(date) : new Date();
+  const today = useToday();
+  const anchor = parseISO(date || today);
   const preset = presetOf(value, scope, anchor);
   const options: { value: Preset; label: string }[] =
     scope === 'week'

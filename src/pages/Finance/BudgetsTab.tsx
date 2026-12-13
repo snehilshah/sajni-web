@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, startOfYear, endOfYear } from 'date-fns';
 import { useQueryClient } from '@tanstack/react-query';
@@ -28,6 +28,8 @@ import { sumMoney, subMoney } from './utils';
 import { Money } from './Money';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions } from '@/components/editor-actions';
+import { useToday } from '@/hooks/use-today';
+import { useOnChange } from '@/hooks/use-on-change';
 
 // A budget is a lens, not a container: many budgets can read the same
 // transaction. There is no period and nothing resets — a budget owns the window
@@ -57,7 +59,7 @@ export default function BudgetsTab({ categories, slates, enabled, reloadCategori
   const expenseCats = useMemo(() => categories.filter((c) => c.kind === 'expense'), [categories]);
   // Nothing rolls, so the only split that matters is whether the window has
   // closed. Past budgets stay readable but drop out of the way.
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const today = useToday();
   const current = budgets.filter((b) => !b.end_date || b.end_date >= today);
   const past = budgets.filter((b) => !!b.end_date && b.end_date < today);
 
@@ -429,11 +431,7 @@ function BudgetDialog({
   const requestClose = () => editor.close(onClose);
 
   // Fills the form each time the dialog opens, or opens on another item.
-  const reset = useEffectEvent((v: BudgetValues) => {
-    apply(v);
-    loadDraft(v);
-  });
-  useEffect(() => {
+  useOnChange([budget, prefill, open], () => {
     if (!open) return;
     const v = budgetValues(
       budget
@@ -447,8 +445,9 @@ function BudgetDialog({
           }
         : (prefill ?? { name: '', start_date: '', end_date: '', total_amount: 0, slate_ids: [], items: [] }),
     );
-    reset(v);
-  }, [budget, prefill, open]);
+    apply(v);
+    loadDraft(v);
+  });
 
   const capsTotal = sumMoney(items, (i) => parseFloat(i.amount) || 0);
 

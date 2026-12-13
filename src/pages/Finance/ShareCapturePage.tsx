@@ -231,7 +231,7 @@ function Capture({ text }: { text: string }) {
   const [categoryId, setCategoryId] = useState('');
   const [description, setDescription] = useState('');
   const [note, setNote] = useState('');
-  const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [date, setDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [time, setTime] = useState(() => txnAtToParts(new Date().toISOString()).time);
   const [accountHint, setAccountHint] = useState('');
   const [matched, setMatched] = useState(false);

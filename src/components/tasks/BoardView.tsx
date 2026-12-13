@@ -32,6 +32,7 @@ import { repeats } from './RepeatPicker';
 import { type GroupBy, type TaskGroup, dropAction, keyOf, laneRefusal } from './grouping';
 import { PriorityMark } from './PriorityMark';
 import { TaskRing } from './TaskRing';
+import { useOnChange } from '@/hooks/use-on-change';
 
 // The Tasks board (desktop): one tonal lane per group (Group by: status by
 // default, or due date, priority, list); a card is its title (up to four
@@ -159,7 +160,7 @@ export default function BoardView({
     setSeenBy(groupBy);
     setMoved({});
   }
-  useEffect(() => {
+  useOnChange([groups, groupBy], () => {
     setMoved((cur) => {
       const ids = Object.keys(cur).map(Number);
       if (ids.length === 0) return cur;
@@ -170,7 +171,7 @@ export default function BoardView({
       }
       return next;
     });
-  }, [groups, groupBy]);
+  });
 
   // Each lane's cards, with this session's drops applied, in rank order.
   const lanes = useMemo(() => {

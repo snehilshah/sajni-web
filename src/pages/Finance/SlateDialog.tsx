@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { finance, type FinSlate } from '@/api';
@@ -10,6 +10,7 @@ import { ACCOUNT_COLORS } from './utils';
 import { cn } from '@/lib/utils';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions } from '@/components/editor-actions';
+import { useOnChange } from '@/hooks/use-on-change';
 
 // Create/edit form for a slate (name + color). Plain never reaches here —
 // it can't be renamed, so SlatesTab offers no edit action for it.
@@ -45,13 +46,13 @@ export default function SlateDialog({
   const loadDraft = editor.load;
   const requestClose = () => editor.close(onClose);
 
-  useEffect(() => {
+  useOnChange([open, slate, loadDraft], () => {
     if (!open) return;
     const v = { name: slate?.name ?? '', color: slate?.color || ACCOUNT_COLORS[0] };
     setName(v.name);
     setColor(v.color);
     loadDraft(v);
-  }, [open, slate, loadDraft]);
+  });
 
   const save = async () => {
     if (slate) {

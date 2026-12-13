@@ -10,10 +10,16 @@ import { AFTER_LOGIN_KEY } from '@/auth/afterLogin';
 // read the fragment (never sent to servers / logs), hand it to the auth
 // context, then navigate to /. The refresh cookie is already in place
 // from the API callback's Set-Cookie response.
+/** The access token the sign-in redirect put in the URL fragment. */
+function callbackToken() {
+  const fragment = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
+  return new URLSearchParams(fragment).get('access');
+}
+
 export default function OAuthDone() {
   const navigate = useNavigate();
   const { hydrateFromAccessToken } = useAuth();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => (callbackToken() ? null : 'No access token in callback'));
   // React 19 / StrictMode runs effects twice in dev. The second pass
   // would see an already-cleared fragment and show "no access token".
   // A ref-guard makes the effect idempotent.
@@ -23,14 +29,9 @@ export default function OAuthDone() {
     if (startedRef.current) return;
     startedRef.current = true;
 
-    const fragment = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
-    const params = new URLSearchParams(fragment);
-    const token = params.get('access');
+    const token = callbackToken();
     const linked = new URLSearchParams(window.location.search).get('linked');
-    if (!token) {
-      setError('No access token in callback');
-      return;
-    }
+    if (!token) return; // the error shows from the first render
     // Clear both fragment + query so the token doesn't linger.
     window.history.replaceState(null, '', '/auth/done');
     hydrateFromAccessToken(token)

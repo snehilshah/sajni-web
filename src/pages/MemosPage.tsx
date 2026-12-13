@@ -18,6 +18,8 @@ import { ArrowDown, Pin, PinOff, Pencil, Trash2, Loader2, Copy, Check } from '@/
 import PageShell from '@/components/PageShell';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions, SheetPrimary } from '@/components/editor-actions';
+import { useToday } from '@/hooks/use-today';
+import { useOnChange } from '@/hooks/use-on-change';
 
 export default function MemosPage() {
   const [draft, setDraft] = useState('');
@@ -272,6 +274,7 @@ function MemoDetailDialog({
   onPin: (m: Memo) => void;
   onDelete: (id: number) => void;
 }) {
+  const today = useToday();
   const [editing, setEditing] = useState(false);
   const [editContent, setEditContent] = useState('');
   const [copied, setCopied] = useState(false);
@@ -292,10 +295,10 @@ function MemoDetailDialog({
 
   // A different memo starts in reading mode. Keyed on the id only: a save
   // refreshes `memo.content`, which must not end the edit.
-  useEffect(() => {
+  useOnChange([memo?.id], () => {
     setEditing(false);
     setCopied(false);
-  }, [memo?.id]);
+  });
 
   if (!memo) return null;
 
@@ -335,7 +338,7 @@ function MemoDetailDialog({
             title="Memo"
             description={
               <>
-                {format(created, created.getFullYear() === new Date().getFullYear() ? 'MMM d, h:mm a' : 'MMM d, yyyy')}
+                {format(created, created.getFullYear() === Number(today.slice(0, 4)) ? 'MMM d, h:mm a' : 'MMM d, yyyy')}
                 {wasEdited && <>, edited {format(updated, isSameDay(updated, created) ? 'h:mm a' : 'MMM d, h:mm a')}</>}
               </>
             }
