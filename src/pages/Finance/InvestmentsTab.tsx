@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { format, parseISO, differenceInDays } from 'date-fns';
 import { Plus, Trash2, Repeat } from '@/components/ui/icons';
@@ -330,6 +330,11 @@ function InvestmentDialog({
   const loadDraft = editor.load;
   const requestClose = () => editor.close(onClose);
 
+  // Fills the form each time the dialog opens, or opens on another item.
+  const reset = useEffectEvent((v: InvestmentValues) => {
+    apply(v);
+    loadDraft(v);
+  });
   useEffect(() => {
     const v: InvestmentValues = investment
       ? investmentValues(investment)
@@ -348,10 +353,7 @@ function InvestmentDialog({
           autoDebit: false,
           nextDebitDate: '',
         };
-    apply(v);
-    loadDraft(v);
-    // Keyed on the dialog opening; the setters are stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    reset(v);
   }, [investment, open]);
 
   const fixedDeposit = type === 'rd' || type === 'fd';

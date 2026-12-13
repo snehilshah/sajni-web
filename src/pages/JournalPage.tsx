@@ -1,5 +1,15 @@
 import { inkOn } from '@/lib/ink';
-import React, { useState, useEffect, useCallback, useRef, useMemo, useLayoutEffect, useDeferredValue } from 'react';
+import { readLocal, writeLocal } from '@/lib/storage';
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useEffectEvent,
+  useRef,
+  useMemo,
+  useLayoutEffect,
+  useDeferredValue,
+} from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -106,6 +116,17 @@ const DAILY_KEY = 'sajni:journal-daily';
 const MARGIN_KEY = 'sajni:journal-margin';
 const EXPANDED_MONTHS_KEY = 'sajni:journal-months';
 
+/** The sidebar's open months, or just this month when none are saved. */
+function readExpandedMonths(): Set<string> {
+  const raw = readLocal(EXPANDED_MONTHS_KEY);
+  try {
+    if (raw) return new Set(JSON.parse(raw));
+  } catch {
+    /* a bad value falls back below */
+  }
+  return new Set([format(new Date(), 'yyyy-MM')]);
+}
+
 export default function JournalPage() {
   const vimKeys = useVimKeys();
   const [vimHost, setVimHost] = useState<HTMLDivElement | null>(null);
@@ -127,64 +148,23 @@ export default function JournalPage() {
 
   const [habitStatuses, setHabitStatuses] = useState<HabitStatus[]>([]);
 
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(SIDEBAR_KEY) !== '0';
-    } catch {
-      return true;
-    }
-  });
-  const [dailyOpen] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(DAILY_KEY) !== '0';
-    } catch {
-      return true;
-    }
-  });
-  const [marginOpen, setMarginOpen] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(MARGIN_KEY) !== '0';
-    } catch {
-      return true;
-    }
-  });
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => readLocal(SIDEBAR_KEY) !== '0');
+  const [dailyOpen] = useState<boolean>(() => readLocal(DAILY_KEY) !== '0');
+  const [marginOpen, setMarginOpen] = useState<boolean>(() => readLocal(MARGIN_KEY) !== '0');
   const [mobileMarginOpen, setMobileMarginOpen] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const { openTask } = useTaskDetail();
-  const [expandedMonths, setExpandedMonths] = useState<Set<string>>(() => {
-    try {
-      const raw = localStorage.getItem(EXPANDED_MONTHS_KEY);
-      return raw ? new Set(JSON.parse(raw)) : new Set([format(new Date(), 'yyyy-MM')]);
-    } catch {
-      return new Set([format(new Date(), 'yyyy-MM')]);
-    }
-  });
+  const [expandedMonths, setExpandedMonths] = useState<Set<string>>(readExpandedMonths);
 
   const dirtyRef = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(SIDEBAR_KEY, sidebarOpen ? '1' : '0');
-    } catch {}
-  }, [sidebarOpen]);
-  useEffect(() => {
-    try {
-      localStorage.setItem(DAILY_KEY, dailyOpen ? '1' : '0');
-    } catch {}
-  }, [dailyOpen]);
-  useEffect(() => {
-    try {
-      localStorage.setItem(MARGIN_KEY, marginOpen ? '1' : '0');
-    } catch {}
-  }, [marginOpen]);
-  useEffect(() => {
-    try {
-      localStorage.setItem(EXPANDED_MONTHS_KEY, JSON.stringify(Array.from(expandedMonths)));
-    } catch {}
-  }, [expandedMonths]);
+  useEffect(() => writeLocal(SIDEBAR_KEY, sidebarOpen ? '1' : '0'), [sidebarOpen]);
+  useEffect(() => writeLocal(DAILY_KEY, dailyOpen ? '1' : '0'), [dailyOpen]);
+  useEffect(() => writeLocal(MARGIN_KEY, marginOpen ? '1' : '0'), [marginOpen]);
+  useEffect(() => writeLocal(EXPANDED_MONTHS_KEY, JSON.stringify(Array.from(expandedMonths))), [expandedMonths]);
 
   // View mode is derived from URL: `?view=week&week=YYYY-Www` triggers the
   // weekly entry surface, `?view=month&month=YYYY-MM` the monthly one;
@@ -205,7 +185,7 @@ export default function JournalPage() {
 
   // Sync URL when date changes. Also clear week/month-view params so picking a
   // day in either aggregate view reverts to the daily editor.
-  useEffect(() => {
+  const syncUrl = useEffectEvent(() => {
     const next = new URLSearchParams(params);
     let touched = false;
     if (params.get('date') !== selectedDate) {
@@ -220,8 +200,8 @@ export default function JournalPage() {
     }
     if (touched) setParams(next, { replace: true });
     setExpandedMonths((prev) => new Set([...prev, selectedDate.slice(0, 7)]));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDate]);
+  });
+  useEffect(() => syncUrl(), [selectedDate]);
 
   const goWeek = useCallback(
     (year: number, week: number) => {
@@ -294,20 +274,22 @@ export default function JournalPage() {
   const performSave = useCallback(
     async (silent = false) => {
       if (!silent) setSavingState('saving');
+      let entry: Awaited<ReturnType<typeof journalApi.get>>;
       try {
         await journalApi.save(selectedDate, content, location);
-        const entry = await journalApi.get(selectedDate);
-        qc.setQueryData(qk.journal.entry(selectedDate), entry);
-        setTags(entry.tags || []);
-        setBacklinks(entry.backlinks || []);
-        setSavingState('saved');
-        setTimeout(() => setSavingState((s) => (s === 'saved' ? 'idle' : s)), 1400);
-        dirtyRef.current = false;
-        loadEntries();
+        entry = await journalApi.get(selectedDate);
       } catch (err) {
         console.error(err);
         setSavingState('idle');
+        return;
       }
+      qc.setQueryData(qk.journal.entry(selectedDate), entry);
+      setTags(entry.tags || []);
+      setBacklinks(entry.backlinks || []);
+      setSavingState('saved');
+      setTimeout(() => setSavingState((s) => (s === 'saved' ? 'idle' : s)), 1400);
+      dirtyRef.current = false;
+      loadEntries();
     },
     [selectedDate, content, location, loadEntries, qc],
   );
@@ -382,41 +364,40 @@ export default function JournalPage() {
   // Page-level keymap. Editor-local shortcuts (⌘B/I/U, ⌘⇧7/8, ⌘⇧C
   // checklist, slash menu) are already wired in MarkdownEditor. These extras
   // give the journal page parity with the iOS Journal experience.
+  // An effect event, so the listener binds once yet always sees the current day.
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    const mod = e.metaKey || e.ctrlKey;
+    // Alt+[ / Alt+] change the day (by key position, so any layout works).
+    if (e.altKey && !mod && (e.code === 'BracketLeft' || e.code === 'BracketRight')) {
+      e.preventDefault();
+      if (e.code === 'BracketLeft') goPrev();
+      else goNext();
+      return;
+    }
+    if (!mod) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      performSave();
+    } else if (e.shiftKey && (e.key === 'L' || e.key === 'l')) {
+      e.preventDefault();
+      const btn = document.querySelector<HTMLButtonElement>('[data-slot="popover-trigger"]:has(.lucide-map-pin)');
+      btn?.click();
+    } else if (!e.shiftKey && e.key === '[') {
+      e.preventDefault();
+      goPrev();
+    } else if (!e.shiftKey && e.key === ']') {
+      e.preventDefault();
+      goNext();
+    } else if (e.shiftKey && (e.key === 'T' || e.key === 't')) {
+      e.preventDefault();
+      goToday();
+    }
+  });
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const mod = e.metaKey || e.ctrlKey;
-      // Alt+[ / Alt+] change the day (by key position, so any layout works).
-      if (e.altKey && !mod && (e.code === 'BracketLeft' || e.code === 'BracketRight')) {
-        e.preventDefault();
-        if (e.code === 'BracketLeft') goPrev();
-        else goNext();
-        return;
-      }
-      if (!mod) return;
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        performSave();
-      } else if (e.shiftKey && (e.key === 'L' || e.key === 'l')) {
-        e.preventDefault();
-        const btn = document.querySelector<HTMLButtonElement>('[data-slot="popover-trigger"]:has(.lucide-map-pin)');
-        btn?.click();
-      } else if (!e.shiftKey && e.key === '[') {
-        e.preventDefault();
-        goPrev();
-      } else if (!e.shiftKey && e.key === ']') {
-        e.preventDefault();
-        goNext();
-      } else if (e.shiftKey && (e.key === 'T' || e.key === 't')) {
-        e.preventDefault();
-        goToday();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-    // performSave / handlers are stable enough; intentionally narrow deps to
-    // avoid re-binding on every keystroke.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDate, performSave]);
+    const handler = (e: KeyboardEvent) => onKey(e);
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
 
   const isToday = selectedDate === format(new Date(), 'yyyy-MM-dd');
   const dateObj = parseISO(selectedDate);

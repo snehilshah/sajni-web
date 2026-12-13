@@ -351,7 +351,7 @@ export default function TaskFormDialog({
       await saveWithGrace({
         label: f.title.trim(),
         run: () => tasksApi.update(id, patch),
-        then: () => onSaved(),
+        onSaved: () => onSaved(),
         // Slow network: close now and show the edit in the lists meanwhile.
         onBackground: () => patchTaskInLists(qc, id, shownFields(f)),
         // Put the lists back to what the server has.
@@ -573,7 +573,7 @@ export default function TaskFormDialog({
     try {
       // A slow network hands the save to the background ("Saving…") and the
       // dialog closes; the task shows up once the server has it.
-      await saveWithGrace({ label: f.title.trim(), run: () => tasksApi.create(payload), then: finish });
+      await saveWithGrace({ label: f.title.trim(), run: () => tasksApi.create(payload), onSaved: finish });
       onOpenChange(false);
     } catch (e) {
       toast.error(clientMsg(e, 'Could not save task'));

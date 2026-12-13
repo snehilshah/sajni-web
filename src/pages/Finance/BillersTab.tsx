@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format, parseISO } from 'date-fns';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -1153,6 +1153,11 @@ function BillerDialog({
   const loadDraft = editor.load;
   const requestClose = () => editor.close(onClose);
 
+  // Fills the form each time the dialog opens, or opens on another item.
+  const reset = useEffectEvent((v: BillerValues) => {
+    apply(v);
+    loadDraft(v);
+  });
   useEffect(() => {
     if (!open) return;
     const v: BillerValues = biller
@@ -1190,10 +1195,7 @@ function BillerDialog({
             billDay: null,
             inParts: false,
           };
-    apply(v);
-    loadDraft(v);
-    // Keyed on the dialog opening; the setters are stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    reset(v);
   }, [open, biller, initial]);
 
   const canSubmit = !invalid;
@@ -1211,9 +1213,8 @@ function BillerDialog({
     } catch (e) {
       console.error(e);
       toast.error(failureText(e, 'Save failed'));
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   return (

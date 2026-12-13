@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { format, parseISO } from 'date-fns';
 import { Bell, Trash2, Sparkles, Plus, X, Repeat } from '@/components/ui/icons';
 
@@ -351,7 +351,10 @@ export default function TransactionDialog({
   // Every close path (Esc, backdrop, ×, Cancel): with changes, warn first.
   const requestClose = () => editor.close(onClose);
 
-  useEffect(() => {
+  // Seeds the form. It reads accounts/slates only for defaults, so it's an
+  // effect event: a background refetch hands back new arrays, and re-running
+  // on those would wipe whatever the user has typed into an open dialog.
+  const reset = useEffectEvent(() => {
     setErrors({});
     setJustAdded(null);
     setPerson('');
@@ -420,13 +423,9 @@ export default function TransactionDialog({
       userPickedCategoryRef.current = false;
       setUserPickedCategory(false);
     }
-    // Deliberately NOT keyed on accounts/slates: they are read here only to
-    // seed defaults. Both come from TanStack Query, so any background refetch
-    // hands back a new array identity — and with them in the deps this effect
-    // re-runs and wipes whatever the user has typed into an open dialog. The
-    // reset belongs to "the dialog opened", not "the data changed".
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [txn, open, defaultSlateId, initialType, initialPerson, loadDraft]);
+  });
+  // The reset belongs to "the dialog opened", not "the data changed".
+  useEffect(() => reset(), [txn, open, defaultSlateId, initialType, initialPerson, loadDraft]);
 
   // A refund files under an expense category: it nets off that spending.
   const categoryKind = type === 'income' && !isRefund ? 'income' : 'expense';
@@ -462,18 +461,14 @@ export default function TransactionDialog({
     const delay = Math.min(1600, 500 + title.length * 30);
     inferTimer.current = setTimeout(async () => {
       setInferring(true);
-      try {
-        const res = await finance.categorizeTransaction({ title, kind: categoryKind });
-        // Don't clobber if the user picked something during the in-flight
-        // request, or if the model bailed to "Others" with no match.
-        if (!userPickedCategoryRef.current && res.category_id != null) {
-          setCategoryId(String(res.category_id));
-        }
-      } catch {
-        // Silent fail — limiter 429s or network blips shouldn't block the form.
-      } finally {
-        setInferring(false);
+      // Silent fail — limiter 429s or network blips shouldn't block the form.
+      const res = await finance.categorizeTransaction({ title, kind: categoryKind }).catch(() => null);
+      // Don't clobber if the user picked something during the in-flight
+      // request, or if the model bailed to "Others" with no match.
+      if (res && !userPickedCategoryRef.current && res.category_id != null) {
+        setCategoryId(String(res.category_id));
       }
+      setInferring(false);
     }, delay);
     return () => {
       if (inferTimer.current) clearTimeout(inferTimer.current);
@@ -577,8 +572,7 @@ export default function TransactionDialog({
     const txnAt = partsToTxnAt(date, time);
     const selectedCategoryId = categoryId || (othersCategory ? String(othersCategory.id) : '');
 
-    setSaving(true);
-    try {
+    const send = async () => {
       if (type === 'transfer') {
         // "inv:N" is an investment; anything else an account.
         if (accountId.startsWith('inv:')) {
@@ -644,12 +638,15 @@ export default function TransactionDialog({
         await finance.createTransaction(draft);
       }
       onSaved();
+    };
+    setSaving(true);
+    try {
+      await send();
     } catch (e) {
       // Surface the failure instead of silently leaving the dialog open.
       toast.error(failureText(e, 'Could not save transaction'));
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   // Log again (the header's tool, Android too): the saved transaction as a new
@@ -659,8 +656,7 @@ export default function TransactionDialog({
   const logAgain = async () => {
     if (!txn || saving) return;
     const now = txnAtToParts(new Date().toISOString());
-    setSaving(true);
-    try {
+    const send = async () => {
       await finance.createTransaction({
         account_id: txn.account_id,
         type: txn.type === 'transfer_out' ? 'transfer' : (txn.type as 'expense' | 'income'),
@@ -676,11 +672,14 @@ export default function TransactionDialog({
       });
       toast.success('Logged again for today');
       onSaved();
+    };
+    setSaving(true);
+    try {
+      await send();
     } catch (e) {
       toast.error(failureText(e, 'Could not log it again'));
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   // Edit mode: splitting an existing bill or settling an existing credit is
@@ -704,8 +703,7 @@ export default function TransactionDialog({
       setErrors({ description: 'Add a title.' });
       return;
     }
-    setSaving(true);
-    try {
+    const send = async () => {
       // Land any pending field edits first, then make the structural change.
       if (editor.changed) await editor.commit(values);
       if (addons.has('transfer')) {
@@ -735,11 +733,14 @@ export default function TransactionDialog({
         });
       }
       onSaved();
+    };
+    setSaving(true);
+    try {
+      await send();
     } catch (e) {
       toast.error(failureText(e));
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   const remove = async () => {
@@ -796,7 +797,7 @@ export default function TransactionDialog({
     }
   };
 
-  const section = (a: Addon) => {
+  const renderAddon = (a: Addon) => {
     // A saved split's lends have one editor each: Edit lend (who, share, due, undo).
     if (a === 'split' && existingSplits.length)
       return (
@@ -1407,7 +1408,7 @@ export default function TransactionDialog({
               .filter((a) => addons.has(a))
               .map((a) => (
                 <div key={a} data-addon={a}>
-                  {section(a)}
+                  {renderAddon(a)}
                 </div>
               ))}
             {offered.some((a) => !addons.has(a)) && (

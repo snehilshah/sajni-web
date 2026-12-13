@@ -111,7 +111,7 @@ export function withPin<T>(pin: Pin, fn: () => T): T {
 export async function authFetch(path: string, options: AuthFetchOptions = {}): Promise<Response> {
   const pin = pinned;
   const { skipRefresh, headers: callerHeaders, ...rest } = options;
-  const headers: Record<string, string> = { ...(callerHeaders || {}) };
+  const headers: Record<string, string> = { ...callerHeaders };
   if (rest.body && !(rest.body instanceof FormData) && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }

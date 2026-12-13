@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
 import { ArrowUpRight, Bell, Check, ChevronDown, Receipt, RotateCcw, Trash2 } from '@/components/ui/icons';
@@ -895,13 +895,15 @@ export function EditLendDialog({
   });
   const loadDraft = editor.load;
   const requestClose = () => editor.close(onClose);
+  // Fills the form each time the dialog opens, or opens on another item.
+  const reset = useEffectEvent((v: LendValues) => {
+    apply(v);
+    loadDraft(v);
+  });
   useEffect(() => {
     if (!lend) return;
     const v = lendValues(lend);
-    apply(v);
-    loadDraft(v);
-    // Keyed on the lend being opened; the setters are stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    reset(v);
   }, [lend]);
   const remove = async () => {
     if (!lend) return;
@@ -1160,13 +1162,15 @@ export function EditRepaymentDialog({
   });
   const loadDraft = editor.load;
   const requestClose = () => editor.close(onClose);
+  // Fills the form each time the dialog opens, or opens on another item.
+  const reset = useEffectEvent((v: RepaymentValues) => {
+    apply(v);
+    loadDraft(v);
+  });
   useEffect(() => {
     if (!payment) return;
     const v = repaymentValues(payment);
-    apply(v);
-    loadDraft(v);
-    // Keyed on the payment being opened; the setters are stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    reset(v);
   }, [payment]);
   const unmark = async () => {
     if (!payment) return;

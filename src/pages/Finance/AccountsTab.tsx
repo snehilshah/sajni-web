@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Landmark,
@@ -401,6 +401,11 @@ function AccountDialog({
   const loadDraft = draft.load;
   const requestClose = () => draft.close(onClose);
 
+  // Fills the form each time the dialog opens, or opens on another item.
+  const reset = useEffectEvent((v: AccountValues) => {
+    apply(v);
+    loadDraft(v);
+  });
   useEffect(() => {
     const v: AccountValues = account
       ? accountValues(account)
@@ -420,10 +425,7 @@ function AccountDialog({
           color: ACCOUNT_COLORS[0],
           archived: false,
         };
-    apply(v);
-    loadDraft(v);
-    // Keyed on the dialog opening, not on the setters (stable) or loadDraft.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    reset(v);
   }, [account, open]);
 
   const save = async () => {

@@ -650,7 +650,7 @@ function checkFetches() {
           ...p.start,
           now: visState(),
           inflight: pending.size,
-          ...(p.res ?? {}),
+          ...p.res,
         },
         step >= 10_000,
       );
@@ -766,7 +766,7 @@ export function installTelemetry(qc: QueryClient, tokenGetter: () => string | nu
   window.addEventListener('popstate', urlChanged);
 
   const lifecycle = (name: string, extra?: (e: Event) => Fields) => (e: Event) =>
-    track(name, { ...(extra?.(e) ?? {}), ...visState() });
+    track(name, { ...extra?.(e), ...visState() });
 
   document.addEventListener('visibilitychange', () => {
     const visible = document.visibilityState === 'visible';

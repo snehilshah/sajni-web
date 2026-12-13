@@ -58,6 +58,7 @@ import { PriorityMark } from '@/components/tasks/PriorityMark';
 import { FinishOverlay, useFinishTask } from '@/components/tasks/finish';
 import { SplitButton } from '@/components/ui/split-button';
 import { lazyPage } from '@/lib/lazyPage';
+import { readLocal } from '@/lib/storage';
 
 type ViewMode = 'list' | 'board';
 
@@ -67,13 +68,7 @@ export default function TasksPage() {
   const qc = useQueryClient();
   // The list or smart view picked, kept for this session (lib/sessionState).
   const [selection, setSelection] = useSessionState<Selection>('tasks:selection', { kind: 'smart', smart: 'my_day' });
-  const [viewMode, setViewMode] = useState<ViewMode>(() => {
-    try {
-      return (localStorage.getItem(VIEW_KEY) as ViewMode) || 'list';
-    } catch {
-      return 'list';
-    }
-  });
+  const [viewMode, setViewMode] = useState<ViewMode>(() => (readLocal(VIEW_KEY) as ViewMode) || 'list');
 
   const [showForm, setShowForm] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
@@ -217,16 +212,12 @@ export default function TasksPage() {
   const boardGroup = groupFor('board');
   // Board lanes: under Status, Done is a lane (its last 7 days); under any
   // other grouping the Board holds open tasks only.
-  const boardGroups = useMemo(
-    () =>
-      groupTasks(
-        boardGroup === 'status' ? tasksList.filter((t) => t.status !== 'scratched') : open,
-        boardGroup,
-        'board',
-        lists,
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-      ),
-    [tasksList, boardGroup, lists],
+  // `open` is derived from tasksList; the React Compiler memoises this on both.
+  const boardGroups = groupTasks(
+    boardGroup === 'status' ? tasksList.filter((t) => t.status !== 'scratched') : open,
+    boardGroup,
+    'board',
+    lists,
   );
   const moveCard = (task: Task, lane: string | undefined, rank: number) => {
     if (!lane) {

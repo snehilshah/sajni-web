@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 
 import { EditActions, SheetPrimary } from '@/components/editor-actions';
 import { Button } from '@/components/ui/button';
@@ -114,7 +114,7 @@ export function PlansManager({
   }, [open, initialId]);
   // Load once per opened plan; later list refetches mustn't reset typing.
   const editingId = editing?.id ?? null;
-  useEffect(() => {
+  const loadPlan = useEffectEvent(() => {
     if (view === 'new') {
       const blank = emptyDraft();
       setDraft(blank);
@@ -126,8 +126,8 @@ export function PlansManager({
     const loaded = draftOf(r);
     setDraft(loaded);
     loadDraft(loaded);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, editingId, loadDraft]);
+  });
+  useEffect(() => loadPlan(), [view, editingId, loadDraft]);
 
   const back = () => editor.close(() => setView(null));
   const requestClose = () => editor.close(() => onOpenChange(false));

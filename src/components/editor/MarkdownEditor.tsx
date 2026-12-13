@@ -3,6 +3,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useEffectEvent,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
@@ -94,6 +95,16 @@ export interface MarkdownEditorProps {
 }
 
 const BARE_URL = /^https?:\/\/\S+$/i;
+
+/** Uploads the images one by one and returns their markdown, in order. */
+async function uploadAll(files: File[]): Promise<string[]> {
+  const parts: string[] = [];
+  for (const f of files) {
+    const res = await uploads.upload(f);
+    parts.push(`![](${res.url})`);
+  }
+  return parts;
+}
 
 export default function MarkdownEditor({
   value,
@@ -211,23 +222,21 @@ export default function MarkdownEditor({
     const view = viewRef.current;
     if (!view || !files.length) return;
     const id = toast.loading(files.length > 1 ? 'Adding images…' : 'Adding image…');
+    let parts: string[];
     try {
-      const parts: string[] = [];
-      for (const f of files) {
-        const res = await uploads.upload(f);
-        parts.push(`![](${res.url})`);
-      }
-      const v = viewRef.current;
-      if (v) {
-        const at = v.state.selection.main;
-        const line = v.state.doc.lineAt(at.from);
-        const lead = line.text.trim() && at.from > line.from ? '\n' : '';
-        insertText(v, `${lead}${parts.join('\n')}\n`);
-      }
-      toast.dismiss(id);
+      parts = await uploadAll(files);
     } catch (err) {
       toast.error(msg(err, "Couldn't add the image"), { id });
+      return;
     }
+    const v = viewRef.current;
+    if (v) {
+      const at = v.state.selection.main;
+      const line = v.state.doc.lineAt(at.from);
+      const lead = line.text.trim() && at.from > line.from ? '\n' : '';
+      insertText(v, `${lead}${parts.join('\n')}\n`);
+    }
+    toast.dismiss(id);
   }, []);
 
   const pickImage = useCallback(() => {
@@ -287,14 +296,10 @@ export default function MarkdownEditor({
     const u = linkUrl.trim();
     if (!u) return;
     setLinkFetching(true);
-    try {
-      const res = await linksApi.preview(/^https?:\/\//i.test(u) ? u : `https://${u}`);
-      if (res?.title && res.title !== res.host) setLinkTitle(res.title);
-    } catch {
-      /* type a title instead */
-    } finally {
-      setLinkFetching(false);
-    }
+    // On failure the user types a title instead.
+    const res = await linksApi.preview(/^https?:\/\//i.test(u) ? u : `https://${u}`).catch(() => null);
+    if (res?.title && res.title !== res.host) setLinkTitle(res.title);
+    setLinkFetching(false);
   }, [linkUrl]);
 
   // Completion data (refetched at most once a minute).
@@ -332,7 +337,8 @@ export default function MarkdownEditor({
   ];
 
   // ── Create the view once ───────────────────────────────────────────────
-  useEffect(() => {
+  // An effect event: it reads the props at mount; later changes are applied below.
+  const createView = useEffectEvent(() => {
     const parent = host.current;
     if (!parent) return;
     const paste = EditorView.domEventHandlers({
@@ -456,9 +462,8 @@ export default function MarkdownEditor({
       view.destroy();
       viewRef.current = null;
     };
-    // Created once per mount; later prop changes are applied below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  });
+  useEffect(() => createView(), []);
 
   // A new value from outside (another day, another task) starts a fresh
   // document: undo must never reach back into the previous one.

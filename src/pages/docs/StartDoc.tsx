@@ -97,12 +97,12 @@ export default function StartDoc() {
             <RefTable
               head={['you type', 'it searches']}
               rows={[
-                [<Code>task call bank</Code>, 'tasks only (also: todo, todos)'],
-                [<Code>note design</Code>, 'notes only'],
-                [<Code>txn swiggy</Code>, 'transactions (also: transaction/s)'],
-                [<Code>movie dune</Code>, 'media (also: show, book, media)'],
-                [<Code>tag goa</Code>, 'tags'],
-                [<Code>journal june</Code>, 'journal entries'],
+                [<Code key="task">task call bank</Code>, 'tasks only (also: todo, todos)'],
+                [<Code key="note">note design</Code>, 'notes only'],
+                [<Code key="txn">txn swiggy</Code>, 'transactions (also: transaction/s)'],
+                [<Code key="movie">movie dune</Code>, 'media (also: show, book, media)'],
+                [<Code key="tag">tag goa</Code>, 'tags'],
+                [<Code key="journal">journal june</Code>, 'journal entries'],
               ]}
             />
           </Feature>

@@ -1,4 +1,4 @@
-import { Fragment, startTransition, useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { Fragment, startTransition, useState, useEffect, useEffectEvent, useCallback, useRef, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -78,6 +78,7 @@ import pxImage from 'pixelarticons/svg/image.svg?raw';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions } from '@/components/editor-actions';
 import { failureText } from '@/lib/errors';
+import { readLocal, writeLocal } from '@/lib/storage';
 
 const MEDIA_VIEW_KEY = 'sajni:media:view';
 const MEDIA_SORT_KEY = 'sajni:media:sort';
@@ -879,6 +880,11 @@ function mediaPayload(form: FormState): MediaPatch {
   return payload;
 }
 
+/** A series in release order (undated last), then by title. */
+function byYearThenTitle(a: MediaEntry, b: MediaEntry) {
+  return (a.year || 9999) - (b.year || 9999) || a.title.localeCompare(b.title);
+}
+
 export default function MediaPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeType, setActiveType] = useState(() => TAB_TO_TYPE[searchParams.get('tab') ?? ''] || 'movie');
@@ -891,45 +897,17 @@ export default function MediaPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const isMobileMedia = useIsMobile();
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
-    try {
-      const stored = localStorage.getItem(MEDIA_VIEW_KEY) as ViewMode;
-      return VIEW_MODES.includes(stored) ? stored : 'list';
-    } catch {
-      return 'list';
-    }
+    const stored = readLocal(MEDIA_VIEW_KEY) as ViewMode;
+    return VIEW_MODES.includes(stored) ? stored : 'list';
   });
-  const [sortBy, setSortBy] = useState<SortKey>(() => {
-    try {
-      return (localStorage.getItem(MEDIA_SORT_KEY) as SortKey) || 'updated_desc';
-    } catch {
-      return 'updated_desc';
-    }
-  });
+  const [sortBy, setSortBy] = useState<SortKey>(() => (readLocal(MEDIA_SORT_KEY) as SortKey) || 'updated_desc');
   // Series grouping is only meaningful for movies — TMDB collection
   // metadata only attaches to those. We default it on for the movie tab.
-  const [groupSeries, setGroupSeries] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('sajni:media:group') !== '0';
-    } catch {
-      return true;
-    }
-  });
-  useEffect(() => {
-    try {
-      localStorage.setItem('sajni:media:group', groupSeries ? '1' : '0');
-    } catch {}
-  }, [groupSeries]);
+  const [groupSeries, setGroupSeries] = useState<boolean>(() => readLocal('sajni:media:group') !== '0');
+  useEffect(() => writeLocal('sajni:media:group', groupSeries ? '1' : '0'), [groupSeries]);
   const [seriesDialog, setSeriesDialog] = useState<Extract<SeriesRow, { kind: 'series' }> | null>(null);
-  useEffect(() => {
-    try {
-      localStorage.setItem(MEDIA_VIEW_KEY, viewMode);
-    } catch {}
-  }, [viewMode]);
-  useEffect(() => {
-    try {
-      localStorage.setItem(MEDIA_SORT_KEY, sortBy);
-    } catch {}
-  }, [sortBy]);
+  useEffect(() => writeLocal(MEDIA_VIEW_KEY, viewMode), [viewMode]);
+  useEffect(() => writeLocal(MEDIA_SORT_KEY, sortBy), [sortBy]);
 
   const [showForm, setShowForm] = useState(false);
   const [editItem, setEditItem] = useState<MediaEntry | null>(null);
@@ -988,11 +966,11 @@ export default function MediaPage() {
 
   // Deep-links (`/media?tab=videos` from the share flow) can land while
   // the page is already mounted — follow the param.
-  useEffect(() => {
+  const followTab = useEffectEvent(() => {
     const t = TAB_TO_TYPE[searchParams.get('tab') ?? ''];
     if (t && t !== activeType) setActiveType(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  });
+  useEffect(() => followTab(), [searchParams]);
 
   const switchType = useCallback(
     (key: string) => {
@@ -1057,9 +1035,7 @@ export default function MediaPage() {
       if (it.collection_id) {
         if (emitted.has(it.collection_id)) continue;
         emitted.add(it.collection_id);
-        const members = [...(groups.get(it.collection_id) || [])].sort(
-          (a, b) => (a.year || 9999) - (b.year || 9999) || a.title.localeCompare(b.title),
-        );
+        const members = [...(groups.get(it.collection_id) || [])].sort(byYearThenTitle);
         if (members.length === 1) {
           rows.push({ kind: 'single', item: members[0] });
         } else {
@@ -1137,15 +1113,15 @@ export default function MediaPage() {
 
   // `?id=` (from a tag reference) opens that entry once its shelf loads.
   const deepLinkId = Number(searchParams.get('id')) || null;
-  useEffect(() => {
+  const openDeepLink = useEffectEvent(() => {
     if (!deepLinkId || loading) return;
     const item = items.find((m) => m.id === deepLinkId);
     if (item) openForm(item);
     const next = new URLSearchParams(searchParams);
     next.delete('id');
     setSearchParams(next, { replace: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deepLinkId, loading, items]);
+  });
+  useEffect(() => openDeepLink(), [deepLinkId, loading, items]);
 
   const mediaAddLabel = `Add ${(TYPE_META[activeType]?.label || 'entry').toLowerCase()}`;
   const handleAdd = useCallback(
@@ -1222,17 +1198,14 @@ export default function MediaPage() {
     if (!form.title.trim()) return;
     setSaving(true);
     try {
-      try {
-        await assertNotDuplicate(form);
-      } catch (err) {
-        toast.error(failureText(err, 'Could not check for duplicates. Try again in a moment.'));
-        return;
-      }
-      await createMedia.mutateAsync(mediaPayload(form));
-      setShowForm(false);
-    } finally {
+      await assertNotDuplicate(form);
+    } catch (err) {
+      toast.error(failureText(err, 'Could not check for duplicates. Try again in a moment.'));
       setSaving(false);
+      return;
     }
+    await createMedia.mutateAsync(mediaPayload(form)).finally(() => setSaving(false));
+    setShowForm(false);
   };
 
   const handleDelete = async (id: number) => {

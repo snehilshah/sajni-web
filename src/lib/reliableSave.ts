@@ -73,7 +73,7 @@ interface GraceOptions<T> {
   label: string;
   run: () => Promise<T>;
   /** After a successful save (both quick and background). */
-  then?: (value: T) => void | Promise<void>;
+  onSaved?: (value: T) => void | Promise<void>;
   /** The save went to the background: show the change now. */
   onBackground?: () => void;
   /** A background save failed for good (after the notice). */
@@ -84,7 +84,7 @@ export async function saveWithGrace<T>(opts: GraceOptions<T>): Promise<void> {
   const key = crypto.randomUUID();
   const job = () =>
     sendReliably(opts.run, key, opts.label).then(async (v) => {
-      await opts.then?.(v);
+      await opts.onSaved?.(v);
     });
   hold();
   const p = job();

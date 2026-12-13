@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
   DragDropProvider,
@@ -422,11 +422,11 @@ function BoardLane({
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
   const scroller = useRef<HTMLDivElement | null>(null);
-  useLayoutEffect(() => {
+  const restoreScroll = useEffectEvent(() => {
     if (scroller.current) scroller.current.scrollTop = savedScroll.current[status] ?? 0;
-    // Only on mount: the redraw after a drop keeps the lane where it was.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  });
+  // Only on mount: the redraw after a drop keeps the lane where it was.
+  useLayoutEffect(() => restoreScroll(), []);
   const folded = folds && !showAll && tasks.length > DONE_PREVIEW;
   const shown = folded ? tasks.slice(0, DONE_PREVIEW) : tasks;
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, startOfYear, endOfYear } from 'date-fns';
 import { useQueryClient } from '@tanstack/react-query';
@@ -428,6 +428,11 @@ function BudgetDialog({
   const loadDraft = editor.load;
   const requestClose = () => editor.close(onClose);
 
+  // Fills the form each time the dialog opens, or opens on another item.
+  const reset = useEffectEvent((v: BudgetValues) => {
+    apply(v);
+    loadDraft(v);
+  });
   useEffect(() => {
     if (!open) return;
     const v = budgetValues(
@@ -442,10 +447,7 @@ function BudgetDialog({
           }
         : (prefill ?? { name: '', start_date: '', end_date: '', total_amount: 0, slate_ids: [], items: [] }),
     );
-    apply(v);
-    loadDraft(v);
-    // Keyed on the dialog opening; the setters are stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    reset(v);
   }, [budget, prefill, open]);
 
   const capsTotal = sumMoney(items, (i) => parseFloat(i.amount) || 0);
@@ -477,9 +479,8 @@ function BudgetDialog({
       onSaved();
     } catch (e) {
       toast.error(failureText(e));
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   const remove = async () => {
