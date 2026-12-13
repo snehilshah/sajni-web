@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { argbFromHex, Hct, hexFromArgb } from '@material/material-color-utilities';
+import { useTheme } from '@/theme/ThemeProvider';
 import { useSessionState } from '@/lib/sessionState';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
@@ -42,15 +44,6 @@ import SlateDialog from './SlateDialog';
 import { EditLendDialog, EditRepaymentDialog, paymentFromTxn, type Payment } from './LendsTab';
 import { useToday } from '@/hooks/use-today';
 import { useOnChange } from '@/hooks/use-on-change';
-
-/** Types that take a category; the rest (transfers, lends) never do. */
-
-// The ledger is one surface, and its job beyond "what did I spend" is to show
-// which spending was NOT normal life. So: rows on a slate other than Plain
-// carry a coloured spine and a name chip; Plain rows carry nothing, because
-// normal is the silent case. Selecting rows and sweeping them onto a slate is
-// the model's main verb — outliers are recognised after the money is gone —
-// so the leading avatar doubles as the selection control (M3 list pattern).
 
 // Mirror the server-side tag parser (links.go tagRe): #tag, first char a
 // letter/number/_, then letters/numbers/_-/; trailing -/_ trimmed; lowered.
@@ -753,15 +746,16 @@ export default function TransactionsTab({
   );
 }
 
-/**
- * One ledger row (Kit calm list, like Claude's model picker; Android `TxnRow`):
- * the title, one line under it, the amount on the right. Colour comes in only
- * where it means something: the category's word and a faint wash of its colour
- * from the left, the account's word and a wash of its own colour (set in
- * Accounts) from the right, and income's amount. Moves (transfers, lends,
- * paybacks, debts) stay plain. From md the same cells spread into aligned
- * columns: title, category, account, time, amount.
- */
+/** Match Android ledgerInk. Keep the source hue and limit saturation so
+ *  neither label competes with the amount, even on a selected row. */
+function ledgerInk(hex: string | null | undefined, dark: boolean, selected: boolean) {
+  if (!hex || !/^#?[0-9a-f]{6}$/i.test(hex)) return undefined;
+  const source = Hct.fromInt(argbFromHex(hex));
+  const tone = dark ? (selected ? 87 : 77) : selected ? 30 : 38;
+  return hexFromArgb(Hct.from(source.hue, Math.min(source.chroma, 42), tone).toInt());
+}
+
+/** Account first, then category. Moves use plain words. */
 function LedgerRow({
   txn: t,
   slate,
@@ -816,8 +810,9 @@ function LedgerRow({
               : t.type === 'owed' || t.type === 'netoff'
                 ? 'Owed'
                 : t.category_name || (t.type === 'expense' || t.type === 'writeoff' ? 'Expense' : 'Income'));
-  const cat = isMove ? null : t.category_color || '#6B7280';
-  const acc = isMove || !account?.color ? null : account.color;
+  const { mode } = useTheme();
+  const cat = isMove ? undefined : ledgerInk(t.category_color, mode === 'dark', checked);
+  const acc = isMove ? undefined : ledgerInk(account?.color, mode === 'dark', checked);
   // A move in plain words (no category, no colour): what happened, and
   // whether money moved on an account (owed and net-offs move none).
   const moveWhat = !isMove
@@ -870,8 +865,16 @@ function LedgerRow({
     !!slate && !slate.is_plain && slate.name,
   ].filter(Boolean) as string[];
   const tags = extractHashtags(t.note);
-  const catWord = <span className="txn-cat">{t.category_name || 'Unknown'}</span>;
-  const accWord = <span>{accountName}</span>;
+  const catWord = (
+    <span className={cat && 'font-medium'} style={{ color: cat }}>
+      {t.category_name || 'Unknown'}
+    </span>
+  );
+  const accWord = (
+    <span className={acc && 'font-medium'} style={{ color: acc }}>
+      {accountName}
+    </span>
+  );
   const tagLinks = tags.slice(0, 3).map((tag) => (
     <span
       key={tag}
@@ -892,9 +895,8 @@ function LedgerRow({
     <div
       className={cn(
         'group relative flex min-h-[4.25rem] items-stretch rounded-[6px] transition-colors md:min-h-14',
-        checked ? 'bg-[hsl(var(--secondary-container))]' : 'bg-card txn-wash hover:brightness-[0.985]',
+        checked ? 'bg-[hsl(var(--secondary-container))]' : 'bg-card hover:brightness-[0.985]',
       )}
-      style={{ '--cat': cat ?? 'transparent', '--acc': acc ?? 'transparent' } as React.CSSProperties}
     >
       <button
         type="button"
@@ -909,11 +911,11 @@ function LedgerRow({
       >
         <span className="min-w-0">
           <span className="block truncate text-[15px] font-medium">{title}</span>
-          {/* Phone: one line, "Category, Account" or the move in words. */}
-          <span className="mt-0.5 block truncate text-[13px] text-muted-foreground md:hidden">
+          <span className="mt-0.5 line-clamp-2 text-[13px] wrap-anywhere text-muted-foreground md:hidden">
             {moveLine ?? (
               <>
-                {catWord}, {accWord}
+                {accountName && <>{accWord}, </>}
+                {catWord}
               </>
             )}
             {extras.map((x) => `, ${x}`).join('')}
@@ -927,10 +929,10 @@ function LedgerRow({
             </span>
           )}
         </span>
-        <span className="hidden truncate text-sm text-muted-foreground md:block">{moveWhat ?? catWord}</span>
         <span className="hidden truncate text-sm text-muted-foreground md:block">
           {!isMove || moveOnAccount ? accWord : ''}
         </span>
+        <span className="hidden truncate text-sm text-muted-foreground md:block">{moveWhat ?? catWord}</span>
         <span className="hidden text-sm whitespace-nowrap text-muted-foreground tabular-nums md:block">
           {formatTxnTime(t.txn_at)}
         </span>

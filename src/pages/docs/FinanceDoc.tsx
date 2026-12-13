@@ -319,11 +319,11 @@ export default function FinanceDoc() {
               as a chip under the search; tap it to clear it, or <em>Clear filters</em> in the sheet for all of them.
             </p>
             <p>
-              Each row reads like a sentence: the title, then “Food, RuPay”, with the category in its colour and the
-              account in the colour you gave it in Accounts (a faint wash of each sits behind the row). Money in has a +
-              and turns green; spending has no sign. Lends, paybacks and transfers stay plain (“Lent to Rahul, Salary”,
-              “Kotak Neo to UPI Lite”). Each day shows money in and money out beside its name; split bills count only
-              your part as spent, and the row says “yours ₹377.48” under the full charge.
+              Each row shows the account first, then the category. For a meal on your card, you’ll see “RuPay, Food”
+              under the title on your phone or in separate columns on a larger screen. Each name uses its own colour.
+              Money in has a + and spending has no sign. Lends, paybacks and transfers use plain text (“Lent to Rahul,
+              Salary”, “Kotak Neo to UPI Lite”). Each day shows money in and money out beside its name. Split bills
+              count only your part as spent, and the row says “yours ₹377.48” under the full charge.
             </p>
           </Feature>
         </FeatureList>
