@@ -950,8 +950,9 @@ export default function FinanceDoc() {
               An item with no account (a bill you pay from whichever card has the offer) also needs the payment to
               mention a word of its name: “Mahanagar Gas” fits a payment to MAHANAGAR GAS LTD from any card, and your
               concert ticket of a similar amount in the same weeks doesn't. If the card's message names no one, Amazon
-              Pay's mail naming MSEDCL ticks it when it arrives. Paying it for someone else? Split it to them afterwards
-              (Include me off): it becomes their lend and the item stays ticked.
+              Pay's mail naming MSEDCL ticks it when it arrives, and the payment changes from “Amazon Pay” under
+              Shopping to the item's name and category, unless you've edited it. Paying it for someone else? Split it to
+              them afterwards (Include me off): it becomes their lend and the item stays ticked.
             </p>
           </Feature>
           <Feature name="The 8 pm nudge">
