@@ -2,8 +2,14 @@ import { createContext, useContext } from 'react';
 
 import type { PixelIconName } from '@/components/ui/pixel-icon';
 
+export interface NavItem {
+  path: string;
+  label: string;
+  icon: PixelIconName;
+}
+
 // The primary navigation destinations.
-export const NAV_ITEMS: { path: string; label: string; icon: PixelIconName }[] = [
+export const NAV_ITEMS: NavItem[] = [
   { path: '/', label: 'Today', icon: 'home' },
   { path: '/notes', label: 'Notes', icon: 'pen-nib' },
   { path: '/memos', label: 'Memos', icon: 'notebook' },
@@ -20,19 +26,9 @@ export function isActivePath(pathname: string, path: string): boolean {
   return path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(path + '/');
 }
 
-// Coordination between the Layout chrome (primary icon pill) and the
-// page's secondary bar. The page scroller reports `scrolled`; Layout
-// collapses the primary bar and PageChrome swaps its rest bar for the
-// merged pill (title dropdown · tab icons · CTAs).
-//
 // `calm` is raised by a document page while the user writes (Notes): the
-// primary bar and the mobile dock step away until the pointer moves.
-export const NavChromeContext = createContext<{
-  scrolled: boolean;
-  setScrolled: (b: boolean) => void;
-  calm: boolean;
-  setCalm: (b: boolean) => void;
-}>({ scrolled: false, setScrolled: () => {}, calm: false, setCalm: () => {} });
+// mobile dock steps away. The sidebar stays put.
+export const NavChromeContext = createContext<{ setCalm: (b: boolean) => void }>({ setCalm: () => {} });
 
 export function useNavChrome() {
   return useContext(NavChromeContext);

@@ -66,7 +66,7 @@ export default function ThinkingPage() {
   // History/New, the panel fills everything under it edge to edge.
   if (tab === 'chat') {
     return (
-      <div className="page-fade-in flex min-h-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 flex-1 flex-col">
         <PageChrome
           title="Projects"
           navigation={navigationEl}
@@ -90,7 +90,7 @@ export default function ThinkingPage() {
           }
         />
         <div
-          className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col"
+          className="page-fade-in mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col"
           style={{ paddingTop: chromeClearance(isMobile) }}
         >
           <ChatPanel active headerless ref={chatRef} />

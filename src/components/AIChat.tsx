@@ -154,12 +154,9 @@ function ChatDock({
       window.removeEventListener('pointerup', up);
       document.body.style.removeProperty('cursor');
       document.body.style.removeProperty('user-select');
-      delete document.documentElement.dataset.dockDrag;
     };
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
-    // Page chrome follows the edge exactly while dragging (index.css).
-    document.documentElement.dataset.dockDrag = '';
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
   };
@@ -180,7 +177,7 @@ function ChatDock({
       }}
       className={cn(
         'flex shrink-0 overflow-hidden bg-[hsl(var(--surface-container-low))]',
-        // Overlay sits above the nav pill, which it would otherwise run into.
+        // Overlay sits above the page header, which it would otherwise run into.
         mode === 'overlay' ? 'absolute inset-y-0 right-0 z-50 shadow-[var(--m3-elev-3)]' : 'relative',
       )}
     >

@@ -52,7 +52,6 @@ const PlannerView = lazyPage(() => import('@/components/tasks/PlannerView'));
 import MissedBanner from '@/components/tasks/MissedBanner';
 import RemindersPanel from '@/components/reminders/RemindersPanel';
 import { type Selection, weekMondayKey, monthFirstKey } from '@/components/tasks/helpers';
-import { useNavChrome } from '@/components/nav-chrome';
 import PageShell, { PageShellTabs } from '@/components/PageShell';
 import { PriorityMark } from '@/components/tasks/PriorityMark';
 import { FinishOverlay, useFinishTask } from '@/components/tasks/finish';
@@ -65,6 +64,8 @@ type ViewMode = 'list' | 'board';
 
 const VIEW_KEY = 'sajni:tasks:view';
 
+const TASKS_COLUMN = 'max-w-[2000px] px-4 md:px-6';
+
 export default function TasksPage() {
   const qc = useQueryClient();
   const nextMonday = addDays(startOfWeek(parseISO(useToday()), { weekStartsOn: 1 }), 7);
@@ -75,7 +76,6 @@ export default function TasksPage() {
   const [showForm, setShowForm] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [formDefaults, setFormDefaults] = useState<TaskDefaults>({});
-  const [taskFormLayoutId, setTaskFormLayoutId] = useState<string | undefined>();
 
   const [reminderCreateSignal, setReminderCreateSignal] = useState(0);
 
@@ -182,12 +182,8 @@ export default function TasksPage() {
     setGroupPref((cur) => ({ ...cur, [view]: by }));
   };
 
-  const { scrolled: chromeScrolled } = useNavChrome();
-  const currentTaskFormLayoutId = `task-form-${chromeScrolled ? 'merged' : 'rest'}`;
-
   const openCreate = (overrides: TaskDefaults = {}) => {
     setEditingTask(null);
-    setTaskFormLayoutId(currentTaskFormLayoutId);
     setFormDefaults({
       list_id: selection.kind === 'list' ? selection.id : null,
       ...(selection.kind === 'smart' && selection.smart === 'my_day'
@@ -208,7 +204,6 @@ export default function TasksPage() {
 
   const openEdit = (task: Task) => {
     setEditingTask(task);
-    setTaskFormLayoutId(undefined);
     setShowForm(true);
   };
 
@@ -252,29 +247,16 @@ export default function TasksPage() {
     setSearchParams(next, { replace: true });
   };
 
-  // Tasks (List and Board) run wide on desktop: 24px gutters, capped at
-  // 2000px so very wide screens (4K) keep margins either side.
-  const boardWide = activeTab === 'tasks' && !isMobile;
-
   return (
     <PageShell
       title="Tasks"
-      // The tasks tab has its own frosted backdrop: no band behind the header.
-      // The List and Board run (almost) edge to edge, capped for very wide
-      // screens, instead of the reading column's 6xl.
-      columnClassName={
-        activeTab === 'planner'
-          ? 'max-w-[1600px] px-4 md:px-6 xl:px-8'
-          : boardWide
-            ? 'max-w-[2000px] px-4 md:px-6'
-            : undefined
-      }
+      // One column for all three tabs, so the header never moves between them:
+      // (almost) edge to edge, 24px gutters, capped for very wide screens.
+      columnClassName={TASKS_COLUMN}
       contentClassName={
-        activeTab === 'planner'
-          ? 'mx-auto flex w-full max-w-[1600px] flex-col gap-6 px-4 pb-28 pt-5 md:px-6 md:pb-20 md:pt-6 xl:px-8'
-          : boardWide
-            ? 'mx-auto flex w-full max-w-[2000px] flex-col gap-6 px-4 pb-6 pt-5 md:px-6 md:pt-6'
-            : undefined
+        activeTab === 'tasks' && !isMobile
+          ? cn('mx-auto flex w-full flex-col gap-6 pt-5 pb-6 md:pt-6', TASKS_COLUMN)
+          : undefined
       }
       actions={
         !isMobile ? (
@@ -299,18 +281,10 @@ export default function TasksPage() {
                 <Plus className="size-3.5" /> New task
               </Button>
             </div>
-          ) : showForm && !editingTask ? (
-            <span className="inline-flex rounded-full">
-              <Button onClick={() => openCreate()} size="sm" className="gap-1.5">
-                <Plus className="size-3.5" /> New task
-              </Button>
-            </span>
           ) : (
-            <motion.span layoutId={taskFormLayoutId ?? currentTaskFormLayoutId} className="inline-flex rounded-full">
-              <Button onClick={() => openCreate()} size="sm" className="gap-1.5">
-                <Plus className="size-3.5" /> New task
-              </Button>
-            </motion.span>
+            <Button onClick={() => openCreate()} size="sm" className="gap-1.5">
+              <Plus className="size-3.5" /> New task
+            </Button>
           )
         ) : undefined
       }
@@ -493,10 +467,6 @@ export default function TasksPage() {
             defaults={formDefaults}
             lists={lists}
             onSaved={refreshTasks}
-            layoutId={taskFormLayoutId}
-            onCloseComplete={() => {
-              if (!showForm) setTaskFormLayoutId(undefined);
-            }}
           />
         </Suspense>
       )}

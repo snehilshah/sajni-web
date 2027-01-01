@@ -800,12 +800,11 @@ export default function JournalPage() {
   return (
     <div className="page-fade-in flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* Editor pane (CENTER) — pads below the floating primary pill
-            (desktop); mobile has no top chrome, just the safe area. */}
+        {/* Editor pane (CENTER) — no chrome above it, just the safe area. */}
         <div className="order-2 flex min-h-0 min-w-0 flex-1 flex-col">
           <div
             className="flex min-h-0 flex-1 flex-col overflow-y-auto"
-            style={{ paddingTop: `calc(env(safe-area-inset-top, 0px) + ${isMobile ? 8 : 72}px)` }}
+            style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}
           >
             {viewMode === 'week' ? (
               <WeekView

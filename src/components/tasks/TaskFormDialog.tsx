@@ -237,7 +237,6 @@ interface Props {
   defaults?: TaskDefaults;
   lists: TaskList[];
   onSaved: () => void;
-  layoutId?: string;
   /** Fired only on a *new* task create, with the created row — lets callers
    *  (e.g. the journal /task picker) act on it, like inserting a chip. */
   onCreated?: (saved: { id: number; title: string }) => void;
@@ -320,7 +319,6 @@ export default function TaskFormDialog({
   defaults,
   lists,
   onSaved,
-  layoutId,
   onCreated,
 }: Props) {
   const qc = useQueryClient();
@@ -680,9 +678,6 @@ export default function TaskFormDialog({
       onClose={requestClose}
       onBackdrop={closeKeeping}
       onCloseComplete={onCloseComplete}
-      // New-task opens can morph from a page-owned source. Flows without one
-      // (task rows, the editor's /task) keep the scale/fade fallback.
-      layoutId={editing ? undefined : layoutId}
       ariaLabel={editing ? 'Edit task' : 'New task'}
       className={cn(
         isMobile

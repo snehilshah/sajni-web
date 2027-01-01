@@ -68,9 +68,8 @@ export default function NotesDoc() {
           <Feature name="Calm and focus">
             <p>
               The view switch, word count, Details and <Kbd>⋯</Kbd> sit in a small bar at the bottom right. Start typing
-              and everything but the text fades out: that bar and the nav pill. Move the mouse (or scroll up) and they
-              come back. Reading works the same way: scroll down and the chrome steps aside. Long notes run under the
-              nav pill and fade out at the top edge.
+              and that bar fades out, leaving the text. Move the mouse (or scroll up) and it comes back. Reading works
+              the same way: scroll down and the bar steps aside. Long notes fade out at the top edge.
             </p>
             <p>
               <strong>Focus</strong> (<Kbd>Ctrl</Kbd>+<Kbd>.</Kbd>, or <Kbd>⋯</Kbd> → Focus) also folds both rails away.{' '}

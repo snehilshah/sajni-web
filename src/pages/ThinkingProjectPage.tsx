@@ -715,7 +715,7 @@ export default function ThinkingProjectPage() {
               animate={{ opacity: 1, x: 0 }}
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 40 }}
               transition={{ type: 'spring', stiffness: 260, damping: 30 }}
-              className="fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+68px)] bottom-0 z-50 overflow-hidden bg-background px-3 pb-3 lg:sticky lg:inset-auto lg:top-16 lg:z-auto lg:h-[calc(100dvh-5rem)] lg:bg-transparent lg:px-0 lg:pb-0"
+              className="fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+68px)] bottom-0 z-50 overflow-hidden bg-background px-3 pb-3 md:left-[var(--nav-inset,0px)] lg:sticky lg:inset-auto lg:top-16 lg:z-auto lg:h-[calc(100dvh-5rem)] lg:bg-transparent lg:px-0 lg:pb-0"
             >
               <div className="h-full overflow-hidden rounded-[28px] bg-[hsl(var(--surface-container-low))] shadow-[var(--m3-elev-2)]">
                 <CardDetail

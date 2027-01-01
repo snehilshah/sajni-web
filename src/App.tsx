@@ -10,8 +10,7 @@ const ThinkingPage = lazyPage(() => import('./pages/ThinkingPage'));
 const ThinkingProjectPage = lazyPage(() => import('./pages/ThinkingProjectPage'));
 const JournalPage = lazyPage(() => import('./pages/JournalPage'));
 const TasksPage = lazyPage(() => import('./pages/TasksPage'));
-const HabitsPage = lazyPage(() => import('./pages/HabitsPage'));
-const EventsPage = lazyPage(() => import('./pages/EventsPage'));
+const HabitsHub = lazyPage(() => import('./pages/HabitsHub'));
 const MediaPage = lazyPage(() => import('./pages/MediaPage'));
 const NotesPage = lazyPage(() => import('./pages/NotesPage'));
 const AnalyticsPage = lazyPage(() => import('./pages/AnalyticsPage'));
@@ -67,10 +66,6 @@ function AppShell() {
 function NotesRoute() {
   const { search } = useLocation();
   return new URLSearchParams(search).get('tab') === 'memos' ? <Navigate to="/memos" replace /> : <NotesPage />;
-}
-function HabitsHub() {
-  const { search } = useLocation();
-  return new URLSearchParams(search).get('tab') === 'events' ? <EventsPage /> : <HabitsPage />;
 }
 function ThinkingRedirect() {
   const { id } = useParams();

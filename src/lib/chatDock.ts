@@ -25,11 +25,12 @@ export function saveDockWidth(w: number) {
   }
 }
 
-/** `push` from 1100px (the page narrows), `overlay` from 768px (over the
- *  page's right edge), `sheet` below that (phones: full screen, as before). */
+/** `push` from 1280px (the page narrows, to about 650px with the sidebar
+ *  open), `overlay` from 768px (over the page's right edge), `sheet` below
+ *  that (phones: full screen, as before). */
 export type DockMode = 'push' | 'overlay' | 'sheet';
 
-const PUSH = '(min-width: 1100px)';
+const PUSH = '(min-width: 1280px)';
 const OVERLAY = '(min-width: 768px)';
 
 function currentMode(): DockMode {

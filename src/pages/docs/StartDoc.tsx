@@ -69,10 +69,11 @@ export default function StartDoc() {
 
       <Section id="navigation" title="Moving Around">
         <p>
-          Nine spaces sit in the navigation pill,{' '}
-          <em>Today, Notes, Journal, Tasks, Habits, Projects, Media, Finance, Analytics</em>, each with its own docs
-          page in the rail here. Inside a space, a secondary bar holds its tabs (Finance's Accounts/Transactions/…,
-          Media's Movies/Shows/…). On scroll the two bars merge into one condensed pill so content keeps the room.
+          Ten spaces sit in the sidebar on a computer and in the bar at the bottom on a phone,{' '}
+          <em>Today, Notes, Memos, Journal, Tasks, Habits, Projects, Media, Finance, Analytics</em>, each with its own
+          docs page in the rail here. The button at the top of the sidebar minimises it to its icons, and the computer
+          remembers your choice. Search, Ask Sajni and your account are at its foot. Inside a space, a bar holds its
+          tabs (Finance's Accounts/Transactions/…, Media's Movies/Shows/…). That bar stays put while you scroll.
         </p>
         <p>
           Each space picks up where you left it. Say you're in Tasks on your Home list in the Planner, and remember a

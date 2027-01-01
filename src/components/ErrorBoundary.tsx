@@ -9,6 +9,8 @@ interface Props {
    *  surfaces pass `null`, so a failed chunk hides them without blanking the
    *  app; the page-level boundary still drives recovery. */
   fallback?: ReactNode;
+  /** A change clears a caught error, without remounting what works. */
+  resetKey?: string;
 }
 
 // Recovery status. A reload is scheduled; if the page is still here after a
@@ -77,6 +79,10 @@ export class ErrorBoundary extends Component<Props, State> {
     if (isReloadPending() || (isChunkLoadError(error) && startRecovery())) return;
     if (this.state.reloading) this.setState({ reloading: false });
     console.error('Unhandled render error caught by ErrorBoundary:', error, errorInfo);
+  }
+
+  componentDidUpdate(prev: Props) {
+    if (this.state.hasError && prev.resetKey !== this.props.resetKey) this.resetError();
   }
 
   resetError = () => {

@@ -4,7 +4,7 @@ import { inkOn } from '@/lib/ink';
 
 /** Habit names stay short enough to sit in one pill (API enforces too). */
 const HABIT_NAME_MAX = 20;
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 import {
@@ -38,7 +38,7 @@ import { Dialog, DialogContent, DialogFooter, DialogSheetHeader } from '@/compon
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Check, ChevronLeft, ChevronRight, Plus, Trash2 } from '@/components/ui/icons';
-import PageShell, { PageShellTabs } from '@/components/PageShell';
+import { PageActions } from '@/components/PageShell';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions } from '@/components/editor-actions';
 import { useToday } from '@/hooks/use-today';
@@ -68,7 +68,6 @@ const INITIAL_OFFSETS: Offsets = {
 };
 
 export default function HabitsPage() {
-  const navigate = useNavigate();
   const { data: habitsList = [], isLoading } = useHabits();
   const todayIso = useToday();
   const today = useMemo(() => parseISO(todayIso), [todayIso]);
@@ -183,29 +182,13 @@ export default function HabitsPage() {
   }, [habitsList]);
 
   return (
-    <PageShell
-      title="Habits"
-      navigation={
-        <PageShellTabs
-          bare
-          ariaLabel="Habits sections"
-          value="habits"
-          options={[
-            { value: 'habits', label: 'Habits' },
-            { value: 'events', label: 'Events' },
-          ]}
-          onChange={(value) => {
-            if (value === 'events') navigate('/habits?tab=events');
-          }}
-        />
-      }
-      actions={
+    <>
+      <PageActions>
         <Button size="sm" onClick={openCreate} className="gap-1.5">
           <Plus className="size-3.5" />
           New habit
         </Button>
-      }
-    >
+      </PageActions>
       {isLoading ? (
         <div className="space-y-4">
           {[1, 2].map((item) => (
@@ -359,7 +342,7 @@ export default function HabitsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </PageShell>
+    </>
   );
 }
 

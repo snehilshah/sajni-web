@@ -607,14 +607,13 @@ samp,
     transform: translateY(0);
   }
 }
+/* Opacity only: a page opens in place, nothing in it travels. */
 @keyframes page-fade-in {
   from {
     opacity: 0;
-    transform: translateY(4px) scale(0.995);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 @keyframes sheetUp {
@@ -757,8 +756,6 @@ em,
 /* ============================================================
    Scrollbar.
    ============================================================ */
-/* --scrollbar-w: the page chrome's header keeps clear of this strip
-   (PageShell PageChrome), so the scrollbar stays grabbable under it. */
 :root {
   --scrollbar-w: 10px;
 }
@@ -1219,12 +1216,6 @@ a {
   text-transform: uppercase;
 }
 
-/* Resizing docked Sajni: the nav pill and page header track its edge
-   exactly instead of easing behind it (AIChat ChatDock). */
-html[data-dock-drag] [data-dock-chrome] {
-  transition: none;
-}
-
 /* Toasts (components/ui/sonner.tsx): the app's font (sonner's own stack
    starts at system-ui, which some desktops map to a monospace face), the
    description a step quieter and the action button in the theme's primary.
@@ -1241,7 +1232,7 @@ html[data-dock-drag] [data-dock-chrome] {
 }
 
 /* Kit glass (DESIGN.md → Kit; Android `NavBar` + `Glass`): the floating
-   islands (nav, the scrolled page pill). `glass-island` = the page frosted
+   islands (the phone dock, `FloatingBar`). `glass-island` = the page frosted
    underneath (blur, a tint that lets it through faintly), a barely-there
    light fill and a hairline edge that catches light at the top. `glass-tile`
    = the chosen tile on it: lighter than the container role, a soft top light

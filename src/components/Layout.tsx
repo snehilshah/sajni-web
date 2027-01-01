@@ -1,33 +1,21 @@
-import {
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type Dispatch,
-  type ReactNode,
-  type SetStateAction,
-} from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { lazyPage, prefetchPages } from '@/lib/lazyPage';
-import { AnimatePresence, motion, useMotionValue, useSpring, useTransform, type MotionValue } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValue } from 'framer-motion';
 import { LogOut, Search, Settings, Sparkles, Loader2, BookOpen, History } from '@/components/ui/icons';
-import { PixelIcon } from '@/components/ui/pixel-icon';
 import { useAuth, type User } from '@/auth/AuthContext';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import type { ChatOpenDetail, ChatOpenRequest } from '@/components/AIChat';
 import Backdrop from '@/components/Backdrop';
 import { NAV_ITEMS, NavChromeContext, isActivePath } from '@/components/nav-chrome';
-import { placeHref, rememberPlace } from '@/lib/sessionState';
+import { DockNavIcon } from '@/components/FloatingBar';
+import Sidebar from '@/components/Sidebar';
+import { SIDEBAR_CLOSED, SIDEBAR_OPEN, readSidebarOpen, saveSidebarOpen } from '@/lib/sidebar';
+import { rememberPlace } from '@/lib/sessionState';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useKeyboardOpen } from '@/hooks/use-keyboard-open';
 import { cn } from '@/lib/utils';
-import { SPATIAL } from '@/lib/motion';
-
-// Set once the nav's indicator has painted, so only later moves stretch.
-let navLanded = false;
 import { readDockWidth, saveDockWidth, useDockMode } from '@/lib/chatDock';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
@@ -121,238 +109,6 @@ function UserMenuBody({
         onClick={runAction(onSignOut)}
       />
     </div>
-  );
-}
-
-// ─── Dock icon — macOS-style proximity magnification ─────────────────────
-// `pointerX` carries the pointer's clientX while it's over the dock
-// (Infinity when it leaves); each icon springs its slot WIDTH by distance
-// and scales its glyph to match. Subtle by design: +8px at dead centre,
-// felt more than seen. Height and the active/hover circles stay at `base`:
-// growing them swelled the circles into the pill's edges, so the bar
-// seemed to bob up and down under the pointer.
-function DockNavIcon({
-  pointerX,
-  path,
-  label,
-  icon,
-  isActive,
-  base,
-  max,
-  activeLayoutId,
-  hovered = false,
-  hoverLayoutId,
-  onHover,
-}: {
-  pointerX: MotionValue<number>;
-  path: string;
-  label: string;
-  icon: Parameters<typeof PixelIcon>[0]['name'];
-  isActive: boolean;
-  base: number;
-  max: number;
-  activeLayoutId: string;
-  /** True when this icon is the one being hovered — renders the shared
-      hover circle here so framer slides it over from the previous icon. */
-  hovered?: boolean;
-  hoverLayoutId?: string;
-  onHover?: () => void;
-}) {
-  const ref = useRef<HTMLAnchorElement>(null);
-  const distance = useTransform(pointerX, (x) => {
-    const b = ref.current?.getBoundingClientRect();
-    return b ? x - (b.left + b.width / 2) : Infinity;
-  });
-  const size = useSpring(useTransform(distance, [-96, 0, 96], [base, max, base]), {
-    mass: 0.1,
-    stiffness: 220,
-    damping: 16,
-  });
-  const iconScale = useTransform(size, (s) => s / base);
-  // A fixed base-sized circle centred in the (wider) slot.
-  const circle = { width: base, left: '50%', marginLeft: -base / 2 };
-
-  return (
-    <NavLink
-      ref={ref}
-      // The space's last page this session (lib/sessionState); its start
-      // when you're already in it.
-      to={isActive ? path : placeHref(path, '')}
-      end={path === '/'}
-      title={label}
-      aria-label={label}
-      onMouseEnter={onHover}
-      onFocus={onHover}
-      className="flex shrink-0 items-center justify-center"
-    >
-      <motion.span
-        style={{ width: size, height: base }}
-        className={cn(
-          // Kit press: the slot squeezes on the fast spring.
-          'relative inline-flex items-center justify-center rounded-full transition-[color,background-color,transform] duration-[var(--dur-fast)] ease-fast active:scale-90',
-          isActive
-            ? 'text-[hsl(var(--on-secondary-container))]'
-            : 'text-foreground/80 active:bg-[hsl(var(--on-surface)/0.08)]',
-        )}
-      >
-        {isActive && (
-          // Chosen = squarer (Kit): a rounded square, not a circle. It slides
-          // over from the last icon on the spatial spring and stretches in
-          // flight, landing with a small overshoot.
-          <motion.span
-            layoutId={activeLayoutId}
-            style={circle}
-            // The very first paint lands still; later moves stretch.
-            initial={navLanded ? { scaleX: 1 } : false}
-            animate={{ scaleX: [1, 1.45, 1] }}
-            onAnimationComplete={() => {
-              navLanded = true;
-            }}
-            transition={{ ...SPATIAL, scaleX: { duration: 0.42, times: [0, 0.35, 1], ease: [0.3, 0, 0.2, 1] } }}
-            className="absolute inset-y-0 rounded-selected glass-tile"
-          />
-        )}
-        {/* Shared-element hover circle, centred on the icon; the shared
-            layoutId makes framer slide it here from whichever icon had it
-            last. */}
-        {!isActive && hovered && hoverLayoutId && (
-          <motion.span
-            layoutId={hoverLayoutId}
-            style={circle}
-            className="absolute inset-y-0 z-0 rounded-full bg-[hsl(var(--on-surface)/0.08)]"
-            transition={{ type: 'spring', stiffness: 500, damping: 40, mass: 0.6 }}
-          />
-        )}
-        <motion.span style={{ scale: iconScale }} className="relative z-10 inline-flex">
-          <PixelIcon name={icon} solid={isActive} className={base >= 44 ? 'size-[20px]' : 'size-[19px]'} />
-        </motion.span>
-      </motion.span>
-    </NavLink>
-  );
-}
-
-// ─── Primary island (desktop) ────────────────────────────────────────────
-// Icon-only destinations in one FIXED floating pill — content (and page
-// sidebars) run underneath to the viewport top. Slides up + fades when
-// the page scrolls; the merged pill (PageChrome) morphs into its place.
-function PrimaryBar({
-  pathname,
-  scrolled,
-  onOpenCommand,
-  userMenuContent,
-  user,
-  accountMenuOpen,
-  setAccountMenuOpen,
-  chatDocked,
-  onCloseChat,
-}: {
-  pathname: string;
-  scrolled: boolean;
-  onOpenCommand: () => void;
-  /** Sajni is docked open: its button shows on and closes it. */
-  chatDocked: boolean;
-  onCloseChat: () => void;
-  userMenuContent: ReactNode;
-  user: User;
-  accountMenuOpen: boolean;
-  setAccountMenuOpen: (open: boolean) => void;
-}) {
-  const pointerX = useMotionValue(Infinity);
-  const [hoveredPath, setHoveredPath] = useState<string | null>(null);
-  // The hover circle uses a shared layoutId so it SLIDES between icons. But
-  // framer remembers a layoutId's last box across unmount, which makes it
-  // "fly in" from there when it reappears. So we bump `session` (→ a fresh
-  // layoutId) every time the circle appears from nothing — a brand-new id
-  // has no prior box, so it mounts in place. It stays stable while visibly
-  // moving icon→icon, and unmounting on leave hides it in place.
-  const [session, setSession] = useState(0);
-  const enterIcon = (path: string) => {
-    const curVisible = hoveredPath != null && !isActivePath(pathname, hoveredPath);
-    const nextVisible = !isActivePath(pathname, path);
-    if (nextVisible && !curVisible) setSession((s) => s + 1);
-    setHoveredPath(path);
-  };
-  return (
-    <motion.div
-      initial={false}
-      animate={{ transform: scrolled ? 'translateY(-88px)' : 'translateY(0)', opacity: scrolled ? 0 : 1 }}
-      transition={{ duration: 0.28, ease: [0.2, 0, 0, 1] }}
-      className="pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4 transition-[right] duration-300 ease-[cubic-bezier(0.2,0,0,1)]"
-      data-dock-chrome
-      // --dock-inset: docked Sajni's width, so the pill centres over the page left.
-      style={{ top: 'calc(env(safe-area-inset-top, 0px) + 10px)', right: 'var(--dock-inset, 0px)' }}
-      aria-hidden={scrolled}
-    >
-      <nav
-        onMouseMove={(e) => pointerX.set(e.clientX)}
-        onMouseLeave={() => {
-          pointerX.set(Infinity);
-          setHoveredPath(null);
-        }}
-        className={cn(
-          'flex h-12 items-center gap-0.5 rounded-full px-1.5 glass-island',
-          scrolled ? 'pointer-events-none' : 'pointer-events-auto',
-        )}
-        aria-label="Primary"
-      >
-        {NAV_ITEMS.map(({ path, label, icon }) => (
-          <DockNavIcon
-            key={path}
-            pointerX={pointerX}
-            path={path}
-            label={label}
-            icon={icon}
-            isActive={isActivePath(pathname, path)}
-            base={40}
-            max={48}
-            activeLayoutId="primary-active"
-            hovered={hoveredPath === path}
-            hoverLayoutId={`primary-hover-${session}`}
-            onHover={() => enterIcon(path)}
-          />
-        ))}
-        <span className="mx-1 h-5 w-px bg-[hsl(var(--outline-variant))]" aria-hidden="true" />
-        {/* Search and Sajni live in the pill: nothing floats over the page. */}
-        <button
-          onClick={onOpenCommand}
-          className="inline-flex size-10 items-center justify-center rounded-full text-foreground/80 transition-colors outline-none hover:bg-[hsl(var(--on-surface)/0.08)] focus-visible:ring-2 focus-visible:ring-ring/45"
-          title="Search (⌘K)"
-          aria-label="Search"
-        >
-          <Search className="size-[18px]" />
-        </button>
-        <button
-          onClick={() => (chatDocked ? onCloseChat() : window.dispatchEvent(new CustomEvent('chat:open')))}
-          className={cn(
-            'inline-flex size-10 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/45',
-            chatDocked
-              ? 'bg-[hsl(var(--primary-container))] text-[hsl(var(--on-primary-container))]'
-              : 'text-foreground/80 hover:bg-[hsl(var(--on-surface)/0.08)]',
-          )}
-          title={chatDocked ? 'Close Sajni' : 'Ask Sajni'}
-          aria-label={chatDocked ? 'Close Sajni' : 'Ask Sajni'}
-          aria-pressed={chatDocked}
-        >
-          <Sparkles className="size-[18px]" />
-        </button>
-        <DropdownMenu open={accountMenuOpen} onOpenChange={setAccountMenuOpen}>
-          <DropdownMenuTrigger
-            render={
-              <button
-                className="mr-0.5 inline-flex size-10 items-center justify-center rounded-full transition-colors outline-none hover:bg-[hsl(var(--on-surface)/0.08)] focus-visible:ring-2 focus-visible:ring-ring/45 active:scale-[0.96]"
-                title="Account"
-                aria-label="Account"
-              >
-                <ProfileAvatar user={user} size={32} view="nav" />
-              </button>
-            }
-          />
-          <DropdownMenuContent align="end" sideOffset={10} className="w-[300px]">
-            {userMenuContent}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </nav>
-    </motion.div>
   );
 }
 
@@ -480,9 +236,8 @@ function BottomDock({
 }
 
 // ─── Layout root ────────────────────────────────────────────────────────
-// Islands architecture: floating primary icon pill (desktop top, with
-// search + Sajni; mobile bottom dock), page-owned secondary pill (PageShell). On scroll the primary + secondary bars merge into one condensed
-// pill — pages report scroll through NavChromeContext.
+// Desktop: the sidebar (Sidebar.tsx) beside the page. Phones: the bottom dock.
+// Each page owns its header (PageShell).
 export default function Layout() {
   const location = useLocation();
   useEffect(() => {
@@ -505,8 +260,14 @@ export default function Layout() {
     saveDockWidth(dockWidth);
   }, [dockWidth]);
   const docked = aiChatOpen && dockMode !== 'sheet';
-  // Page-wide fixed chrome (nav pill, page header, toasts) keeps clear of a
-  // panel that pushes the page aside.
+  const [sidebarOpen, setSidebarOpen] = useState(readSidebarOpen);
+  const toggleSidebar = () => {
+    saveSidebarOpen(!sidebarOpen);
+    setSidebarOpen(!sidebarOpen);
+  };
+  // For page panels fixed to the window: they start where the sidebar ends.
+  const navInset = isMobile ? 0 : sidebarOpen ? SIDEBAR_OPEN : SIDEBAR_CLOSED;
+  // Toasts keep clear of a panel that pushes the page aside.
   const dockInset = docked && dockMode === 'push' ? dockWidth : 0;
   useEffect(() => {
     document.documentElement.style.setProperty('--dock-inset', `${dockInset}px`);
@@ -514,20 +275,7 @@ export default function Layout() {
   const [accountMenuState, setAccountMenuState] = useState({ pathname: location.pathname, open: false });
   const [signingOut, setSigningOut] = useState(false);
 
-  const [scrollState, setScrollState] = useState({ pathname: location.pathname, scrolled: false });
-  const scrolled = scrollState.pathname === location.pathname && scrollState.scrolled;
-  const setScrolled = useCallback<Dispatch<SetStateAction<boolean>>>(
-    (next) => {
-      setScrollState((previous) => {
-        const current = previous.pathname === location.pathname ? previous.scrolled : false;
-        const value = typeof next === 'function' ? next(current) : next;
-        if (previous.pathname === location.pathname && previous.scrolled === value) return previous;
-        return { pathname: location.pathname, scrolled: value };
-      });
-    },
-    [location.pathname],
-  );
-  // Calm is per page too: leaving the page drops it.
+  // Calm is per page: leaving the page drops it.
   const [calmState, setCalmState] = useState({ pathname: location.pathname, calm: false });
   const calm = calmState.pathname === location.pathname && calmState.calm;
   const setCalm = useCallback(
@@ -540,7 +288,7 @@ export default function Layout() {
     },
     [location.pathname],
   );
-  const chromeCtx = useMemo(() => ({ scrolled, setScrolled, calm, setCalm }), [scrolled, setScrolled, calm, setCalm]);
+  const chromeCtx = useMemo(() => ({ setCalm }), [setCalm]);
 
   const accountMenuOpen = accountMenuState.pathname === location.pathname && accountMenuState.open;
   const setAccountMenuOpen = useCallback(
@@ -613,27 +361,34 @@ export default function Layout() {
     <>
       <Backdrop />
 
-      <div className="relative z-10 flex h-[100dvh] flex-col overflow-hidden text-foreground">
-        {!isMobile && (
-          <PrimaryBar
-            pathname={location.pathname}
-            scrolled={scrolled || calm}
-            onOpenCommand={openCommand}
-            userMenuContent={userMenuBody}
-            user={user}
-            accountMenuOpen={accountMenuOpen}
-            setAccountMenuOpen={setAccountMenuOpen}
-            chatDocked={docked}
-            onCloseChat={() => setAIChatOpen(false)}
-          />
-        )}
-
-        {/* The page and, on desktop, Sajni docked beside it. */}
+      <div
+        className="relative z-10 flex h-[100dvh] flex-col overflow-hidden text-foreground"
+        style={{ '--nav-inset': `${navInset}px` } as CSSProperties}
+      >
+        {/* The page and, on desktop, the sidebar and docked Sajni beside it. */}
         <div className="relative flex min-h-0 flex-1">
+          {!isMobile && (
+            <Sidebar
+              pathname={location.pathname}
+              open={sidebarOpen}
+              onToggle={toggleSidebar}
+              onOpenCommand={openCommand}
+              chatDocked={docked}
+              onCloseChat={() => setAIChatOpen(false)}
+              user={user}
+              userMenuContent={userMenuBody}
+              accountMenuOpen={accountMenuOpen}
+              setAccountMenuOpen={setAccountMenuOpen}
+            />
+          )}
           <NavChromeContext.Provider value={chromeCtx}>
             <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-              {/* Per page: a page that fails keeps the nav usable; navigating resets it. */}
-              <ErrorBoundary key={location.pathname}>
+              {/* Per page: a page that fails keeps the nav usable; navigating resets it.
+                  Finance's tabs are paths of one page, which must stay mounted. */}
+              <ErrorBoundary
+                key={location.pathname.startsWith('/finance') ? '/finance' : location.pathname}
+                resetKey={location.pathname}
+              >
                 <Outlet />
               </ErrorBoundary>
             </main>

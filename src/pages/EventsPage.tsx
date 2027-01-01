@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { format, formatDistanceToNowStrict, intervalToDuration } from 'date-fns';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 
-import PageShell, { PageShellTabs } from '@/components/PageShell';
+import { PageActions, PageShellTabs } from '@/components/PageShell';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogFooter, DialogSheetHeader } from '@/components/ui/dialog';
@@ -11,7 +11,6 @@ import {
   Activity,
   Archive,
   ArchiveRestore,
-  ArrowLeft,
   BookOpen,
   Briefcase,
   Calendar,
@@ -166,7 +165,6 @@ function useRememberedSort() {
 }
 
 export default function EventsPage() {
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const eventId = Number(params.get('id') ?? 0);
   const detailView = params.get('view') === 'trends' ? 'trends' : 'timeline';
@@ -224,46 +222,21 @@ export default function EventsPage() {
     setParams(next, { replace: true });
   }
 
-  const hubTabs = (
-    <PageShellTabs
-      bare
-      ariaLabel="Habits sections"
-      value="events"
-      options={[
-        { value: 'habits', label: 'Habits' },
-        { value: 'events', label: 'Events' },
-      ]}
-      onChange={(value) => {
-        if (value === 'habits') navigate('/habits');
-      }}
-    />
-  );
-
   if (eventId) {
     return (
-      <PageShell
-        title="Habits"
-        navigation={hubTabs}
-        leading={
-          <Button variant="ghost" size="icon-sm" onClick={closeEvent} aria-label="Back to events">
-            <ArrowLeft className="size-4" />
-          </Button>
-        }
-        actions={
-          selectedEvent && (
-            <>
-              <Button variant="ghost" size="sm" onClick={() => setEventDialog(selectedEvent)}>
-                <Edit3 className="size-3.5" />
-                <span className="hidden sm:inline">Edit</span>
-              </Button>
-              <Button size="sm" onClick={() => setEntryDialog({ event: selectedEvent })}>
-                <Plus className="size-3.5" />
-                Log
-              </Button>
-            </>
-          )
-        }
-      >
+      <>
+        {selectedEvent && (
+          <PageActions>
+            <Button variant="ghost" size="sm" onClick={() => setEventDialog(selectedEvent)}>
+              <Edit3 className="size-3.5" />
+              <span className="hidden sm:inline">Edit</span>
+            </Button>
+            <Button size="sm" onClick={() => setEntryDialog({ event: selectedEvent })}>
+              <Plus className="size-3.5" />
+              Log
+            </Button>
+          </PageActions>
+        )}
         {detailLoading ? (
           <EventDetailSkeleton />
         ) : detailError || !selectedEvent ? (
@@ -296,21 +269,18 @@ export default function EventsPage() {
             if (!open) setEntryDialog(null);
           }}
         />
-      </PageShell>
+      </>
     );
   }
 
   return (
-    <PageShell
-      title="Habits"
-      navigation={hubTabs}
-      actions={
+    <>
+      <PageActions>
         <Button size="sm" onClick={() => setEventDialog('new')}>
           <Plus className="size-3.5" />
           New event
         </Button>
-      }
-    >
+      </PageActions>
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <SearchField className="flex-1" placeholder="Search events" value={search} onValueChange={setSearch} />
@@ -423,7 +393,7 @@ export default function EventsPage() {
           if (!open) setEntryDialog(null);
         }}
       />
-    </PageShell>
+    </>
   );
 }
 

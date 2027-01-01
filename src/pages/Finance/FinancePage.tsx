@@ -224,6 +224,7 @@ export default function FinancePage() {
     <FinancePrivacyProvider value={privacy}>
       <PageShell
         title="Finance"
+        scrollKey={active}
         hideScrollbar
         columnClassName="max-w-6xl px-3 md:px-8"
         contentClassName="max-w-6xl w-full mx-auto px-3 md:px-8 py-5 pb-20 relative"
@@ -461,22 +462,11 @@ function TabPanel({ active, children }: { active: boolean; children: React.React
   // supported in every shipped browser at this point. We keep
   // aria-hidden for assistive-tech parity.
   const inertProps: { inert?: boolean } = active ? {} : { inert: true };
+  // Hidden panels take no height (a longer one would stretch the page under
+  // the open tab) but keep their width, so charts are already sized.
   return (
-    <motion.div
-      {...inertProps}
-      initial={false}
-      animate={{ opacity: active ? 1 : 0, transform: active ? 'translateY(0)' : 'translateY(3px)' }}
-      transition={{ duration: 0.18, ease: [0.22, 0.61, 0.36, 1] }}
-      style={{
-        position: active ? 'relative' : 'absolute',
-        top: active ? 'auto' : 0,
-        left: active ? 'auto' : 0,
-        right: active ? 'auto' : 0,
-        pointerEvents: active ? 'auto' : 'none',
-      }}
-      aria-hidden={!active}
-    >
+    <div {...inertProps} aria-hidden={!active} className={active ? undefined : 'h-0 overflow-hidden'}>
       {children}
-    </motion.div>
+    </div>
   );
 }

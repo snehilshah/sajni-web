@@ -595,11 +595,10 @@ export default function NotesPage() {
   );
 
   const writing = doc && (
-    // Desktop: the text runs the full height and slides under the nav pill,
-    // fading out at the top edge, so calm never leaves an empty band.
+    // Desktop: the text runs the full height and fades out at the top edge.
     <div
       ref={scrollRef}
-      className="stable-scrollbar min-h-0 flex-1 overflow-y-auto md:[mask-image:linear-gradient(to_bottom,transparent_0,black_68px)]"
+      className="stable-scrollbar min-h-0 flex-1 overflow-y-auto md:[mask-image:linear-gradient(to_bottom,transparent_0,black_24px)]"
     >
       <motion.article
         key={doc.key}
@@ -607,7 +606,7 @@ export default function NotesPage() {
         animate={{ opacity: 1 }}
         transition={{ duration: 0.16, ease: EASE }}
         className={cn(
-          'mx-auto flex min-h-full w-full flex-col px-5 pt-6 pb-[40vh] md:pt-[76px]',
+          'mx-auto flex min-h-full w-full flex-col px-5 pt-6 pb-[40vh] md:pt-8',
           wide ? 'max-w-none md:pr-10 md:pl-16' : 'max-w-[46rem] md:px-8',
         )}
         onKeyDownCapture={onWritingKey}
@@ -1061,7 +1060,7 @@ function NothingOpen({
   );
   return (
     <div className="stable-scrollbar flex-1 overflow-y-auto">
-      <div className="mx-auto w-full max-w-[64rem] px-5 pt-10 pb-24 md:px-8 md:pt-[84px]">
+      <div className="mx-auto w-full max-w-[64rem] px-5 pt-10 pb-24 md:px-8">
         <div className="flex items-center gap-2">
           {showLibrary && (
             <Button

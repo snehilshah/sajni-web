@@ -23,8 +23,7 @@ import { Composer } from '@/components/ui/composer';
 import { Button } from '@/components/ui/button';
 import { useTaskDetail } from '@/components/tasks/TaskDetailProvider';
 import MissedBanner from '@/components/tasks/MissedBanner';
-import { PageChrome, chromeClearance, useOwnScrolled } from '@/components/PageShell';
-import { useNavChrome } from '@/components/nav-chrome';
+import { PageChrome, chromeClearance, usePageGutter } from '@/components/PageShell';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useToday } from '@/hooks/use-today';
 import { useQueryClient } from '@tanstack/react-query';
@@ -67,16 +66,8 @@ export default function TodayPage() {
   const navigate = useNavigate();
   const { openTask } = useTaskDetail();
 
-  // No secondary bar here (the hero is the header) — but the condensed
-  // pill still appears on scroll, and the primary bar collapses with it
-  // (reported through NavChromeContext).
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { setScrolled: reportScrolled } = useNavChrome();
-  const scrolledPast = useOwnScrolled(scrollRef, true);
-  useEffect(() => {
-    reportScrolled(scrolledPast);
-    return () => reportScrolled(false);
-  }, [scrolledPast, reportScrolled]);
+  usePageGutter(scrollRef);
 
   const [hour, setHour] = useState(() => new Date().getHours());
   const [capture, setCapture] = useState('');
@@ -224,11 +215,11 @@ export default function TodayPage() {
   const dateLabel = format(parseISO(today), 'EEEE, MMMM d');
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="relative flex min-h-0 flex-1 flex-col">
       <PageChrome title="Today" columnClassName="max-w-6xl px-6 md:px-14" />
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        className="stable-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain"
         style={{ paddingTop: chromeClearance(isMobile) }}
       >
         <div className="page-fade-in mx-auto w-full max-w-6xl px-6 pt-6 pb-24 md:px-14 md:pt-8">
