@@ -15,7 +15,7 @@ import {
   Quote,
   Repeat,
   Wallet,
-  type LucideIcon,
+  type IconType,
 } from '@/components/ui/icons';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -25,7 +25,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 type CareViewId = 'today' | 'remember' | 'tend' | 'reflect';
 
 interface CareItem {
-  icon: LucideIcon;
+  icon: IconType;
   title: string;
   detail: string;
   state: string;
@@ -87,7 +87,7 @@ const CARE_VIEWS: CareView[] = [
 ];
 
 const TENDING_ROWS: {
-  icon: LucideIcon;
+  icon: IconType;
   number: string;
   title: string;
   body: string;
@@ -530,7 +530,7 @@ export default function LandingPage() {
                     [Check, 'No streak shame or productivity score'],
                     [Download, 'Full takeout and finance exports'],
                   ].map(([Icon, label]) => {
-                    const ItemIcon = Icon as LucideIcon;
+                    const ItemIcon = Icon as IconType;
                     return (
                       <div key={label as string} className="flex min-h-14 items-center gap-3 py-2 text-sm font-medium">
                         <span className="grid size-9 place-items-center rounded-full bg-[hsl(var(--secondary-container))] text-[hsl(var(--on-secondary-container))]">

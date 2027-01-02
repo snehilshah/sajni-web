@@ -14,7 +14,7 @@ import {
   Ban,
   CalendarClock,
   Inbox,
-  type LucideIcon,
+  type IconType,
 } from '@/components/ui/icons';
 
 import type { TaskList, SmartList } from '@/types';
@@ -33,7 +33,7 @@ interface Props {
   smartCounts?: Partial<Record<SmartList, number>>;
 }
 
-const SMART_ICONS: Record<SmartList, LucideIcon> = {
+const SMART_ICONS: Record<SmartList, IconType> = {
   all: ListChecks,
   my_day: Sun,
   important: Star,

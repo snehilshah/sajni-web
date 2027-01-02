@@ -326,7 +326,7 @@ export default function TodayPage() {
                                 }`}
                                 title={t.remind ? 'Reminder set' : 'Scheduled'}
                               >
-                                {t.remind ? <Bell className="size-2.5 fill-current" /> : <Clock className="size-2.5" />}
+                                {t.remind ? <Bell filled className="size-2.5" /> : <Clock className="size-2.5" />}
                                 {format(parseISO(t.scheduled_at), 'h:mm a')}
                               </span>
                             ) : t.due_date ? (

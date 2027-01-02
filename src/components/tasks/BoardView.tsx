@@ -727,7 +727,7 @@ function CardBody({
           )}
           aria-label={task.important ? 'Remove from Important' : 'Mark important'}
         >
-          <Star className={cn('size-4', task.important && 'fill-current')} />
+          <Star filled={task.important} className="size-4" />
         </button>
       </div>
 

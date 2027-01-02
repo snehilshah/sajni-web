@@ -682,7 +682,7 @@ function PeriodToggle({
             exit={{ opacity: 0, scale: 0.8 }}
             transition={reducedMotion ? { duration: 0 } : { duration: 0.16, ease: [0.2, 0, 0, 1] }}
           >
-            {streak ? streak : <Check className="size-4" strokeWidth={3} />}
+            {streak ? streak : <Check className="size-4" filled />}
           </motion.span>
         )}
       </AnimatePresence>

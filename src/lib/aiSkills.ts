@@ -1,4 +1,4 @@
-import { CalendarDays, Clock, ListChecks, Film, Inbox, BookOpen, type LucideIcon } from '@/components/ui/icons';
+import { CalendarDays, Clock, ListChecks, Film, Inbox, BookOpen, type IconType } from '@/components/ui/icons';
 
 // Each Skill is a templated message the user can fire with one click.
 // The agent resolves dates/IDs at runtime via tool calls — these strings
@@ -7,7 +7,7 @@ export interface Skill {
   id: string;
   label: string;
   prompt: string;
-  icon: LucideIcon;
+  icon: IconType;
 }
 
 export const SKILLS: Skill[] = [

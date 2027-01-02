@@ -2,8 +2,8 @@ import { useRef, useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { motion, useMotionValue, useSpring, useTransform, type MotionValue } from 'framer-motion';
 
-import { isActivePath, useNavIcon, type NavItem } from '@/components/nav-chrome';
-import { PixelIcon } from '@/components/ui/pixel-icon';
+import { isActivePath, type NavItem } from '@/components/nav-chrome';
+import type { IconType } from '@/components/ui/icons';
 import { SPATIAL } from '@/lib/motion';
 import { placeHref } from '@/lib/sessionState';
 import { cn } from '@/lib/utils';
@@ -22,7 +22,7 @@ export function DockNavIcon({
   pointerX,
   path,
   label,
-  icon,
+  icon: Icon,
   isActive,
   base,
   max,
@@ -34,7 +34,7 @@ export function DockNavIcon({
   pointerX: MotionValue<number>;
   path: string;
   label: string;
-  icon: Parameters<typeof PixelIcon>[0]['name'];
+  icon: IconType;
   isActive: boolean;
   base: number;
   max: number;
@@ -45,7 +45,6 @@ export function DockNavIcon({
   hoverLayoutId?: string;
   onHover?: () => void;
 }) {
-  const navIcon = useNavIcon();
   const ref = useRef<HTMLAnchorElement>(null);
   const distance = useTransform(pointerX, (x) => {
     const b = ref.current?.getBoundingClientRect();
@@ -112,7 +111,7 @@ export function DockNavIcon({
           />
         )}
         <motion.span style={{ scale: iconScale }} className="relative z-10 inline-flex">
-          <PixelIcon name={navIcon(icon)} solid={isActive} className={base >= 44 ? 'size-[20px]' : 'size-[19px]'} />
+          <Icon filled={isActive} className={base >= 44 ? 'size-[20px]' : 'size-[19px]'} />
         </motion.span>
       </motion.span>
     </NavLink>

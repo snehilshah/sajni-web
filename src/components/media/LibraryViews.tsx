@@ -1,6 +1,6 @@
 import { Poster } from '@/components/media/Poster';
 import { SeriesStack } from '@/components/media/SeriesStack';
-import { PixelIcon } from '@/components/ui/pixel-icon';
+import { Star } from '@/components/ui/icons';
 import {
   mediaMeta,
   nextEpisode,
@@ -50,7 +50,7 @@ export function Stars({ value }: { value?: number | null }) {
   return (
     <span role="img" aria-label={`${value} of 5 stars`} className="inline-flex shrink-0 gap-px text-secondary">
       {Array.from({ length: value }, (_, i) => (
-        <PixelIcon key={i} name="star" solid className="size-3" />
+        <Star key={i} filled className="size-3.5" />
       ))}
     </span>
   );

@@ -30,6 +30,7 @@ export default function LocationPill({ value, onChange, triggerLabel = 'Add loca
       <PopoverTrigger
         render={
           <button
+            data-location-pill
             type="button"
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm transition-[background-color,color,box-shadow,opacity,transform] ${
               value

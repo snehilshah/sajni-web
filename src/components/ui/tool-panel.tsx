@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { softPick } from '@/components/ui/filter-tabs';
-import { Check, ChevronLeft, ChevronRight, type LucideIcon } from '@/components/ui/icons';
+import { Check, ChevronLeft, ChevronRight, type IconType } from '@/components/ui/icons';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -22,7 +22,7 @@ export function ToolPanel({
   className,
   children,
 }: {
-  icon: LucideIcon;
+  icon: IconType;
   label: string;
   /** How many things are set; shown on the button. */
   count?: number;

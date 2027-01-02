@@ -29,7 +29,7 @@ import {
   AlertTriangle,
   Target,
   CheckSquare,
-  type LucideIcon,
+  type IconType,
 } from '@/components/ui/icons';
 import { HuePill, hueVar } from '@/components/ui/hue-pill';
 
@@ -89,7 +89,7 @@ const RELATIONS: ThinkingRelation[] = [
 // Kind glyph + hue (mirrors Android `kindIcon`/`kindHue`): the filter chips
 // and the card's kind badge are recognised by shape and colour. null = a
 // neutral kind (note, todo) that takes the theme's quiet tone.
-const KIND_ICON: Record<ThinkingKind, LucideIcon> = {
+const KIND_ICON: Record<ThinkingKind, IconType> = {
   note: FileText,
   entity: Hash,
   question: CircleHelp,
@@ -802,7 +802,7 @@ function TodoToggle({
               exit={{ opacity: 0, scale: 0.8 }}
               transition={reduceMotion ? { duration: 0 } : { duration: 0.16, ease: [0.2, 0, 0, 1] }}
             >
-              <Check className="size-3.5" strokeWidth={3} />
+              <Check className="size-3.5" filled />
             </motion.span>
           )}
         </AnimatePresence>

@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import { type LucideIcon } from '@/components/ui/icons';
+import { type IconType } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 
 // The one filter/selector chip (mirrors Android `TonalChip`). Unselected: a
@@ -43,7 +43,7 @@ export function HuePill({
 }: {
   selected?: boolean;
   tinted?: boolean;
-  icon?: LucideIcon;
+  icon?: IconType;
   hue?: string | null;
   count?: number | string | null;
   onClick?: () => void;

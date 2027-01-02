@@ -86,7 +86,7 @@ import {
   PanelRight,
   Calendar as CalendarIcon,
   ChevronDown,
-  Check as LucideCheck,
+  Check as Tick,
   Plus,
   CalendarRange,
   Clock,
@@ -384,7 +384,7 @@ export default function JournalPage() {
       performSave();
     } else if (e.shiftKey && (e.key === 'L' || e.key === 'l')) {
       e.preventDefault();
-      const btn = document.querySelector<HTMLButtonElement>('[data-slot="popover-trigger"]:has(.lucide-map-pin)');
+      const btn = document.querySelector<HTMLButtonElement>('[data-location-pill]');
       btn?.click();
     } else if (!e.shiftKey && e.key === '[') {
       e.preventDefault();
@@ -513,7 +513,7 @@ export default function JournalPage() {
                     color: '#fff',
                   }}
                 >
-                  {h.logged && <LucideCheck className="size-3 stroke-[3px]" />}
+                  {h.logged && <Tick filled className="size-3" />}
                 </span>
                 {/* One line per habit: cadence rides as a badge, not a
                     second line, so the list reads as a column of names. */}
@@ -1386,7 +1386,7 @@ function WeekView({
                             boxShadow: h.period_logged ? 'none' : 'inset 0 0 0 1px hsl(var(--outline-variant))',
                           }}
                         >
-                          {h.period_logged ? <LucideCheck className="size-4" /> : cadencePeriod.label}
+                          {h.period_logged ? <Tick className="size-4" /> : cadencePeriod.label}
                         </span>
                         <span className="min-w-0">
                           <span className="block text-sm font-medium">{cadencePeriod.accessibleLabel}</span>
@@ -1850,7 +1850,7 @@ function WeekTasksSection({
                   aria-pressed={isDone}
                   title={isDone ? 'Mark not done' : 'Mark done'}
                 >
-                  {isDone && <LucideCheck className="size-3" strokeWidth={3.5} />}
+                  {isDone && <Tick className="size-3" filled />}
                 </button>
                 <button
                   type="button"
@@ -1867,7 +1867,7 @@ function WeekTasksSection({
         {/* Inline quick-add — creates a week task for this week. */}
         <div className="flex items-center gap-2.5 px-4 py-2.5">
           <span className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-full border-2 border-dashed border-[hsl(var(--outline)/0.6)] text-muted-foreground/60">
-            <Plus className="size-3" strokeWidth={2.5} />
+            <Plus className="size-3" filled />
           </span>
           <Input
             value={draft}
@@ -2197,7 +2197,7 @@ function MonthTasksSection({
                   aria-pressed={isDone}
                   title={isDone ? 'Mark not done' : 'Mark done'}
                 >
-                  {isDone && <LucideCheck className="size-3" strokeWidth={3.5} />}
+                  {isDone && <Tick className="size-3" filled />}
                 </button>
                 <button
                   type="button"
@@ -2221,7 +2221,7 @@ function MonthTasksSection({
         {/* Inline quick-add — creates a month goal for this month. */}
         <div className="flex items-center gap-2.5 px-4 py-2.5">
           <span className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-full border-2 border-dashed border-[hsl(var(--outline)/0.6)] text-muted-foreground/60">
-            <Plus className="size-3" strokeWidth={2.5} />
+            <Plus className="size-3" filled />
           </span>
           <Input
             value={draft}

@@ -25,7 +25,7 @@ function Checkbox({ className, id, name, ...props }: CheckboxPrimitive.Root.Prop
     >
       <CheckboxPrimitive.Indicator
         data-slot="checkbox-indicator"
-        className="grid place-content-center text-current [&>svg]:size-3.5 [&>svg]:stroke-[3px]"
+        className="grid place-content-center text-current [&>svg]:size-3.5"
       >
         <CheckIcon />
       </CheckboxPrimitive.Indicator>

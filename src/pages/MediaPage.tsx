@@ -10,7 +10,6 @@ import BookmarksPanel from '@/pages/BookmarksPanel';
 import type { MediaEntry, MediaStatus, MediaSearchResult, MediaPatch } from '@/types';
 import { formatDistanceToNow, format, parseISO } from 'date-fns';
 import PageShell, { PageShellTabs } from '@/components/PageShell';
-import { PixelIcon as KitIcon } from '@/components/ui/pixel-icon';
 import { LibraryToolbar } from '@/components/media/LibraryToolbar';
 import {
   LibraryList,
@@ -51,45 +50,38 @@ import { useVisualViewportBox } from '@/hooks/use-visual-viewport';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
-  Plus,
-  Pencil,
-  ArrowLeft,
-  ChevronRight,
-  Trash2,
-  Search,
-  Film,
-  Tv,
-  BookOpen,
-  ImageIcon,
-  X,
-  MonitorPlay,
-  Globe,
-  Play,
-  Sparkles,
-  CalendarClock,
-  Hourglass,
-  Clock,
-  CheckCircle2,
   Archive,
+  ArrowLeft,
   Ban,
-  type LucideIcon,
+  BookOpen,
+  CalendarClock,
+  Cast,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Crown,
+  Download,
+  Emphasis,
+  Film,
+  Globe,
+  Hourglass,
+  ImageIcon,
+  Monitor,
+  MonitorPlay,
+  Movies,
+  Pencil,
+  Play,
+  Plus,
+  Search,
+  Sparkles,
+  Star,
+  Trash2,
+  Tv,
+  Video,
+  X,
+  type IconType,
 } from '@/components/ui/icons';
 
-// Pixel-art platform glyphs (pixelarticons), imported as raw SVG strings so
-// they bundle offline (no runtime fetch) and render at a fixed size. Each
-// platform maps to a DISTINCT glyph + brand-color tint so they stay
-// tell-apart even though the set has no real brand logos.
-import pxTv from 'pixelarticons/svg/tv.svg?raw';
-import pxVideo from 'pixelarticons/svg/video.svg?raw';
-import pxCastle from 'pixelarticons/svg/castle.svg?raw';
-import pxMonitor from 'pixelarticons/svg/monitor.svg?raw';
-import pxAirplay from 'pixelarticons/svg/airplay.svg?raw';
-import pxSparkle from 'pixelarticons/svg/sparkle.svg?raw';
-import pxSparkles from 'pixelarticons/svg/sparkles.svg?raw';
-import pxPlay from 'pixelarticons/svg/play.svg?raw';
-import pxBuilding from 'pixelarticons/svg/building.svg?raw';
-import pxDownload from 'pixelarticons/svg/download.svg?raw';
-import pxImage from 'pixelarticons/svg/image.svg?raw';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
 import { EditActions } from '@/components/editor-actions';
 import { failureText } from '@/lib/errors';
@@ -182,7 +174,7 @@ const PLATFORM_BRAND: Record<string, { bg: string; fg: string }> = {
   torrent: { bg: '#2E7D5B', fg: '#fff' },
 };
 // Filter chips and the status menu: status glyph + its palette colour.
-const STATUS_LOOK: Record<MediaStatus, { icon: LucideIcon; hue: string }> = {
+const STATUS_LOOK: Record<MediaStatus, { icon: IconType; hue: string }> = {
   in_progress: { icon: Play, hue: STATUS_SOLID.in_progress.bg },
   new_season: { icon: Sparkles, hue: STATUS_SOLID.new_season.bg },
   upcoming: { icon: CalendarClock, hue: 'hsl(var(--tertiary))' },
@@ -319,55 +311,24 @@ function nextUpcomingMember(members: MediaEntry[]): MediaEntry | null {
   );
 }
 
-// Per-platform pixel glyph (distinct each) + brand-color tint. The pixel set
-// has no real brand logos, so a varied glyph + colour keeps platforms apart.
-// Colour is an intentional exception to the theme-token rule so a platform
-// reads as itself; `currentColor` ones inherit the surrounding text colour.
-const PIXEL_SVGS: Record<string, string> = {
-  tv: pxTv,
-  video: pxVideo,
-  castle: pxCastle,
-  monitor: pxMonitor,
-  airplay: pxAirplay,
-  sparkle: pxSparkle,
-  sparkles: pxSparkles,
-  play: pxPlay,
-  building: pxBuilding,
-  download: pxDownload,
-  image: pxImage,
+// A mark and brand colour for each platform. The icons hold no brand logos, so
+// a different mark each keeps them apart. The colours are an intentional
+// exception to the theme-token rule, so a platform reads as itself.
+const PLATFORM_MARK: Record<string, { icon: IconType; color: string }> = {
+  netflix: { icon: Tv, color: '#E50914' },
+  amazon: { icon: Video, color: '#00A8E1' },
+  disney: { icon: Crown, color: '#113CCF' },
+  hotstar: { icon: Emphasis, color: '#00AEEF' },
+  hbo: { icon: Monitor, color: '#9D4EDD' },
+  apple: { icon: Cast, color: 'currentColor' },
+  hulu: { icon: Sparkles, color: '#1CE783' },
+  youtube: { icon: Play, color: '#FF0000' },
+  cinema: { icon: Movies, color: 'currentColor' },
+  torrent: { icon: Download, color: 'currentColor' },
+  other: { icon: ImageIcon, color: 'currentColor' },
 };
 
-const PLATFORM_PIXEL: Record<string, { glyph: keyof typeof PIXEL_SVGS; color: string }> = {
-  netflix: { glyph: 'tv', color: '#E50914' },
-  amazon: { glyph: 'video', color: '#00A8E1' },
-  disney: { glyph: 'castle', color: '#113CCF' },
-  hotstar: { glyph: 'sparkle', color: '#00AEEF' },
-  hbo: { glyph: 'monitor', color: '#9D4EDD' },
-  apple: { glyph: 'airplay', color: 'currentColor' },
-  hulu: { glyph: 'sparkles', color: '#1CE783' },
-  youtube: { glyph: 'play', color: '#FF0000' },
-  cinema: { glyph: 'building', color: 'currentColor' },
-  torrent: { glyph: 'download', color: 'currentColor' },
-  other: { glyph: 'image', color: 'currentColor' },
-};
-
-// Renders a raw pixelarticons SVG string at a FIXED size. The source SVG uses
-// `fill="currentColor"`, so a `color` on the wrapper tints it; the child-svg
-// size utilities override the file's intrinsic 24×24 so every glyph is uniform.
-function PixelIcon({ glyph, className, style }: { glyph: string; className?: string; style?: React.CSSProperties }) {
-  const svg = PIXEL_SVGS[glyph];
-  if (!svg) return null;
-  return (
-    <span
-      aria-hidden
-      className={cn('inline-grid size-4 shrink-0 place-items-center [&>svg]:size-full', className)}
-      style={style}
-      dangerouslySetInnerHTML={{ __html: svg }}
-    />
-  );
-}
-
-// Pixel glyph + label for a media entry's platform. `showLabel=false` renders
+// Mark and name for a media entry's platform. `showLabel=false` renders
 // the mark alone (tight rows / dropdown trigger). Fixed-size glyph throughout.
 function PlatformLogo({
   platform,
@@ -380,10 +341,10 @@ function PlatformLogo({
   className?: string;
   iconClassName?: string;
 }) {
-  const meta = PLATFORM_PIXEL[platform] || PLATFORM_PIXEL.other;
+  const { icon: Mark, color } = PLATFORM_MARK[platform] || PLATFORM_MARK.other;
   return (
     <span className={cn('inline-flex min-w-0 items-center gap-1.5 align-middle', className)}>
-      <PixelIcon glyph={meta.glyph} className={iconClassName} style={{ color: meta.color }} />
+      <Mark filled className={cn('size-4 shrink-0', iconClassName)} style={{ color }} />
       {showLabel && <span className="truncate">{platformLabel(platform)}</span>}
     </span>
   );
@@ -531,10 +492,9 @@ function StarRating({
   return (
     <div className="inline-flex gap-0.5">
       {[1, 2, 3, 4, 5].map((n) => (
-        <KitIcon
+        <Star
           key={n}
-          name="star"
-          solid={n <= value}
+          filled={n <= value}
           className={cn(
             sizeCls,
             'transition-colors',
@@ -2840,7 +2800,7 @@ function SeasonBar({ watched, seasons, total }: { watched: number; seasons: numb
 // A platform's mark on its brand colour; the ring keeps dark brands visible on dark themes.
 function PlatformTile({ platform }: { platform: string }) {
   const brand = PLATFORM_BRAND[platform];
-  const glyph = (PLATFORM_PIXEL[platform] || PLATFORM_PIXEL.other).glyph;
+  const Mark = (PLATFORM_MARK[platform] || PLATFORM_MARK.other).icon;
   return (
     <span
       className="grid size-7 shrink-0 place-items-center rounded-lg ring-1 ring-[hsl(var(--outline-variant))]"
@@ -2849,7 +2809,7 @@ function PlatformTile({ platform }: { platform: string }) {
         color: brand?.fg ?? 'hsl(var(--on-secondary-container))',
       }}
     >
-      <PixelIcon glyph={glyph} className="size-4" />
+      <Mark filled className="size-4" />
     </span>
   );
 }

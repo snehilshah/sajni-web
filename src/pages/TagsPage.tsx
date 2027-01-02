@@ -159,7 +159,7 @@ export default function TagsPanel() {
                         padding: `${Math.round(4 * scale)}px ${Math.round(11 * scale)}px`,
                       }}
                     >
-                      <Hash className="size-3 opacity-70" strokeWidth={2.5} />
+                      <Hash className="size-3 opacity-70" />
                       <span>{t.tag}</span>
                       <span className="text-xs opacity-60">({t.count})</span>
                     </button>

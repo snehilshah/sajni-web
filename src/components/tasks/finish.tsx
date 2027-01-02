@@ -59,7 +59,7 @@ export function FinishOverlay({ show, title, className }: { show: boolean; title
             transition={{ type: 'spring', stiffness: 520, damping: 18, delay: 0.12 }}
             className="relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white pr-3.5 pl-2.5 text-sm font-semibold text-[#2e5a3e]"
           >
-            <Check className="size-4" strokeWidth={3} /> Done
+            <Check className="size-4" filled /> Done
           </motion.span>
           <span className="relative truncate text-[0.9375rem] font-medium text-white/90">{title}</span>
         </motion.div>

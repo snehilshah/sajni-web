@@ -2,11 +2,10 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 
 import type { User } from '@/auth/AuthContext';
-import { NAV_ITEMS, isActivePath, useNavIcon } from '@/components/nav-chrome';
+import { NAV_ITEMS, isActivePath } from '@/components/nav-chrome';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { PanelLeft, Search, Sparkles } from '@/components/ui/icons';
-import { PixelIcon } from '@/components/ui/pixel-icon';
 import { placeHref } from '@/lib/sessionState';
 import { SIDEBAR_CLOSED, SIDEBAR_OPEN } from '@/lib/sidebar';
 import { cn } from '@/lib/utils';
@@ -60,7 +59,6 @@ export default function Sidebar({
   accountMenuOpen: boolean;
   setAccountMenuOpen: (open: boolean) => void;
 }) {
-  const navIcon = useNavIcon();
   const activeIndex = NAV_ITEMS.findIndex(({ path }) => isActivePath(pathname, path));
   const navRef = useRef<HTMLElement>(null);
   // A short window scrolls the list: keep the current space in sight.
@@ -102,7 +100,7 @@ export default function Sidebar({
 
       <nav ref={navRef} aria-label="Primary" className="no-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
         <div className="flex flex-col gap-0.5">
-          {NAV_ITEMS.map(({ path, label, icon }, i) => {
+          {NAV_ITEMS.map(({ path, label, icon: Icon }, i) => {
             const active = i === activeIndex;
             return (
               <NavLink
@@ -118,11 +116,7 @@ export default function Sidebar({
                   active ? 'bg-[hsl(var(--on-surface)/0.09)] font-semibold text-foreground' : cn('font-medium', idle),
                 )}
               >
-                <RowBody
-                  open={open}
-                  label={label}
-                  icon={<PixelIcon name={navIcon(icon)} solid={active} className="size-5 shrink-0" />}
-                />
+                <RowBody open={open} label={label} icon={<Icon filled={active} className="size-5 shrink-0" />} />
               </NavLink>
             );
           })}

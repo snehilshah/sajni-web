@@ -102,7 +102,7 @@ function Favicon({ b, className }: { b: Bookmark; className?: string }) {
           className,
         )}
       >
-        <Fallback className="size-[55%]" strokeWidth={1.6} />
+        <Fallback className="size-[55%]" />
       </span>
     );
   }
@@ -277,7 +277,7 @@ export default function BookmarksPanel({
         </div>
       ) : visible.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
-          <BookmarkPlus className="size-8 text-muted-foreground" strokeWidth={1.4} />
+          <BookmarkPlus className="size-8 text-muted-foreground" />
           <p className="max-w-[36ch] text-sm text-muted-foreground">
             {search || shelf !== 'all'
               ? 'Nothing here matches the current filter.'
@@ -538,7 +538,7 @@ function VideoCard({ b, onOpen, menu }: { b: Bookmark; onOpen: () => void; menu:
           />
         ) : (
           <div className="absolute inset-0 grid place-items-center text-muted-foreground">
-            <MonitorPlay className="size-8" strokeWidth={1.2} />
+            <MonitorPlay className="size-8" />
           </div>
         )}
         {b.unread && (

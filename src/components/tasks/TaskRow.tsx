@@ -306,7 +306,7 @@ export default function TaskRow({
                 )}
                 title={task.remind ? 'Reminder set' : 'Scheduled'}
               >
-                {task.remind ? <Bell className="size-2.5 fill-current" /> : <Clock className="size-2.5" />}
+                {task.remind ? <Bell filled className="size-2.5" /> : <Clock className="size-2.5" />}
                 {format(parseISO(task.scheduled_at), 'h:mm a')}
               </span>
             )}
@@ -396,7 +396,7 @@ export default function TaskRow({
               title="Mark done (D)"
               className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--task-sage-c)] px-3 text-xs font-semibold text-[var(--task-sage-on)] transition-[filter] hover:brightness-110"
             >
-              <Check className="size-3.5" strokeWidth={3} /> Done
+              <Check className="size-3.5" filled /> Done
             </button>
           </div>
         )}
@@ -406,7 +406,7 @@ export default function TaskRow({
           className={`-m-1.5 shrink-0 rounded-full p-1.5 opacity-60 transition-[background-color,color,opacity] hover:bg-[hsl(var(--surface-container-high))] hover:opacity-100 ${task.important ? 'text-[hsl(var(--tertiary))] opacity-100' : ''}`}
           title={task.important ? 'Remove from Important' : 'Mark important'}
         >
-          <Star className={`size-[18px] ${task.important ? 'fill-current' : ''}`} />
+          <Star filled={task.important} className="size-[18px]" />
         </button>
       </div>
     </div>
@@ -467,7 +467,7 @@ export default function TaskRow({
               onClick={() => setAddingSub(true)}
               className="inline-flex min-h-11 w-full items-center gap-1.5 border-t border-border/50 px-3.5 py-2.5 text-left text-sm font-medium text-[hsl(var(--on-secondary-container))] transition-colors hover:bg-[hsl(var(--on-surface)/0.04)]"
             >
-              <Plus className="size-4" strokeWidth={2.5} /> Add subtask
+              <Plus className="size-4" filled /> Add subtask
             </button>
           )}
         </motion.div>
@@ -581,7 +581,7 @@ export function StepsEditor({
                     exit={{ transform: 'scale(0.95)', opacity: 0 }}
                     transition={{ type: 'spring', stiffness: 520, damping: 22 }}
                   >
-                    <Check className="size-3" strokeWidth={3.5} />
+                    <Check className="size-3" filled />
                   </motion.span>
                 )}
               </AnimatePresence>
@@ -605,7 +605,7 @@ export function StepsEditor({
       </AnimatePresence>
       <div className="flex items-center gap-2.5 rounded-xl px-2.5 py-1">
         <span className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-md border-2 border-dashed border-[hsl(var(--outline)/0.6)] text-muted-foreground/60">
-          <Plus className="size-3" strokeWidth={2.5} />
+          <Plus className="size-3" filled />
         </span>
         <Input
           name="new-step"

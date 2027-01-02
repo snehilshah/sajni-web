@@ -773,7 +773,7 @@ export default function TaskFormDialog({
                 title={form.important ? 'Remove important' : 'Mark important'}
                 onClick={() => setForm({ ...form, important: !form.important })}
               >
-                <Star className={form.important ? 'fill-current text-[hsl(var(--tertiary))]' : ''} />
+                <Star filled={form.important} className={form.important ? 'text-[hsl(var(--tertiary))]' : ''} />
               </Button>
             </div>
           </div>
@@ -1265,7 +1265,7 @@ function SubtasksSection({
                 className={`flex size-[18px] shrink-0 items-center justify-center rounded-full border-2 transition-colors ${s.status === 'done' ? 'border-primary bg-primary text-primary-foreground' : 'border-[hsl(var(--outline))] hover:border-primary'}`}
                 aria-pressed={s.status === 'done'}
               >
-                {s.status === 'done' && <Check className="size-3" strokeWidth={3.5} />}
+                {s.status === 'done' && <Check className="size-3" filled />}
               </motion.button>
               <button
                 type="button"
@@ -1297,7 +1297,7 @@ function SubtasksSection({
         </AnimatePresence>
         <div className="flex items-center gap-2.5 rounded-xl px-2 py-1">
           <span className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-full border-2 border-dashed border-[hsl(var(--outline)/0.6)] text-muted-foreground/60">
-            <Plus className="size-3" strokeWidth={2.5} />
+            <Plus className="size-3" filled />
           </span>
           <Input
             name={`new-subtask-${taskId ?? 'new'}`}

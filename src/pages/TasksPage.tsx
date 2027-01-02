@@ -838,7 +838,7 @@ function InProgressCard({ task, listName, onOpen }: { task: Task; listName?: str
         title="Mark done (D)"
         className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-[hsl(var(--primary))] px-3.5 text-xs font-semibold text-[hsl(var(--primary))] transition-colors hover:bg-[hsl(var(--primary)/0.1)]"
       >
-        <Check className="size-3.5" strokeWidth={3} /> Done
+        <Check className="size-3.5" filled /> Done
       </button>
       <FinishOverlay show={finishing} title={task.title} />
     </motion.div>

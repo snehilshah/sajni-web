@@ -17,7 +17,6 @@ import {
   X,
   RefreshCw,
 } from '@/components/ui/icons';
-// No pixel match — straight lucide (same as the icon shim's passthroughs).
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { M3CookieLoader } from '@/components/ui/shapes';

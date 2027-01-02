@@ -178,7 +178,7 @@ export function MarkDone({ refusal, onDone }: { refusal: string | null; onDone: 
         )}
       >
         {playing && <FlowFill colors={doneColors()} />}
-        <Check className="relative size-4" strokeWidth={3} />
+        <Check className="relative size-4" filled />
         <span className="relative">{playing ? 'Done' : 'Mark done'}</span>
       </motion.button>
       <AnimatePresence>
@@ -202,7 +202,7 @@ export function DoneFoot({ onReopen }: { onReopen: () => void }) {
   return (
     <div className="flex items-center gap-2">
       <span className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--task-sage-c)] px-5 text-sm font-semibold text-[var(--task-sage-on)]">
-        <Check className="size-4" strokeWidth={3} /> Done
+        <Check className="size-4" filled /> Done
       </span>
       <button
         type="button"

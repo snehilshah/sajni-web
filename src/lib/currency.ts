@@ -8,11 +8,10 @@ import { readLocal, writeLocal } from '@/lib/storage';
 
 export type Currency = 'INR' | 'USD';
 
-export const CURRENCIES: Record<Currency, { label: string; symbol: string; locale: string; icon: 'rupee' | 'dollar' }> =
-  {
-    INR: { label: 'Rupees', symbol: '₹', locale: 'en-IN', icon: 'rupee' },
-    USD: { label: 'Dollars', symbol: '$', locale: 'en-US', icon: 'dollar' },
-  };
+export const CURRENCIES: Record<Currency, { label: string; symbol: string; locale: string }> = {
+  INR: { label: 'Rupees', symbol: '₹', locale: 'en-IN' },
+  USD: { label: 'Dollars', symbol: '$', locale: 'en-US' },
+};
 
 const KEY = 'sajni:currency';
 const listeners = new Set<() => void>();
