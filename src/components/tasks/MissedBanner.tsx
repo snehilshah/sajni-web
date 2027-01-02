@@ -1,23 +1,11 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { format, parseISO, differenceInCalendarDays, differenceInCalendarMonths } from 'date-fns';
 import { CalendarX2, X, Loader2, ChevronDown, ArrowRight } from '@/components/ui/icons';
 
-import { useMissedTasks, useRescheduleTask, useScratchTask, useUpdateTask } from '@/queries/tasks';
+import { useMissedTasks } from '@/queries/tasks';
 import type { Task } from '@/types';
-import { monthFirstKey, weekMondayKey } from './helpers';
+import { missedAge, moveLabel, useMissedActions } from './missed';
 import TaskScopeBadge from './TaskScopeBadge';
-import { useToday } from '@/hooks/use-today';
-
-function dueAgo(due: string) {
-  try {
-    const d = parseISO(due);
-    const days = differenceInCalendarDays(new Date(), d);
-    return days >= 1 ? `${days}d ago` : format(d, 'MMM d');
-  } catch {
-    return due;
-  }
-}
 
 // MissedBanner surfaces every still-open overdue task with one-tap
 // rescheduling to its current scope (day/week/month) and a quick scratch.
@@ -34,81 +22,15 @@ function dueAgo(due: string) {
 
 export default function MissedBanner() {
   const { data: missed = [] } = useMissedTasks();
-  const reschedule = useRescheduleTask();
-  const updateTask = useUpdateTask();
-  const scratch = useScratchTask();
+  const { move, scratch, busy, moving, scratching } = useMissedActions();
   const [open, setOpen] = useState(false);
-  const today = useToday();
-
-  // Any in-flight mutation locks the controls so a row can't be double-acted.
-  const busy = reschedule.isPending || updateTask.isPending || scratch.isPending;
-  const rescheduleOne = (task: Task) => {
-    if (task.month_of && !task.due_date) {
-      updateTask.mutate({
-        id: task.id,
-        data: {
-          month_of: monthFirstKey(),
-          clear_due: true,
-          clear_week: true,
-          clear_scheduled: true,
-          remind: false,
-        },
-      });
-      return;
-    }
-    if (task.week_of && !task.due_date) {
-      updateTask.mutate({
-        id: task.id,
-        data: {
-          week_of: weekMondayKey(),
-          clear_due: true,
-          clear_month: true,
-          clear_scheduled: true,
-          remind: false,
-        },
-      });
-      return;
-    }
-    reschedule.mutate({ id: task.id, date: today });
-  };
-  const scratchOne = (id: number) => scratch.mutate(id);
 
   if (missed.length === 0) return null;
 
   // Compact units keep each scope legible inside the same-width age badge.
   const ageLabel = (task: Task) => {
-    if (task.month_of && !task.due_date) {
-      try {
-        const months = Math.max(1, differenceInCalendarMonths(new Date(), parseISO(task.month_of)));
-        return `${months}mo ago`;
-      } catch {
-        return '1mo ago';
-      }
-    }
-    if (task.week_of && !task.due_date) {
-      try {
-        const days = differenceInCalendarDays(new Date(), parseISO(task.week_of));
-        const weeks = Math.max(1, Math.floor(days / 7));
-        return `${weeks}w ago`;
-      } catch {
-        return '1w ago';
-      }
-    }
-    if (!task.due_date) return '';
-    return dueAgo(task.due_date);
-  };
-
-  const ctaTitle = (task: Task) => {
-    if (task.month_of && !task.due_date) return 'Move to this month';
-    if (task.week_of && !task.due_date) return 'Move to this week';
-    return 'Reschedule to today';
-  };
-
-  const rescheduling = (id: number) => {
-    return (
-      (reschedule.isPending && reschedule.variables?.id === id) ||
-      (updateTask.isPending && updateTask.variables?.id === id)
-    );
+    const age = missedAge(task);
+    return age ? `${age.n}${{ day: 'd', week: 'w', month: 'mo' }[age.unit]} ago` : '';
   };
 
   return (
@@ -172,13 +94,13 @@ export default function MissedBanner() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => rescheduleOne(t)}
+                        onClick={() => move(t)}
                         disabled={busy}
-                        title={ctaTitle(t)}
-                        aria-label={ctaTitle(t)}
+                        title={moveLabel(t)}
+                        aria-label={moveLabel(t)}
                         className="relative inline-flex size-6 shrink-0 items-center justify-center rounded-[8px] border border-primary/30 bg-primary/12 text-primary transition before:absolute before:-inset-2.5 before:content-[''] hover:bg-primary/18 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
                       >
-                        {rescheduling(t.id) ? (
+                        {moving(t.id) ? (
                           <Loader2 className="size-3 animate-spin" />
                         ) : (
                           <ArrowRight className="size-4" aria-hidden="true" />
@@ -186,16 +108,12 @@ export default function MissedBanner() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => scratchOne(t.id)}
+                        onClick={() => scratch(t.id)}
                         disabled={busy}
                         title="Scratch (abandon) this task"
                         className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-[hsl(var(--on-surface)/0.1)] hover:text-foreground disabled:opacity-50"
                       >
-                        {scratch.isPending && scratch.variables === t.id ? (
-                          <Loader2 className="size-3.5 animate-spin" />
-                        ) : (
-                          <X className="size-3.5" />
-                        )}
+                        {scratching(t.id) ? <Loader2 className="size-3.5 animate-spin" /> : <X className="size-3.5" />}
                       </button>
                     </motion.div>
                   ))}

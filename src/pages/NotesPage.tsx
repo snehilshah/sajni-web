@@ -541,10 +541,9 @@ export default function NotesPage() {
     <SegmentedButton
       value={mode}
       onChange={setMode}
-      showCheck={false}
       size="sm"
       aria-label="View"
-      className="[&>button]:h-7 [&>button]:px-2.5 max-md:[&>button]:h-10"
+      className="[&>button]:px-2.5 max-md:[&>button]:h-9"
       options={[
         { value: 'live', label: isMobile ? '' : 'Live', icon: Edit3 },
         { value: 'source', label: isMobile ? '' : 'Source', icon: Code },
@@ -1096,7 +1095,7 @@ function NothingOpen({
                       {n.folder.split('/').join(' / ')}
                     </span>
                   )}
-                  <span className="w-16 shrink-0 text-right text-sm text-muted-foreground tabular-nums">
+                  <span className="w-28 shrink-0 text-right text-sm text-muted-foreground tabular-nums">
                     {relTime(n.updated_at)}
                   </span>
                 </button>

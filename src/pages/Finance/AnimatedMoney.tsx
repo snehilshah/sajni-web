@@ -1,27 +1,30 @@
 import { useLayoutEffect, useRef } from 'react';
 
+import { CurrencyMark } from '@/components/ui/currency-mark';
+import { useCurrency } from '@/lib/currency';
+
 import { useFinancePrivacy } from './useFinancePrivacy';
 import { formatMoney, moneyParts, MONEY_MASK } from './utils';
 
 interface AnimatedMoneyProps {
   value: number;
-  currency?: string;
   duration?: number;
   className?: string;
 }
 
-// Count-up for headline figures only, typeset like `Money` (muted ₹, lighter
+// Count-up for headline figures only, typeset like `Money` (muted currency mark, lighter
 // paise). Text is updated directly so animation frames do not trigger React
 // renders. The invisible final value reserves the full width up front,
 // preventing adjacent content from shifting as digits grow.
-export function AnimatedMoney({ value, currency = 'INR', duration = 520, className = '' }: AnimatedMoneyProps) {
+export function AnimatedMoney({ value, duration = 520, className = '' }: AnimatedMoneyProps) {
   const valueRef = useRef(0);
   const signRef = useRef<HTMLSpanElement>(null);
   const wholeRef = useRef<HTMLSpanElement>(null);
   const fracRef = useRef<HTMLSpanElement>(null);
   const privacy = useFinancePrivacy();
-  const finalText = formatMoney(value, currency, privacy);
-  const final = moneyParts(value, currency, privacy);
+  const currency = useCurrency();
+  const finalText = formatMoney(value, privacy, currency);
+  const final = moneyParts(value, privacy, currency);
   const finalSign = final?.sign ?? '';
   const finalWhole = final?.whole ?? MONEY_MASK;
   const finalFrac = final?.fraction ?? '';
@@ -34,7 +37,7 @@ export function AnimatedMoney({ value, currency = 'INR', duration = 520, classNa
         if (nodes[i]!.textContent !== text) nodes[i]!.textContent = text;
       });
     const paintValue = (v: number) => {
-      const parts = moneyParts(v, currency, false);
+      const parts = moneyParts(v, false, currency);
       if (parts) paint(parts.sign, parts.whole, parts.fraction);
     };
 
@@ -74,7 +77,7 @@ export function AnimatedMoney({ value, currency = 'INR', duration = 520, classNa
     return () => cancelAnimationFrame(frame);
   }, [currency, duration, finalSign, finalWhole, finalFrac, privacy, value]);
 
-  const symbol = final && <span className="money-symbol">{final.symbol}</span>;
+  const symbol = final && <CurrencyMark currency={currency} />;
   return (
     <span className={`money inline-grid align-baseline ${className}`}>
       <span className="sr-only">{finalText}</span>

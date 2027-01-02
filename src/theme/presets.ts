@@ -1,6 +1,6 @@
 // Built-in theme presets. A preset is either a set of M3 seeds (the palette
 // is derived by buildPalette — the same engine AI themes use) or a complete
-// hand-authored hex palette for themes with a canonical spec (Gruvbox Material), where
+// hand-authored hex palette where the exact colours matter (Paper, Gruvbox Material) and
 // tonal derivation can't reproduce the real colors. Both resolve to the same
 // `AppliedTheme`, so swatches, avatar, and painted CSS always agree.
 //
@@ -18,9 +18,9 @@ import {
   type ThemeSeeds,
 } from './applyM3';
 
-export type PresetId = 'marine' | 'powerpuff' | 'gruvbox' | 'peach' | 'mauve';
+export type PresetId = 'paper' | 'sea' | 'powerpuff' | 'gruvbox' | 'peach' | 'mauve';
 
-export const DEFAULT_PRESET: PresetId = 'marine';
+export const DEFAULT_PRESET: PresetId = 'paper';
 
 export interface ThemePreset {
   id: PresetId;
@@ -30,6 +30,83 @@ export interface ThemePreset {
 }
 
 const seeded = (seeds: ThemeSeeds) => buildPalette(seeds);
+
+// Paper, the default: cream pages, ink text, a clay button, sand for what's
+// selected, sage for the third accent. Warm but not yellow (too warm turns
+// muddy); dark is the same room at night. Text pairs clear 4.5:1, outlines 3:1.
+const PAPER_LIGHT: HexPalette = {
+  primary: '#a14928',
+  'on-primary': '#ffffff',
+  'primary-container': '#f3d0bd',
+  'on-primary-container': '#431a08',
+  secondary: '#79591c',
+  'on-secondary': '#ffffff',
+  'secondary-container': '#ead7ac',
+  'on-secondary-container': '#3b2c0b',
+  tertiary: '#51643b',
+  'on-tertiary': '#ffffff',
+  'tertiary-container': '#dce3cf',
+  'on-tertiary-container': '#1e2a12',
+  error: '#b3261e',
+  'on-error': '#ffffff',
+  'error-container': '#f9d9d2',
+  'on-error-container': '#5a120b',
+  surface: '#f8f4eb',
+  'surface-dim': '#e3dac8',
+  'surface-bright': '#f8f4eb',
+  'surface-container-lowest': '#fffdf8',
+  'surface-container-low': '#f3eee2',
+  'surface-container': '#efe8da',
+  'surface-container-high': '#ece5d6',
+  'surface-container-highest': '#e8e0d0',
+  'on-surface': '#2c2621',
+  'on-surface-variant': '#5c5348',
+  outline: '#81766a',
+  'outline-variant': '#d9cfbd',
+  scrim: '#000000',
+  'inverse-surface': '#37302a',
+  'inverse-on-surface': '#f8f4eb',
+  'inverse-primary': '#e39a78',
+  'color-complete': '#3d6845',
+  'color-waiting': '#7a5610',
+};
+
+const PAPER_DARK: HexPalette = {
+  primary: '#e39a78',
+  'on-primary': '#3a1707',
+  'primary-container': '#6b3219',
+  'on-primary-container': '#ffdccb',
+  secondary: '#d9bd7e',
+  'on-secondary': '#2f240a',
+  'secondary-container': '#51431f',
+  'on-secondary-container': '#f5e2b4',
+  tertiary: '#b7c7a0',
+  'on-tertiary': '#23301a',
+  'tertiary-container': '#3c4a2f',
+  'on-tertiary-container': '#dde8cb',
+  error: '#ffb4a9',
+  'on-error': '#5f1410',
+  'error-container': '#7a2a22',
+  'on-error-container': '#ffdad4',
+  surface: '#1c1916',
+  'surface-dim': '#1c1916',
+  'surface-bright': '#403931',
+  'surface-container-lowest': '#15120f',
+  'surface-container-low': '#221f1b',
+  'surface-container': '#282420',
+  'surface-container-high': '#332e28',
+  'surface-container-highest': '#3e3831',
+  'on-surface': '#eee6da',
+  'on-surface-variant': '#c2b7a8',
+  outline: '#978c7d',
+  'outline-variant': '#453e35',
+  scrim: '#000000',
+  'inverse-surface': '#eee6da',
+  'inverse-on-surface': '#332e28',
+  'inverse-primary': '#a34a28',
+  'color-complete': '#93c08f',
+  'color-waiting': '#d9b067',
+};
 
 // Gruvbox Material (sainnhe/gruvbox-material, "hard" background, "material"
 // foreground). Surfaces and foregrounds are the spec values verbatim; dark
@@ -113,7 +190,15 @@ const GRUVBOX_DARK: HexPalette = {
 
 export const PRESETS: ThemePreset[] = [
   {
-    id: 'marine',
+    id: 'paper',
+    label: 'Paper',
+    emoji: '📜',
+    palette: fromHex({ light: PAPER_LIGHT, dark: PAPER_DARK }),
+  },
+  {
+    // Not 'marine': that id was stored for everyone on the old default, so it
+    // now falls through to Paper. Picking Marine stores this one.
+    id: 'sea',
     label: 'Marine',
     emoji: '🌊',
     palette: seeded({ primary: '#1F7A8C', secondary: '#3E6B99', tertiary: '#2E8B6B' }),

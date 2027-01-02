@@ -27,6 +27,8 @@ import { ChartContainer, ChartSwatch, ChartTooltipCard } from '@/components/ui/c
 import { hueVar } from '@/components/ui/hue-pill';
 import { cn } from '@/lib/utils';
 import { Money, MoneySign } from './Money';
+import { CURRENCIES, useCurrency } from '@/lib/currency';
+
 import { useFinancePrivacy } from './useFinancePrivacy';
 
 // The charts of Finance → Analytics (the approved mock is
@@ -46,19 +48,21 @@ const AXIS = { tickLine: false, axisLine: false, fontSize: 11 } as const;
 export const dayDate = (month: string, day: number) =>
   parse(`${month}-${String(day).padStart(2, '0')}`, 'yyyy-MM-dd', new Date());
 
-/** An axis figure: ₹850, ₹2.4k, ₹22k, ₹1.5L; blank in privacy mode. */
+/** An axis figure: ₹850, ₹2.4k, ₹22k, ₹1.5L ($150k in dollars); blank in privacy mode. */
 export function useCompactMoney() {
   const privacy = useFinancePrivacy();
+  const currency = useCurrency();
+  const { symbol } = CURRENCIES[currency];
   return (v: number) => {
     if (privacy) return '';
     const a = Math.abs(v);
     const s =
-      a >= 1e5
+      a >= 1e5 && currency === 'INR'
         ? (a / 1e5).toFixed(1).replace(/\.0$/, '') + 'L'
         : a >= 1e3
           ? (a / 1e3).toFixed(a >= 1e4 ? 0 : 1).replace(/\.0$/, '') + 'k'
           : String(Math.round(a));
-    return (v < 0 ? '−₹' : '₹') + s;
+    return (v < 0 ? '−' : '') + symbol + s;
   };
 }
 

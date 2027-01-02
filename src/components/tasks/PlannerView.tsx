@@ -25,7 +25,7 @@ import { useToggleTaskStatus } from '@/queries/tasks';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { SegmentedButton } from '@/components/ui/segmented-button';
+import { ViewMenu, type ViewLayout } from '@/components/ui/view-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Bell, Check, ChevronLeft, ChevronRight, Plus, Repeat, StickyNote, X } from '@/components/ui/icons';
@@ -42,6 +42,10 @@ type Props = {
 const VIEW_DESKTOP_KEY = 'sajni:planner:view:desktop';
 const VIEW_MOBILE_KEY = 'sajni:planner:view:mobile';
 const HIDE_DONE_KEY = 'sajni:planner:hide-done';
+const PLANNER_LAYOUTS: ViewLayout<PlannerViewMode>[] = [
+  { value: 'week', label: 'Week', drawing: 'week' },
+  { value: 'month', label: 'Month', drawing: 'month' },
+];
 // Its old name (before 2026-11-22), read so the choice carries over.
 const OLD_HIDE_DONE_KEY = 'sajni:planner:hide-completed';
 
@@ -297,6 +301,14 @@ export default function PlannerView({ onCreateTask, onEditTask }: Props) {
     </DragDropProvider>
   );
 
+  const changeHideDone = (next: boolean) => {
+    setHideDone(next);
+    if (next) setNow(Date.now());
+    try {
+      localStorage.setItem(HIDE_DONE_KEY, String(next));
+    } catch {}
+  };
+
   const anchorMonthKey = dateKey(startOfMonth(anchor));
   const scopedTasks = (data?.tasks ?? []).filter(
     (task) =>
@@ -328,14 +340,11 @@ export default function PlannerView({ onCreateTask, onEditTask }: Props) {
               <ChevronRight />
             </Button>
           </div>
-          <SegmentedButton
-            value={view}
-            options={[
-              { value: 'week', label: 'Week' },
-              { value: 'month', label: 'Month' },
-            ]}
-            onChange={setView}
-            showCheck={false}
+          <ViewMenu
+            layouts={PLANNER_LAYOUTS}
+            layout={view}
+            onLayout={setView}
+            ticks={[{ label: 'Hide done', checked: hideDone, onChange: changeHideDone }]}
           />
         </div>
         <div className="flex gap-2 sm:hidden">
@@ -355,39 +364,14 @@ export default function PlannerView({ onCreateTask, onEditTask }: Props) {
         </div>
       </section>
 
-      <div className="flex items-center justify-between gap-3 px-1">
-        <button
-          type="button"
-          className="inline-flex min-h-9 items-center gap-2 rounded-full px-3 text-sm text-muted-foreground hover:bg-[hsl(var(--on-surface)/0.06)]"
-          aria-pressed={hideDone}
-          onClick={() => {
-            const next = !hideDone;
-            setHideDone(next);
-            if (next) setNow(Date.now());
-            try {
-              localStorage.setItem(HIDE_DONE_KEY, String(next));
-            } catch {}
-          }}
-        >
-          <span
-            className={cn(
-              'flex size-4 items-center justify-center rounded-md border',
-              hideDone && 'border-primary bg-primary text-primary-foreground',
-            )}
-          >
-            {hideDone && <Check className="size-3" />}
-          </span>
-          Hide done
-        </button>
-        {moveModeTask && (
-          <div className="flex items-center gap-2 rounded-full bg-[hsl(var(--secondary-container))] px-3 py-1.5 text-xs text-[hsl(var(--on-secondary-container))]">
-            Choose a new day for “{moveModeTask.title}”
-            <button type="button" aria-label="Cancel move" onClick={() => setMoveModeTask(null)}>
-              <X className="size-4" />
-            </button>
-          </div>
-        )}
-      </div>
+      {moveModeTask && (
+        <div className="flex items-center gap-2 self-end rounded-full bg-[hsl(var(--secondary-container))] px-3 py-1.5 text-xs text-[hsl(var(--on-secondary-container))]">
+          Choose a new day for “{moveModeTask.title}”
+          <button type="button" aria-label="Cancel move" onClick={() => setMoveModeTask(null)}>
+            <X className="size-4" />
+          </button>
+        </div>
+      )}
 
       {isLoading ? <PlannerSkeleton view={view} /> : calendar}
 

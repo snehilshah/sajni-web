@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 
 import type { User } from '@/auth/AuthContext';
-import { NAV_ITEMS, isActivePath } from '@/components/nav-chrome';
+import { NAV_ITEMS, isActivePath, useNavIcon } from '@/components/nav-chrome';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { PanelLeft, Search, Sparkles } from '@/components/ui/icons';
@@ -60,6 +60,7 @@ export default function Sidebar({
   accountMenuOpen: boolean;
   setAccountMenuOpen: (open: boolean) => void;
 }) {
+  const navIcon = useNavIcon();
   const activeIndex = NAV_ITEMS.findIndex(({ path }) => isActivePath(pathname, path));
   const navRef = useRef<HTMLElement>(null);
   // A short window scrolls the list: keep the current space in sight.
@@ -75,7 +76,7 @@ export default function Sidebar({
   return (
     <aside
       style={{ width: open ? SIDEBAR_OPEN : SIDEBAR_CLOSED }}
-      className="relative z-30 flex h-full shrink-0 flex-col overflow-hidden px-3 pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-3 transition-[width] duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none"
+      className="relative z-30 flex h-full shrink-0 flex-col overflow-hidden bg-surface-container-low px-3 pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-3 transition-[width] duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none dark:bg-surface-container-lowest"
     >
       <button
         type="button"
@@ -120,7 +121,7 @@ export default function Sidebar({
                 <RowBody
                   open={open}
                   label={label}
-                  icon={<PixelIcon name={icon} solid={active} className="size-5 shrink-0" />}
+                  icon={<PixelIcon name={navIcon(icon)} solid={active} className="size-5 shrink-0" />}
                 />
               </NavLink>
             );

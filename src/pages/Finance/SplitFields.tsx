@@ -1,3 +1,4 @@
+import { CURRENCIES, useCurrency } from '@/lib/currency';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { DateBadge } from '@/components/ui/state-chip';
@@ -102,6 +103,7 @@ export function SplitFields({
   /** Extra rows under the shares (due date, remind). */
   children?: React.ReactNode;
 }) {
+  const { symbol } = CURRENCIES[useCurrency()];
   const s = value;
   const names = splitNames(s);
   const result = computeSplit(total, s);
@@ -181,8 +183,6 @@ export function SplitFields({
             { value: 'equal', label: 'Equally' },
             { value: 'custom', label: 'Custom' },
           ]}
-          showCheck={false}
-          className="h-11 bg-[hsl(var(--surface-container-highest))] p-1"
         />
         {s.mode === 'equal' && (
           <button
@@ -205,7 +205,7 @@ export function SplitFields({
         names.map((n) => (
           <PrefixedInput
             key={personKey(n)}
-            prefix={`${n} ₹`}
+            prefix={`${n} ${symbol}`}
             value={s.custom[personKey(n)] ?? ''}
             onChange={(v) => {
               const key = personKey(n);

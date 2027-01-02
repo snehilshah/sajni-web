@@ -75,11 +75,11 @@ export default function AnalyticsTab({ enabled }: { enabled: boolean }) {
 function Loading() {
   return (
     <div className="grid gap-4">
-      <div className="h-24 animate-pulse rounded-xl bg-muted/40" />
-      <div className="h-72 animate-pulse rounded-xl bg-muted/40" />
+      <div className="skeleton h-24 rounded-xl" />
+      <div className="skeleton h-72 rounded-xl" />
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="h-40 animate-pulse rounded-xl bg-muted/40" />
-        <div className="h-40 animate-pulse rounded-xl bg-muted/40" />
+        <div className="skeleton h-40 rounded-xl" />
+        <div className="skeleton h-40 rounded-xl" />
       </div>
     </div>
   );

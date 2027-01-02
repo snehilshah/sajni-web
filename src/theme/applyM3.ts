@@ -158,34 +158,8 @@ const tokens = {
 
 export type ThemeToken = keyof typeof tokens;
 
-// Skies (plan step 5, after skies.charmiekapoor.com): one colour family, the
-// primary hue drifting ±20°, the secondary low down and the tertiary as one
-// cloud, muted, with no near-white band (blurred, it read as a white streak).
-// Tones sit well below the page (light 78–84 vs 98, dark 17–26 vs 6) so a sky
-// card stands apart from the page, and on-surface / on-surface-variant text
-// still reads on every stop. Painted by the `sky` utility in index.css.
-const SKY = {
-  'sky-top': [0, 36, 80, 30, 26],
-  'sky-drift': [20, 30, 84, 26, 22],
-  'sky-low': ['s', 30, 82, 26, 22],
-  'sky-cloud': ['t', 28, 84, 24, 26],
-  'sky-foot': [-15, 34, 78, 30, 17],
-} as const;
-export type SkyToken = keyof typeof SKY;
-
-function skyFrom(primary: string, secondary: string, tertiary: string) {
-  const hp = hueOf(primary);
-  const out = { light: {} as Record<SkyToken, string>, dark: {} as Record<SkyToken, string> };
-  for (const [name, [h, cl, tl, cd, td]] of Object.entries(SKY) as [SkyToken, (typeof SKY)[SkyToken]][]) {
-    const hue = h === 's' ? hueOf(secondary) : h === 't' ? hueOf(tertiary) : (hp + h + 360) % 360;
-    out.light[name] = hexToHsl(hexFromArgb(Hct.from(hue, cl, tl).toInt()));
-    out.dark[name] = hexToHsl(hexFromArgb(Hct.from(hue, cd, td).toInt()));
-  }
-  return out;
-}
-
 /** One mode's resolved token set: token → "h s% l%". */
-export type Palette = Record<ThemeToken | SkyToken, string>;
+export type Palette = Record<ThemeToken, string>;
 /** Hand-authored token set: token → "#rrggbb". */
 export type HexPalette = Record<ThemeToken, string>;
 
@@ -201,8 +175,7 @@ export interface AppliedTheme {
 // buildPalette derives both modes from seeds. Pure — no DOM.
 export function buildPalette(seeds: ThemeSeeds): AppliedTheme {
   const pal = palettes(seeds);
-  const sky = skyFrom(seeds.primary, seeds.secondary, seeds.tertiary);
-  const out = { light: { ...sky.light }, dark: { ...sky.dark } } as AppliedTheme;
+  const out = { light: {}, dark: {} } as AppliedTheme;
   for (const [name, plan] of Object.entries(tokens) as [ThemeToken, Plan][]) {
     const m = plan(pal);
     out.light[name] = m.light;
@@ -214,8 +187,7 @@ export function buildPalette(seeds: ThemeSeeds): AppliedTheme {
 // fromHex converts a hand-authored hex palette into the CSS-var format.
 export function fromHex(hex: { light: HexPalette; dark: HexPalette }): AppliedTheme {
   const conv = (m: HexPalette) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, hexToHsl(v)])) as Palette;
-  const sky = skyFrom(hex.light.primary, hex.light.secondary, hex.light.tertiary);
-  return { light: { ...conv(hex.light), ...sky.light }, dark: { ...conv(hex.dark), ...sky.dark } };
+  return { light: conv(hex.light), dark: conv(hex.dark) };
 }
 
 // paletteCss emits the light block under `selector` and the dark block under

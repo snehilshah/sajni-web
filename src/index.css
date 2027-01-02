@@ -6,8 +6,8 @@
 /* ============================================================
    Sajni — Material 3 Expressive
    ------------------------------------------------------------
-   Type   : Chubbo headings/display, Supreme body/labels,
-            Maple Mono reserved for code via --font-code
+   Type   : Maple Mono, narrow for the interface, full width
+            for long text and code
    Color  : M3 tonal palette (seed -> primary/secondary/tertiary +
             container variants, plus surface-container layering)
    Shape  : Rounded scale 4→32px, full-pill for chips/FAB
@@ -224,20 +224,20 @@
   --ease-effects: cubic-bezier(0.3, 0, 0.1, 1);
   --ease-glide: cubic-bezier(0.2, 0, 0, 1);
 
-  /* Semantic roles (trial blend, 2026-12):
-     - sans / heading: Chillax, the app's voice (UI, labels, section heads).
-     - display: Chubbo, page titles and money figures (fixed-width digits).
-     - text: Supreme, what you type and read at length (fields, the
-       Markdown editor, rendered notes).
+  /* Semantic roles. One family, two widths:
+     - sans / heading / display: Maple Mono narrow, the interface and figures
+       (every digit is the same width, so amounts line up).
+     - text: Maple Mono, what you type and read at length (fields, the
+       Markdown editor, rendered notes). Code uses the same face.
      Legacy serif utilities mean heading; mono utilities mean UI metadata. */
-  --default-font-family: 'Chillax', 'Supreme', Arial, Helvetica, sans-serif;
+  --default-font-family: 'Maple Mono NR Web', ui-monospace, 'SF Mono', 'Courier New', monospace;
   --font-sans: var(--default-font-family);
-  --font-heading: 'Chillax', 'Supreme', Arial, Helvetica, sans-serif;
-  --font-display: 'Chubbo', 'Chillax', 'Supreme', Arial, Helvetica, sans-serif;
-  --font-text: 'Supreme', Arial, Helvetica, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-display: var(--font-sans);
+  --font-text: 'Maple Mono Web', ui-monospace, 'SF Mono', 'Courier New', monospace;
   --font-serif: var(--font-heading);
   --font-mono: var(--font-sans);
-  --font-code: 'Maple Mono Web', ui-monospace, 'SF Mono', 'Courier New', monospace;
+  --font-code: var(--font-text);
 }
 
 /* ============================================================
@@ -331,6 +331,8 @@ body {
   /* At 1080p and 125% a stem is barely more than a pixel wide, so a
      lighter weight greys out; Medium keeps the strokes solid. */
   font-weight: 500;
+  /* Maple joins pairs like -> and != into one sign: only in code. */
+  font-variant-ligatures: none;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -481,7 +483,7 @@ samp,
 }
 
 /* ============================================================
-   Type helpers — Chubbo display/title roles, Supreme body/labels.
+   Type helpers — one family; see the roles above.
    `.serif` / `font-serif` are legacy display aliases; `font-mono`
    remains a UI metadata alias. Actual source text uses --font-code.
    Floors: body 14px, label 12px.
@@ -495,12 +497,10 @@ samp,
   font-family: var(--font-sans);
 }
 
-/* Money figures (Finance `Money`, `AnimatedMoney`). Chubbo's digits share one
-   width, so amounts line up down a column; the bundled Supreme has no tabular
-   figures. Chubbo has no ₹, so the symbol is Supreme: smaller and muted so the
-   figure leads. Paise sit a touch lighter. Medium by default (Chubbo at 400
-   reads thin at row sizes); a bold parent or a weight utility wins. In the
-   components layer so Tailwind utilities on the same element override it. */
+/* Money figures (Finance `Money`, `AnimatedMoney`). The currency mark is
+   muted so the figure leads; paise sit a touch lighter. Medium by default; a bold
+   parent or a weight utility wins. In the components layer so Tailwind
+   utilities on the same element override it. */
 @layer components {
   .money {
     font-family: var(--font-display);
@@ -513,11 +513,22 @@ samp,
   :is(.font-semibold, .font-bold, b, strong, h1, h2, h3) .money {
     font-weight: inherit;
   }
-  .money-symbol {
-    font-family: var(--font-sans);
-    font-size: 0.86em;
-    opacity: 0.62;
-    margin-right: 0.08em;
+  /* Our own ₹ and $ (`CurrencyMark`): a digit tall, standing on the baseline. */
+  .currency-mark {
+    display: inline-block;
+    width: 0.52em;
+    height: 0.74em;
+    vertical-align: baseline;
+    overflow: visible;
+    stroke-width: 2.1;
+  }
+  .money .currency-mark {
+    opacity: 0.7;
+    margin: 0 0.12em 0 0.06em;
+  }
+  :is(.font-semibold, .font-bold, b, strong, h1, h2, h3) .currency-mark,
+  .money:is(.font-semibold, .font-bold) .currency-mark {
+    stroke-width: 2.6;
   }
   .money-fraction {
     opacity: 0.68;
@@ -653,12 +664,166 @@ samp,
     animation: none;
   }
 }
-@keyframes m3Shimmer {
-  0% {
-    transform: translateX(-100%);
+/* The picked tile of a SegmentedButton: lifted off its track, slides to the
+   new pick (ui/segmented-button sets its place and width). */
+.segment-tile {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 9px;
+  background: hsl(var(--surface-container-lowest));
+  box-shadow:
+    0 0 0 0.5px hsl(var(--on-surface) / 0.1),
+    0 1px 3px hsl(var(--on-surface) / 0.14);
+  transition:
+    transform 260ms var(--m3-ease-emph-decel),
+    width 260ms var(--m3-ease-emph-decel);
+}
+[data-mode='dark'] .segment-tile {
+  background: hsl(var(--on-surface) / 0.15);
+  box-shadow: inset 0 0.5px 0 hsl(var(--on-surface) / 0.1);
+}
+
+/* A series as a stack of cards (components/media/SeriesStack). --slot is how
+   far back a card sits (0 to 2), --step how much each one peeks out. Cards only
+   ever slide: no resizing and no change of order in sight, both of which jump. */
+.series-stack {
+  --step: 6.5;
+  --deal: 680ms cubic-bezier(0.45, 0, 0.2, 1);
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.series-card {
+  position: absolute;
+  inset: 0;
+  width: calc(100% - var(--peek) * 6%);
+  transform-origin: right bottom;
+  transform: translateX(calc(var(--slot) * var(--step) * 1%));
+  transition:
+    transform var(--deal),
+    rotate 420ms var(--m3-ease-emph-decel);
+}
+.series-card-leaving {
+  rotate: none;
+  animation:
+    series-leave var(--deal) both,
+    series-fade 300ms linear 340ms both;
+}
+@keyframes series-leave {
+  from {
+    transform: none;
   }
-  100% {
-    transform: translateX(200%);
+  to {
+    transform: translateX(34%) rotate(4deg);
+  }
+}
+@keyframes series-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (hover: hover) {
+  .group:hover > * > .series-stack {
+    --step: 9;
+  }
+  .group:hover > * > .series-stack .series-card {
+    rotate: calc(var(--slot) * 2deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .segment-tile,
+  .series-card {
+    transition: none;
+  }
+  .series-card-leaving {
+    display: none;
+  }
+}
+
+/* Loading: a soft light sweeps across what stands in for the content
+   (`.skeleton`, ui/skeleton), or across words that wait (`.shimmer`, as
+   shadcn and the AI SDK's Shimmer do: "Thinking…"). */
+@keyframes sweep {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+@layer components {
+  .skeleton {
+    background-color: hsl(var(--on-surface) / 0.08);
+    background-image: linear-gradient(100deg, transparent 35%, var(--sweep), transparent 65%);
+    background-size: 200% 100%;
+    animation: sweep 1.8s linear infinite;
+    --sweep: hsl(var(--surface) / 0.75);
+  }
+  [data-mode='dark'] .skeleton {
+    --sweep: hsl(var(--on-surface) / 0.1);
+  }
+  .shimmer {
+    color: transparent;
+    background-image: linear-gradient(
+      90deg,
+      hsl(var(--muted-foreground) / 0.7) 35%,
+      hsl(var(--foreground)),
+      hsl(var(--muted-foreground) / 0.7) 65%
+    );
+    background-size: 200% 100%;
+    background-clip: text;
+    animation: sweep 1.8s linear infinite;
+  }
+}
+/* What was waited for comes into focus where its placeholder stood. */
+@keyframes text-reveal {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+.text-reveal {
+  animation: text-reveal 360ms var(--m3-ease-emph-decel);
+}
+/* An opened item's parts rise in one after the other, once. */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.reveal > * {
+  animation: reveal 420ms var(--m3-ease-emph-decel) backwards;
+}
+.reveal > :nth-child(1) {
+  animation-delay: 70ms;
+}
+.reveal > :nth-child(2) {
+  animation-delay: 120ms;
+}
+.reveal > :nth-child(3) {
+  animation-delay: 170ms;
+}
+.reveal > :nth-child(n + 4) {
+  animation-delay: 220ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .text-reveal,
+  .reveal > * {
+    animation: none;
+  }
+  .shimmer {
+    animation: none;
+    color: inherit;
+    background: none;
   }
 }
 
@@ -726,7 +891,7 @@ samp,
 }
 
 /* ============================================================
-   Headings — Chubbo on the M3 display + headline scales.
+   Headings — on the M3 display + headline scales.
    ============================================================ */
 h1,
 h2,
@@ -740,7 +905,7 @@ h6 {
   line-height: 1.15;
 }
 h1 {
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 /* Page titles are display type (they carry .serif / font-serif). */
@@ -1264,55 +1429,5 @@ a {
       linear-gradient(rgb(255 255 255 / 0.16), transparent 65%) padding-box,
       linear-gradient(color-mix(in oklab, hsl(var(--secondary-container)), hsl(var(--secondary)) 28%)) padding-box,
       linear-gradient(hsl(var(--secondary) / 0.75), hsl(var(--secondary) / 0.3)) border-box;
-  }
-}
-/* A media list card (lib/titleTones `tt.sky`; Android `titleSky`): the
-   title's container drifting corner to corner into a neighbouring hue, lit
-   faintly at the top, with a hairline in its accent, lit at the top. */
-@utility title-sky {
-  border: 1px solid transparent;
-  background:
-    linear-gradient(rgb(255 255 255 / 0.2), transparent 60%) padding-box,
-    linear-gradient(135deg, var(--tt-container), var(--tt-drift)) padding-box,
-    linear-gradient(
-        color-mix(in oklab, var(--tt-accent) 45%, transparent),
-        color-mix(in oklab, var(--tt-accent) 12%, transparent)
-      )
-      border-box;
-  &:where([data-mode='dark'] *) {
-    background:
-      linear-gradient(rgb(255 255 255 / 0.06), transparent 60%) padding-box,
-      linear-gradient(135deg, var(--tt-container-d), var(--tt-drift-d)) padding-box,
-      linear-gradient(
-          color-mix(in oklab, var(--tt-accent-d) 45%, transparent),
-          color-mix(in oklab, var(--tt-accent-d) 12%, transparent)
-        )
-        border-box;
-  }
-}
-
-/* Skies (plan step 5, after skies.charmiekapoor.com): a card filled with soft,
-   large, blurred patches of one colour family (applyM3 `SKY`), deeper than the
-   page so it stands apart; on-surface text reads on every part. Only for
-   moments on Today (the greeting, an empty day, every habit done), never where
-   figures or lists need clarity. Android: `ui/components/Sky.kt`. */
-@utility sky {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background-color: hsl(var(--sky-drift));
-  /* Only large, overlapping, heavily blurred patches: no thin bands and no
-     near-white, which read as lines. */
-  &::before {
-    content: '';
-    position: absolute;
-    inset: -25%;
-    z-index: -1;
-    filter: blur(40px);
-    background:
-      radial-gradient(50% 60% at 85% 30%, hsl(var(--sky-cloud)), transparent 100%),
-      radial-gradient(55% 55% at 10% 90%, hsl(var(--sky-foot)), transparent 100%),
-      radial-gradient(90% 60% at 50% 105%, hsl(var(--sky-low)), transparent 100%),
-      radial-gradient(85% 75% at 20% 5%, hsl(var(--sky-top)), transparent 100%), hsl(var(--sky-drift));
   }
 }

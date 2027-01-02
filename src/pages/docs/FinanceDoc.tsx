@@ -311,12 +311,13 @@ export default function FinanceDoc() {
           </Feature>
           <Feature name="Finding things">
             <p>
-              Search by title or category. <strong>Filters</strong> (the button beside the search) narrows by account,
+              Search by title or category. <strong>Filter</strong> (the button beside the search) narrows by account,
               category, type (Expense, Income, Refund, Transfer, Lend, Lend repayment, Adjusted, Borrowed, Paid back) or
               slate, and holds <em>Manage categories</em>. Tick <strong>several accounts</strong> or{' '}
               <strong>several categories</strong> to see them together, say your two cards, or Food and Groceries.{' '}
               <em>Unknown</em> finds expenses, income and refunds that still need a category. Each filter you set shows
-              as a chip under the search; tap it to clear it, or <em>Clear filters</em> in the sheet for all of them.
+              as a chip under the search; tap it to clear it, or <em>Clear filters</em> in the same panel for all of
+              them.
             </p>
             <p>
               Each row shows the account first, then the category. For a meal on your card, you’ll see “RuPay, Food”

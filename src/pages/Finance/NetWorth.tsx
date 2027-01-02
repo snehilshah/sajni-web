@@ -30,7 +30,7 @@ export default function NetWorth({ enabled }: { enabled: boolean }) {
   const { data: history = [] } = useFinNetworthHistory(enabled);
   const [snapping, setSnapping] = useState(false);
 
-  if (!data) return <div className="h-48 animate-pulse rounded-xl bg-muted/40" />;
+  if (!data) return <div className="skeleton h-48 rounded-xl" />;
 
   const takeSnapshot = async () => {
     setSnapping(true);
@@ -91,7 +91,7 @@ function Hero({
     <motion.div
       initial={{ opacity: 0, transform: 'translateY(6px)' }}
       animate={{ opacity: 1, transform: 'translateY(0)' }}
-      className="rounded-xl bg-gradient-to-br from-primary to-primary/80 p-5 text-primary-foreground md:p-6"
+      className="rounded-xl bg-primary-container p-5 text-on-primary-container md:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

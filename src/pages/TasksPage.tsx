@@ -4,7 +4,7 @@ import { addDays, format, parseISO, startOfWeek } from 'date-fns';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import BoardView from '@/components/tasks/BoardView';
-import { Bell, Check, Plus, LayoutGrid, ListChecks, ChevronDown, CalendarDays } from '@/components/ui/icons';
+import { Bell, Check, Plus, ListChecks, ChevronDown, CalendarDays } from '@/components/ui/icons';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 import type { Task, TaskList } from '@/types';
@@ -28,8 +28,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 
 import PillScroller from '@/components/tasks/PillScroller';
-import GroupMenu from '@/components/tasks/GroupMenu';
 import {
+  GROUP_LABELS,
   type GroupBy,
   type TaskGroup,
   dropAction,
@@ -55,7 +55,7 @@ import { type Selection, weekMondayKey, monthFirstKey } from '@/components/tasks
 import PageShell, { PageShellTabs } from '@/components/PageShell';
 import { PriorityMark } from '@/components/tasks/PriorityMark';
 import { FinishOverlay, useFinishTask } from '@/components/tasks/finish';
-import { SplitButton } from '@/components/ui/split-button';
+import { ViewMenu, type ViewLayout } from '@/components/ui/view-menu';
 import { lazyPage } from '@/lib/lazyPage';
 import { readLocal } from '@/lib/storage';
 import { useToday } from '@/hooks/use-today';
@@ -63,6 +63,10 @@ import { useToday } from '@/hooks/use-today';
 type ViewMode = 'list' | 'board';
 
 const VIEW_KEY = 'sajni:tasks:view';
+const TASK_LAYOUTS: ViewLayout<ViewMode>[] = [
+  { value: 'list', label: 'List', drawing: 'list' },
+  { value: 'board', label: 'Board', drawing: 'board' },
+];
 
 const TASKS_COLUMN = 'max-w-[2000px] px-4 md:px-6';
 
@@ -333,24 +337,23 @@ export default function TasksPage() {
                   }}
                 />
               </div>
-              <GroupMenu
-                value={groupFor(effectiveView)}
-                options={groupOptions(effectiveView, inOwnList)}
-                board={effectiveView === 'board'}
-                onChange={(by) => setGroupFor(effectiveView, by)}
+              <ViewMenu
+                // Phones show the list only.
+                layouts={isMobile ? undefined : TASK_LAYOUTS}
+                layout={viewMode}
+                onLayout={setViewMode}
+                choices={[
+                  {
+                    label: 'Group by',
+                    value: groupFor(effectiveView),
+                    options: groupOptions(effectiveView, inOwnList).map((by) => ({
+                      value: by,
+                      label: GROUP_LABELS[by],
+                    })),
+                    onChange: (by) => setGroupFor(effectiveView, by as GroupBy),
+                  },
+                ]}
               />
-              {!isMobile && (
-                <SplitButton
-                  size="sm"
-                  value={viewMode}
-                  options={[
-                    { value: 'list', label: 'List', icon: ListChecks },
-                    { value: 'board', label: 'Board', icon: LayoutGrid },
-                  ]}
-                  onChange={(value) => setViewMode(value as ViewMode)}
-                  onPrimary={() => setViewMode(viewMode === 'list' ? 'board' : 'list')}
-                />
-              )}
             </div>
           </section>
 

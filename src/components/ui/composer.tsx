@@ -47,10 +47,10 @@ export function Composer({
       data-open={open || undefined}
       style={{ borderRadius: open ? 24 : 28 }}
       className={cn(
-        'grid items-center gap-x-1 bg-[hsl(var(--surface-container-highest))] p-1.5 pl-4',
-        'transition-shadow duration-[var(--dur-effects)]',
+        'grid items-center gap-x-1 border border-border bg-surface-container-lowest p-1.5 pl-5 dark:bg-surface-container',
+        'transition-colors duration-[var(--dur-effects)]',
         open
-          ? 'grid-cols-[auto_1fr_auto] grid-rows-[auto_auto] gap-y-1 pt-3 shadow-[inset_0_0_0_1px_hsl(var(--outline))] [grid-template-areas:"text_text_text""tools_._send"]'
+          ? 'grid-cols-[auto_1fr_auto] grid-rows-[auto_auto] gap-y-1 border-outline pt-3 [grid-template-areas:"text_text_text""tools_._send"]'
           : 'grid-cols-[1fr_auto] [grid-template-areas:"text_send"]',
         className,
       )}

@@ -43,7 +43,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { TimePicker } from '@/components/ui/time-picker';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { MorphingDialog } from '@/components/motion/morphing-dialog';
+import { PanelDialog } from '@/components/ui/panel-dialog';
 import { DialogSheetHeader } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SegmentedButton } from '@/components/ui/segmented-button';
@@ -670,9 +670,8 @@ export default function TaskFormDialog({
 
   const isMobile = useIsMobile();
   return (
-    <MorphingDialog
+    <PanelDialog
       open={open}
-      showClose={false}
       // Esc asks, then discards; a click outside keeps the changes (saves and
       // closes), like a swipe down on the phone.
       onClose={requestClose}
@@ -836,7 +835,6 @@ export default function TaskFormDialog({
                   <CalendarClock className="size-3" /> Due date &amp; time
                 </Label>
                 <SegmentedButton
-                  showCheck={false}
                   stretch
                   aria-label="Due scope"
                   value={form.due_type}
@@ -1130,7 +1128,7 @@ export default function TaskFormDialog({
           />
         </div>
       </div>
-    </MorphingDialog>
+    </PanelDialog>
   );
 }
 

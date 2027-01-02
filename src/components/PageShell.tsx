@@ -12,6 +12,8 @@ import {
 import { createPortal } from 'react-dom';
 
 import { useIsMobile } from '@/hooks/use-mobile';
+import { softPick } from '@/components/ui/filter-tabs';
+import { useEdgeFade } from '@/hooks/use-edge-fade';
 import { cn } from '@/lib/utils';
 
 // Content clearance for the page header, which floats over the body: scrollers pad
@@ -189,40 +191,19 @@ export function PageShellTabs<V extends string>({
   // Overflow edges: tabs never clip silently. When the row scrolls, the
   // overflowing end fades out, and the active tab is kept in view.
   const navRef = useRef<HTMLElement>(null);
-  const [edges, setEdges] = useState({ start: false, end: false });
-  useEffect(() => {
-    const el = navRef.current;
-    if (!el) return;
-    const measure = () =>
-      setEdges({
-        start: el.scrollLeft > 1,
-        end: el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
-      });
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    el.addEventListener('scroll', measure, { passive: true });
-    return () => {
-      ro.disconnect();
-      el.removeEventListener('scroll', measure);
-    };
-  }, []);
+  const fade = useEdgeFade(navRef);
   useEffect(() => {
     navRef.current
       ?.querySelector<HTMLElement>('[aria-current="page"]')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [value]);
-  const fadeMask =
-    edges.start || edges.end
-      ? `linear-gradient(to right, ${edges.start ? 'transparent, black 24px' : 'black'}, ${edges.end ? 'black calc(100% - 24px), transparent' : 'black'})`
-      : undefined;
 
   return (
     <nav
       ref={navRef}
       aria-label={ariaLabel}
       className={cn('no-scrollbar max-w-full min-w-0 overflow-x-auto overflow-y-hidden', className)}
-      style={fadeMask ? { maskImage: fadeMask, WebkitMaskImage: fadeMask } : undefined}
+      style={fade}
     >
       <div
         className={cn(
@@ -230,7 +211,7 @@ export function PageShellTabs<V extends string>({
           !bare && 'mx-auto',
           bare
             ? 'p-0.5'
-            : 'rounded-[28px] border border-[hsl(var(--outline-variant))] bg-[hsl(var(--surface-container))] p-1',
+            : 'rounded-[15px] border border-[hsl(var(--outline-variant))] bg-[hsl(var(--surface-container))] p-1',
         )}
       >
         {options.map((option) => {
@@ -247,11 +228,9 @@ export function PageShellTabs<V extends string>({
               aria-label={typeof option.label === 'string' ? option.label : undefined}
               onClick={() => onChange(option.value)}
               className={cn(
-                'inline-flex items-center justify-center rounded-[22px] px-2.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/45 focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 sm:px-3 sm:text-sm',
+                'inline-flex items-center justify-center rounded-[11px] px-2.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/45 focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 sm:px-3 sm:text-sm',
                 bare ? 'h-9' : 'h-9 sm:h-10',
-                active
-                  ? 'bg-[hsl(var(--secondary-container))] text-[hsl(var(--on-secondary-container))]'
-                  : 'text-muted-foreground hover:bg-[hsl(var(--on-surface)/0.07)] hover:text-foreground',
+                softPick(active),
               )}
             >
               {Icon && <Icon className="size-3.5 shrink-0" />}

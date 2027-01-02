@@ -50,8 +50,7 @@ export function cardClass({ variant = 'filled', interactive, accent }: CardOptio
   );
 }
 
-/** Identity accent: the colour washes in from the top-left corner and fades
- *  out, behind the content. Replaces the inset left bar, which tapered
+/** Identity accent: one even, light tint of the colour behind the content. Replaces the inset left bar, which tapered
  *  awkwardly against rounded corners and duplicated the icon tile's colour.
  *  Rendered by `<Card>`; callers using `cardClass` place it as a child. */
 export function CardAccent({ color }: { color: string }) {
@@ -60,7 +59,7 @@ export function CardAccent({ color }: { color: string }) {
       aria-hidden
       className="pointer-events-none absolute inset-0 -z-10"
       style={{
-        background: `radial-gradient(130% 110% at 0% 0%, color-mix(in srgb, ${color} 22%, transparent), transparent 62%)`,
+        background: `color-mix(in srgb, ${color} 10%, transparent)`,
       }}
     />
   );

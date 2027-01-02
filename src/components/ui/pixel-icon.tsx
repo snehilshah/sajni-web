@@ -29,10 +29,14 @@ import _r_wallet from '@hackernoon/pixel-icon-library/icons/SVG/regular/wallet.s
 import _s_wallet from '@hackernoon/pixel-icon-library/icons/SVG/solid/wallet-solid.svg?raw';
 import _r_rupee from '@/assets/icons/rupee.svg?raw';
 import _s_rupee from '@/assets/icons/rupee-solid.svg?raw';
+import _r_dollar from '@/assets/icons/dollar.svg?raw';
+import _s_dollar from '@/assets/icons/dollar-solid.svg?raw';
 import _r_hashtag from '@hackernoon/pixel-icon-library/icons/SVG/regular/hashtag.svg?raw';
 import _s_hashtag from '@hackernoon/pixel-icon-library/icons/SVG/solid/hashtag-solid.svg?raw';
 import _r_analytics from '@hackernoon/pixel-icon-library/icons/SVG/regular/analytics.svg?raw';
 import _s_analytics from '@hackernoon/pixel-icon-library/icons/SVG/solid/analytics-solid.svg?raw';
+import _r_star from '@hackernoon/pixel-icon-library/icons/SVG/regular/star.svg?raw';
+import _s_star from '@hackernoon/pixel-icon-library/icons/SVG/solid/star-solid.svg?raw';
 
 const REGISTRY = {
   home: [_r_home, _s_home],
@@ -45,8 +49,10 @@ const REGISTRY = {
   'video-camera': [_r_video, _s_video],
   wallet: [_r_wallet, _s_wallet],
   rupee: [_r_rupee, _s_rupee],
+  dollar: [_r_dollar, _s_dollar],
   hashtag: [_r_hashtag, _s_hashtag],
   analytics: [_r_analytics, _s_analytics],
+  star: [_r_star, _s_star],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type PixelIconName = keyof typeof REGISTRY;

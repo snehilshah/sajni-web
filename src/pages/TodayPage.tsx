@@ -2,7 +2,7 @@ import { DateBadge } from '@/components/ui/state-chip';
 import { TaskRing } from '@/components/tasks/TaskRing';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { format, formatDistanceToNow, isPast, isToday, parseISO } from 'date-fns';
+import { differenceInCalendarDays, format, formatDistanceToNow, isPast, isToday, parseISO } from 'date-fns';
 import { inkOn } from '@/lib/ink';
 import { ArrowUp, ArrowRight, Clock, Quote, Bell, CornerDownRight } from '@/components/ui/icons';
 import ReactMarkdown from 'react-markdown';
@@ -10,7 +10,7 @@ import remarkGfm from 'remark-gfm';
 
 import { journal as journalApi } from '@/api';
 import type { JournalEntry as JournalFull } from '@/types';
-import { useTasks, useToggleTaskStatus, useCreateTask } from '@/queries/tasks';
+import { useMissedTasks, useTasks, useToggleTaskStatus, useCreateTask } from '@/queries/tasks';
 import { useHabits, useHabitRecentLogs, useToggleHabitPeriod } from '@/queries/habits';
 import { useDayPlans } from '@/queries/plans';
 import { PlanCard } from '@/components/plans/PlansPanel';
@@ -22,9 +22,8 @@ import { M3CookieLoader } from '@/components/ui/shapes';
 import { Composer } from '@/components/ui/composer';
 import { Button } from '@/components/ui/button';
 import { useTaskDetail } from '@/components/tasks/TaskDetailProvider';
-import MissedBanner from '@/components/tasks/MissedBanner';
-import { PageChrome, chromeClearance, usePageGutter } from '@/components/PageShell';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { Greeting } from '@/components/today/Greeting';
+import { WaitingForYou } from '@/components/today/WaitingForYou';
 import { useToday } from '@/hooks/use-today';
 import { useQueryClient } from '@tanstack/react-query';
 import { qk } from '@/queries/keys';
@@ -66,9 +65,6 @@ export default function TodayPage() {
   const navigate = useNavigate();
   const { openTask } = useTaskDetail();
 
-  const scrollRef = useRef<HTMLDivElement>(null);
-  usePageGutter(scrollRef);
-
   const [hour, setHour] = useState(() => new Date().getHours());
   const [capture, setCapture] = useState('');
   const [captureKind, setCaptureKind] = useState<CaptureKind>('memo');
@@ -94,9 +90,10 @@ export default function TodayPage() {
 
   // Cached reads — refetch automatically when their roots are invalidated
   // (post-mutation here, or via the AI InvalidateBridge).
-  const { data: dueToday = [] } = useTasks({ smart: 'my_day' });
+  const { data: dueToday = [], isPending: duePending } = useTasks({ smart: 'my_day' });
+  const { data: missed = [], isPending: missedPending } = useMissedTasks();
   const { data: todayPlans = [] } = useDayPlans(today);
-  const { data: habitsList = [] } = useHabits();
+  const { data: habitsList = [], isPending: habitsPending } = useHabits();
   const { data: recentLogsMap = {} } = useHabitRecentLogs(14);
   const { data: memosData = [] } = useMemos();
   const { data: journalData = [] } = useJournalList();
@@ -141,19 +138,7 @@ export default function TodayPage() {
     return week;
   })();
 
-  const greeting =
-    hour < 5
-      ? 'Still Up'
-      : hour < 12
-        ? 'Good Morning'
-        : hour < 17
-          ? 'Good Afternoon'
-          : hour < 21
-            ? 'Good Evening'
-            : 'Winding Down';
-
   const habitsLeft = habitStatus.filter((h) => !h.logged).length;
-  const habitsDone = habitStatus.filter((h) => h.logged).length;
   const totalHabitsToday = habitStatus.length;
   // A plan's tasks show under the plan, not again in On deck.
   const planIds = new Set(todayPlans.map((p) => p.id));
@@ -164,7 +149,8 @@ export default function TodayPage() {
   // Server order (last updated first) — the same order as every task view.
   const dueOpenSorted = dueOpen;
 
-  const openTasksCount = dueOpen.length;
+  // The task lists come in together, so nothing below them jumps.
+  const tasksReady = !duePending && !missedPending;
 
   // The "echo" — a memo from 3+ days ago we surface.
   const echo = useMemo(() => {
@@ -173,16 +159,14 @@ export default function TodayPage() {
     return [...recentMemos].reverse().find((m) => new Date(m.created_at).getTime() < cutoff) || null;
   }, [recentMemos, today]);
 
-  // Journal prompt — we don't have an AI prompt service yet, so we
-  // either show a continuation hint based on yesterday's entry or a
-  // gentle default.
-  const journalPrompt = useMemo(() => {
-    const yesterday = recentJournal.find((j) => j.date < today);
-    if (yesterday) {
-      return `Yesterday you wrote on ${format(parseISO(yesterday.date), 'MMMM d')}. What's one paragraph you can put down now to keep the thread going?`;
-    }
-    return "What's one thing you noticed today that you want to remember in a year?";
-  }, [recentJournal, today]);
+  // Journal prompt: picks the thread up from the last entry, by its real date.
+  const lastEntry = recentJournal.find((j) => j.date < today);
+  const wroteYesterday = !!lastEntry && differenceInCalendarDays(parseISO(today), parseISO(lastEntry.date)) === 1;
+  const journalPrompt = !lastEntry
+    ? "What's one thing you noticed today that you want to remember in a year?"
+    : wroteYesterday
+      ? "What's one paragraph you can put down now to keep the thread going?"
+      : `You last wrote on ${format(parseISO(lastEntry.date), 'MMMM d')}. What's one thing since then you'd want to remember?`;
 
   const handleCapture = async () => {
     const text = capture.trim();
@@ -211,41 +195,24 @@ export default function TodayPage() {
     }
   };
 
-  const isMobile = useIsMobile();
   const dateLabel = format(parseISO(today), 'EEEE, MMMM d');
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
-      <PageChrome title="Today" columnClassName="max-w-6xl px-6 md:px-14" />
-      <div
-        ref={scrollRef}
-        className="stable-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain"
-        style={{ paddingTop: chromeClearance(isMobile) }}
-      >
-        <div className="page-fade-in mx-auto w-full max-w-6xl px-6 pt-6 pb-24 md:px-14 md:pt-8">
-          {/* Hero: the greeting on a sky (plan step 5), the app's only one. */}
-          <div className="sky rounded-3xl px-6 py-6 md:px-8 md:py-8">
-            <div className="mb-3 text-base font-medium tracking-normal text-muted-foreground">{dateLabel}</div>
-            <h1 className="serif text-4xl leading-[1.05] font-normal tracking-[-0.025em] text-foreground md:text-[56px]">
-              {greeting}.
-            </h1>
-            <p className="serif mt-2 max-w-[720px] text-lg leading-[1.25] font-light tracking-[-0.01em] text-muted-foreground italic md:text-[28px]">
-              You have{' '}
-              <span className="text-foreground not-italic">
-                {openTasksCount} {openTasksCount === 1 ? 'thing' : 'things'}
-              </span>{' '}
-              on deck and{' '}
-              <span className="text-foreground not-italic">
-                {habitsLeft} {habitsLeft === 1 ? 'habit' : 'habits'}
-              </span>{' '}
-              left to log.
-            </p>
-          </div>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="stable-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain pt-[env(safe-area-inset-top,0px)]">
+        <div className="page-fade-in mx-auto w-full max-w-6xl px-5 pt-6 pb-28 md:px-14 md:pt-12 md:pb-24">
+          <Greeting
+            hour={hour}
+            date={dateLabel}
+            day={
+              tasksReady && !habitsPending ? { due: dueOpen.length, missed: missed.length, habits: habitsLeft } : null
+            }
+          />
 
           {/* Capture: the kit composer (as on Memos): a pill at rest, a card
               with Memo / Task / Journal and send once focused. */}
           <Composer
-            className="mt-9"
+            className="mt-8"
             value={capture}
             onChange={setCapture}
             onKeyDown={onCaptureKey}
@@ -275,15 +242,9 @@ export default function TodayPage() {
             }
           />
 
-          {/* Missed tasks — surfaced up top so yesterday's slips don't vanish.
-			    Self-hides when nothing is overdue. */}
-          <div className="mt-6">
-            <MissedBanner />
-          </div>
-
-          {/* Two-column grid */}
-          <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
-            <div className="flex flex-col gap-6">
+          {/* Two columns of plain lists: a heading, rows, hairlines. No boxes. */}
+          <div className="mt-12 grid grid-cols-1 gap-x-16 gap-y-10 lg:grid-cols-[1.35fr_1fr]">
+            <div className="flex min-w-0 flex-col gap-10">
               {/* Today's plans ("Office start · 9:00 AM"), each with what's
 							    planned and the ways to add to it. Hidden with none today. */}
               {todayPlans.length > 0 && (
@@ -307,33 +268,28 @@ export default function TodayPage() {
                 </Section>
               )}
 
-              {/* On deck */}
-              <Section
-                title="On deck"
-                hint={`${dueOpen.length} due today`}
-                action={
-                  <Link
-                    to="/tasks"
-                    className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground"
-                  >
-                    Open Tasks <ArrowRight className="size-3" />
-                  </Link>
-                }
-              >
-                <div className="overflow-hidden rounded-xl bg-[hsl(var(--surface-container))]">
-                  {dueOpen.length === 0 ? (
-                    <div className="px-5 py-8 text-center">
-                      <div className="text-sm font-semibold">Nothing due today</div>
-                      <div className="mt-0.5 text-sm text-muted-foreground">Enjoy the calm.</div>
-                    </div>
-                  ) : (
-                    dueOpenSorted.map((t, i) => (
+              {/* On deck: only when something is; the greeting says when nothing is. */}
+              {tasksReady && dueOpen.length > 0 && (
+                <Section
+                  title="On deck"
+                  hint={`${dueOpen.length} due today`}
+                  action={
+                    <Link
+                      to="/tasks"
+                      className="inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"
+                    >
+                      Open Tasks <ArrowRight className="size-3" />
+                    </Link>
+                  }
+                >
+                  <div className="divide-y divide-border">
+                    {dueOpenSorted.map((t) => (
                       <div
                         key={t.id}
                         onClick={() => openTask(t.id)}
                         role="button"
                         tabIndex={0}
-                        className={`flex w-full cursor-pointer items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[hsl(var(--surface-container-high))] md:px-5 ${i === 0 ? '' : 'border-t border-border/50'}`}
+                        className="flex w-full cursor-pointer items-center gap-3.5 py-3 text-left"
                       >
                         <button
                           type="button"
@@ -345,10 +301,12 @@ export default function TodayPage() {
                           className="-m-2.5 shrink-0 rounded-full p-2.5"
                         >
                           {/* The ring, as on the task row: status by shape, priority by colour. */}
-                          <TaskRing status={t.status} priority={t.priority} color={t.color} size={20} />
+                          <TaskRing status={t.status} priority={t.priority} color={t.color} size={22} />
                         </button>
                         <div className="min-w-0 flex-1">
-                          <div className="truncate text-[14px] font-medium text-foreground">{t.title}</div>
+                          <div className="truncate [font-family:var(--font-text)] text-[15px] text-foreground">
+                            {t.title}
+                          </div>
                           <div className="mt-1 flex gap-2 text-xs text-muted-foreground">
                             {t.parent_task_id != null && (
                               <span
@@ -392,15 +350,20 @@ export default function TodayPage() {
                           </div>
                         </div>
                       </div>
-                    ))
-                  )}
-                </div>
-              </Section>
+                    ))}
+                  </div>
+                </Section>
+              )}
+
+              {tasksReady && missed.length > 0 && (
+                <Section title="Waiting for you" hint={`${missed.length} ${missed.length === 1 ? 'task' : 'tasks'}`}>
+                  <WaitingForYou tasks={missed} onOpen={openTask} />
+                </Section>
+              )}
 
               {/* Recent thinking */}
               <Section
                 title="Recent thinking"
-                hint="last few captures"
                 action={
                   <Link
                     to="/memos"
@@ -410,21 +373,16 @@ export default function TodayPage() {
                   </Link>
                 }
               >
-                <div className="flex flex-col gap-2.5">
+                <div className="divide-y divide-border">
                   {recentMemos.length === 0 ? (
-                    <div className="rounded-xl bg-[hsl(var(--surface-container))] px-5 py-6 text-center text-sm text-muted-foreground">
-                      Nothing captured yet. Try the bar above.
-                    </div>
+                    <div className="py-3 text-sm text-muted-foreground">Nothing captured yet. Try the box above.</div>
                   ) : (
                     recentMemos.map((m) => (
-                      <div
-                        key={m.id}
-                        className="rounded-xl bg-[hsl(var(--surface-container))] p-4 transition-colors hover:border-border"
-                      >
-                        <div className="prose-sajni line-clamp-3 text-[14.5px] leading-[1.55]">
+                      <div key={m.id} className="py-3.5">
+                        <div className="prose-sajni line-clamp-3 text-[15px] leading-[1.55] [&_p]:my-0!">
                           <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
                         </div>
-                        <div className="mt-2.5 flex items-center gap-2 border-t border-border/50 pt-2.5 text-xs">
+                        <div className="mt-1 flex items-center gap-2 text-[13px]">
                           <span className="mono text-muted-foreground">
                             {formatDistanceToNow(parseISO(m.created_at), {
                               addSuffix: true,
@@ -445,9 +403,9 @@ export default function TodayPage() {
               {/* Echo from earlier */}
               {echo && (
                 <Section title="Echo from Earlier" hint="surfaced from a few days ago">
-                  <div className="sajni-spot rounded-xl bg-[hsl(var(--surface-container))] p-5">
+                  <div className="pt-2">
                     <Quote className="mb-2.5 size-4 text-secondary" />
-                    <p className="serif mb-3 text-[17px] leading-[1.55] text-foreground/85 italic">
+                    <p className="serif mb-3 text-[17px] leading-[1.55] text-foreground/85">
                       {echo.content
                         .replace(/\*\*/g, '')
                         .replace(/\[\[|\]\]/g, '')
@@ -459,38 +417,24 @@ export default function TodayPage() {
                   </div>
                 </Section>
               )}
-
-              {/* At a glance — kept on the left so the two columns end at
-					    roughly the same height. */}
-              <Section title="At a Glance">
-                <div className="grid grid-cols-2 gap-5 rounded-xl bg-[hsl(var(--surface-container))] p-5">
-                  <Stat label="Memos this week" value={String(recentMemos.length === 0 ? 0 : '14')} />
-                  <Stat label="Tasks closed" value={String(dueToday.filter((t) => t.status === 'done').length)} />
-                  <Stat label="Journal streak" value={`${recentJournal.length}d`} />
-                  <Stat label="Habit periods" value={`${habitsDone}/${totalHabitsToday}`} />
-                </div>
-              </Section>
             </div>
 
-            <div className="flex flex-col gap-6">
+            <div className="flex min-w-0 flex-col gap-10">
               {/* Current habit periods */}
               <Section
                 title="Habits"
-                hint={totalHabitsToday > 0 ? `${habitsDone}/${totalHabitsToday} current periods` : undefined}
+                hint={totalHabitsToday > 0 ? (habitsLeft > 0 ? `${habitsLeft} left` : 'All done') : undefined}
               >
-                <div className="rounded-xl bg-[hsl(var(--surface-container))] p-4">
+                <div className="divide-y divide-border">
                   {habitStatus.length === 0 ? (
-                    <div className="py-2 text-center text-sm text-muted-foreground">No habits yet.</div>
+                    <div className="py-3 text-sm text-muted-foreground">No habits yet.</div>
                   ) : (
-                    habitStatus.map((h, i) => {
+                    habitStatus.map((h) => {
                       const week = habitWeek[h.id] || [];
                       const todayIdx = (new Date().getDay() + 6) % 7; // Mon=0 … Sun=6
                       const habit = habitsList.find((x) => x.id === h.id);
                       return (
-                        <div
-                          key={h.id}
-                          className={`-mx-2 flex items-center gap-3 rounded-md px-2 py-2.5 transition-colors ${i === 0 ? '' : 'border-t border-border/40'}`}
-                        >
+                        <div key={h.id} className="flex min-h-14 items-center gap-3">
                           <button
                             onClick={() => {
                               if (!habit) return;
@@ -502,64 +446,64 @@ export default function TodayPage() {
                                 isCurrent: true,
                               });
                             }}
-                            className="flex size-11 shrink-0 items-center justify-center rounded-[16px] transition-[background-color,border-color,color] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                            style={{
-                              background: h.logged ? h.color : 'transparent',
-                              border: `1.5px solid ${h.logged ? h.color : 'hsl(var(--muted-foreground))'}`,
-                              // Same contrast-chosen ink as the habit's name pill.
-                              color: inkOn(h.color),
-                            }}
+                            className="-ml-[7px] flex size-11 shrink-0 items-center justify-center rounded-[16px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             title={h.logged ? 'Unmark' : 'Mark done'}
+                            aria-label={`${h.logged ? 'Unmark' : 'Mark'} ${h.name}`}
                           >
-                            {h.logged && (
-                              <svg
-                                viewBox="0 0 12 12"
-                                className="size-3"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2.5"
-                              >
-                                <path d="M2 6.5L5 9L10 3" strokeLinecap="round" strokeLinejoin="round" />
-                              </svg>
-                            )}
+                            <span
+                              className="flex size-[30px] items-center justify-center rounded-[10px] border-2 transition-colors"
+                              // Ink chosen for contrast, as on the habit's name pill.
+                              style={{
+                                borderColor: h.color,
+                                background: h.logged ? h.color : 'transparent',
+                                color: inkOn(h.color),
+                              }}
+                            >
+                              {h.logged && (
+                                <svg
+                                  viewBox="0 0 12 12"
+                                  className="size-3.5"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2.5"
+                                >
+                                  <path d="M2 6.5L5 9L10 3" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                              )}
+                            </span>
                           </button>
                           <button
                             type="button"
                             onClick={() => navigate(`/habits?focus=${h.id}`)}
-                            className="min-w-0 flex-1 rounded-md text-left transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                            className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
-                            <div className="truncate text-[13.5px] font-medium text-foreground">{h.name}</div>
+                            <span className="min-w-0 flex-1 truncate [font-family:var(--font-text)] text-[15px]">
+                              {h.name}
+                            </span>
                             {habit?.frequency === 'daily' ? (
-                              <div className="mt-1.5 flex items-center gap-2">
-                                {Array.from({ length: 7 }).map((_, idx) => {
-                                  const filled = week[idx];
-                                  const isToday = idx === todayIdx;
-                                  const isFuture = idx > todayIdx;
-                                  return (
-                                    <div
-                                      key={idx}
-                                      // The week fills the row's width.
-                                      className="min-w-3.5 flex-1 rounded-full"
-                                      style={{
-                                        height: isToday ? 8 : 6,
-                                        background: filled
-                                          ? h.color
-                                          : isFuture
-                                            ? 'hsl(var(--muted-foreground) / 0.08)'
-                                            : 'hsl(var(--muted-foreground) / 0.18)',
-                                        boxShadow: isToday ? '0 0 0 1.5px hsl(var(--primary))' : 'none',
-                                      }}
-                                    />
-                                  );
-                                })}
-                              </div>
+                              // This week, Monday first; today is outlined.
+                              <span className="flex shrink-0 gap-[5px]">
+                                {Array.from({ length: 7 }, (_, idx) => (
+                                  <span
+                                    key={idx}
+                                    className="size-[13px] rounded-[4px]"
+                                    style={{
+                                      background: week[idx]
+                                        ? h.color
+                                        : `hsl(var(--on-surface) / ${idx > todayIdx ? 0.06 : 0.14})`,
+                                      boxShadow:
+                                        idx === todayIdx
+                                          ? `0 0 0 2px hsl(var(--surface)), 0 0 0 3.5px ${h.color}`
+                                          : undefined,
+                                    }}
+                                  />
+                                ))}
+                              </span>
                             ) : habit ? (
-                              <div className="mono mt-1 text-xs text-muted-foreground">
-                                {habitPeriodForDate(new Date(), habit.frequency).label}
-                                <span className="ml-1.5 tracking-normal normal-case">
-                                  {habit.frequency === 'fortnightly' ? 'two-week period' : habit.frequency}
-                                </span>
-                              </div>
+                              <span className="shrink-0 text-[13px] text-muted-foreground">
+                                {habitPeriodForDate(new Date(), habit.frequency).label}{' '}
+                                {habit.frequency === 'fortnightly' ? 'two-week period' : habit.frequency}
+                              </span>
                             ) : null}
                           </button>
                         </div>
@@ -571,12 +515,11 @@ export default function TodayPage() {
 
               {/* Journal prompt */}
               <Section title="Today's Prompt">
-                <div
-                  className="rounded-xl bg-[hsl(var(--surface-container))] p-5"
-                  style={{ background: 'hsl(var(--surface-container))' }}
-                >
-                  <div className="mono label-kicker mb-2.5 text-xs text-primary">continued from yesterday</div>
-                  <p className="serif mb-3.5 text-[18px] leading-[1.45] text-foreground italic">{journalPrompt}</p>
+                <div className="pt-2">
+                  {wroteYesterday && (
+                    <div className="mb-2 text-[13px] text-muted-foreground">Continued from yesterday</div>
+                  )}
+                  <p className="serif mb-3.5 text-[18px] leading-[1.45] text-foreground">{journalPrompt}</p>
                   <Button variant="tonal" className="w-full" onClick={() => navigate('/journal')}>
                     Write today's entry
                     <ArrowRight className="size-4" />
@@ -604,24 +547,13 @@ function Section({
 }) {
   return (
     <section>
-      <div className="mb-3.5 flex items-baseline justify-between gap-3">
-        <div>
-          <h2 className="serif text-[20px] leading-tight font-semibold tracking-[-0.01em]">{title}</h2>
-          {hint && <div className="mono mt-0.5 text-xs text-muted-foreground">{hint}</div>}
-        </div>
+      <div className="mb-1.5 flex items-baseline gap-4">
+        <h2 className="serif min-w-0 flex-1 text-[19px] leading-tight font-semibold tracking-[-0.01em]">{title}</h2>
+        {hint && <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">{hint}</span>}
         {action}
       </div>
       {children}
     </section>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <div className="mono label-kicker mb-1.5 text-xs text-muted-foreground">{label}</div>
-      <div className="serif text-2xl font-medium tracking-[-0.01em] tabular-nums">{value}</div>
-    </div>
   );
 }
 

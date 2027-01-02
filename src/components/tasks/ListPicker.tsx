@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { huePillBase, huePillOn, huePillOff, huePillGlyph, hueVar } from '@/components/ui/hue-pill';
+import { huePillBase, huePillGlyph, hueVar } from '@/components/ui/hue-pill';
 import { Check, ChevronDown, Inbox, List, MoreVertical, Pencil, Plus, Trash2 } from '@/components/ui/icons';
 
 import type { TaskList } from '@/types';
+import { softPick } from '@/components/ui/filter-tabs';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
@@ -219,7 +220,11 @@ export default function ListPicker({
           <button
             type="button"
             style={hueVar(selected?.color)}
-            className={cn(huePillBase, 'max-w-48 pr-2.5 pl-3', selected || inboxSelected ? huePillOn : huePillOff)}
+            className={cn(
+              huePillBase,
+              'max-w-48 rounded-[11px] border-transparent pr-2.5 pl-3 font-medium',
+              softPick(Boolean(selected) || inboxSelected),
+            )}
             title="Your lists"
           >
             {inboxSelected ? (

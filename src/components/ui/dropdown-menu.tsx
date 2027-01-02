@@ -156,14 +156,14 @@ function DropdownMenuCheckboxItem({
       data-slot="dropdown-menu-checkbox-item"
       data-inset={inset}
       className={cn(
-        "relative flex min-h-11 cursor-default items-center gap-2.5 rounded-[18px] py-2 pr-10 pl-3.5 text-sm font-medium tracking-normal outline-hidden transition-colors select-none focus:bg-[hsl(var(--on-surface)/0.08)] focus:text-foreground focus:**:text-accent-foreground data-checked:rounded-selected data-checked:bg-[hsl(var(--secondary-container))] data-checked:text-[hsl(var(--on-secondary-container))] data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:pl-9.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+        "relative flex min-h-11 cursor-default items-center gap-2.5 rounded-[18px] py-2 pr-10 pl-3.5 text-sm font-medium tracking-normal outline-hidden transition-colors select-none focus:bg-[hsl(var(--on-surface)/0.08)] focus:text-foreground data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:pl-9.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
         className,
       )}
       checked={checked}
       {...props}
     >
       <span
-        className="pointer-events-none absolute right-2 flex items-center justify-center"
+        className="pointer-events-none absolute right-3.5 flex items-center justify-center"
         data-slot="dropdown-menu-checkbox-item-indicator"
       >
         <MenuPrimitive.CheckboxItemIndicator>
@@ -192,13 +192,13 @@ function DropdownMenuRadioItem({
       data-slot="dropdown-menu-radio-item"
       data-inset={inset}
       className={cn(
-        "relative flex min-h-11 cursor-default items-center gap-2.5 rounded-[18px] py-2 pr-10 pl-3.5 text-sm font-medium tracking-normal outline-hidden transition-colors select-none focus:bg-[hsl(var(--on-surface)/0.08)] focus:text-foreground focus:**:text-accent-foreground data-checked:rounded-selected data-checked:bg-[hsl(var(--secondary-container))] data-checked:text-[hsl(var(--on-secondary-container))] data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:pl-9.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+        "relative flex min-h-11 cursor-default items-center gap-2.5 rounded-[18px] py-2 pr-10 pl-3.5 text-sm font-medium tracking-normal outline-hidden transition-colors select-none focus:bg-[hsl(var(--on-surface)/0.08)] focus:text-foreground data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:pl-9.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
         className,
       )}
       {...props}
     >
       <span
-        className="pointer-events-none absolute right-2 flex items-center justify-center"
+        className="pointer-events-none absolute right-3.5 flex items-center justify-center"
         data-slot="dropdown-menu-radio-item-indicator"
       >
         <MenuPrimitive.RadioItemIndicator>

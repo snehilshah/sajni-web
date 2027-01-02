@@ -10,10 +10,29 @@ import BookmarksPanel from '@/pages/BookmarksPanel';
 import type { MediaEntry, MediaStatus, MediaSearchResult, MediaPatch } from '@/types';
 import { formatDistanceToNow, format, parseISO } from 'date-fns';
 import PageShell, { PageShellTabs } from '@/components/PageShell';
-import { SplitButton } from '@/components/ui/split-button';
+import { PixelIcon as KitIcon } from '@/components/ui/pixel-icon';
+import { LibraryToolbar } from '@/components/media/LibraryToolbar';
+import {
+  LibraryList,
+  PosterWall,
+  seriesName,
+  Stars,
+  UpNext,
+  type LibraryRow,
+  type SeriesRow,
+} from '@/components/media/LibraryViews';
 import { M3CookieLoader } from '@/components/ui/shapes';
 import { SegmentedProgress } from '@/components/ui/segmented-progress';
 import { titleToneVars, tt } from '@/lib/titleTones';
+import {
+  formatReleaseDate,
+  nextEpisode,
+  nextEpisodeStep,
+  posterAt,
+  progressLabel,
+  seriesProgress,
+  totalEpisodes,
+} from '@/lib/mediaProgress';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { msg } from '@/lib/errors';
@@ -22,7 +41,11 @@ import { Input } from '@/components/ui/input';
 import { IntInput } from '@/components/ui/int-input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogSheetHeader, DialogTitle } from '@/components/ui/dialog';
-import { MorphingDialog, type MorphSourceRect } from '@/components/motion/morphing-dialog';
+import { PanelDialog } from '@/components/ui/panel-dialog';
+import type { ViewLayout } from '@/components/ui/view-menu';
+import { segment, segmentTrack } from '@/components/ui/segmented-button';
+import { Reshuffle } from '@/components/ui/reshuffle';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { useVisualViewportBox } from '@/hooks/use-visual-viewport';
 import { Label } from '@/components/ui/label';
@@ -32,7 +55,6 @@ import {
   Pencil,
   ArrowLeft,
   ChevronRight,
-  Star,
   Trash2,
   Search,
   Film,
@@ -40,12 +62,8 @@ import {
   BookOpen,
   ImageIcon,
   X,
-  LayoutGrid,
-  ListChecks,
-  ArrowUpDown,
   MonitorPlay,
   Globe,
-  Settings,
   Play,
   Sparkles,
   CalendarClock,
@@ -56,9 +74,6 @@ import {
   Ban,
   type LucideIcon,
 } from '@/components/ui/icons';
-import { HuePill } from '@/components/ui/hue-pill';
-// No pixel match for these two — straight lucide (same as the shim's passthroughs).
-import { GalleryHorizontalEnd, Table2 } from 'lucide-react';
 
 // Pixel-art platform glyphs (pixelarticons), imported as raw SVG strings so
 // they bundle offline (no runtime fetch) and render at a fixed size. Each
@@ -84,8 +99,12 @@ import { useOnChange } from '@/hooks/use-on-change';
 const MEDIA_VIEW_KEY = 'sajni:media:view';
 const MEDIA_SORT_KEY = 'sajni:media:sort';
 
-type ViewMode = 'grid' | 'list' | 'shelves' | 'table';
-const VIEW_MODES: ViewMode[] = ['grid', 'list', 'shelves', 'table'];
+type ViewMode = 'grid' | 'list' | 'table';
+const VIEW_MODES: ViewLayout<ViewMode>[] = [
+  { value: 'grid', label: 'Posters', drawing: 'posters' },
+  { value: 'list', label: 'List', drawing: 'list' },
+  { value: 'table', label: 'Table', drawing: 'table' },
+];
 
 type SortKey =
   | 'updated_desc' // last touched (existing default)
@@ -123,19 +142,6 @@ const STATUS_ORDER: Record<MediaStatus, number> = {
   dropped: 7,
   scratched: 8,
 };
-
-// SeriesRow — what we actually render. A "single" row is one entry; a
-// "series" row is a collection of movies that share a TMDB collection
-// id, sorted chronologically within. Built from the post-filter, post-
-// sort list so the user's sort still controls *placement* of the group.
-type SeriesRow =
-  | { kind: 'single'; item: MediaEntry }
-  | {
-      kind: 'series';
-      collectionId: string;
-      collectionName: string;
-      members: MediaEntry[];
-    };
 
 const STATUS_OPTIONS: { value: MediaStatus; label: string }[] = [
   { value: 'in_progress', label: 'In progress' },
@@ -267,16 +273,6 @@ function todayISODate(): string {
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${d.getFullYear()}-${m}-${day}`;
-}
-
-function formatReleaseDate(value?: string | null): string {
-  const d = dateOnly(value);
-  if (!d) return '';
-  try {
-    return format(parseISO(d), 'MMM d, yyyy');
-  } catch {
-    return d;
-  }
 }
 
 function isUpcomingRelease(item: Pick<MediaEntry, 'status' | 'release_date'>): boolean {
@@ -535,9 +531,16 @@ function StarRating({
   return (
     <div className="inline-flex gap-0.5">
       {[1, 2, 3, 4, 5].map((n) => (
-        <Star
+        <KitIcon
           key={n}
-          className={`${sizeCls} transition-colors ${n <= value ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30'} ${interactive ? 'cursor-pointer hover:text-amber-400' : ''}`}
+          name="star"
+          solid={n <= value}
+          className={cn(
+            sizeCls,
+            'transition-colors',
+            n <= value ? 'text-secondary' : 'text-muted-foreground/60',
+            interactive && 'cursor-pointer hover:text-secondary',
+          )}
           onClick={interactive && onChange ? () => onChange(n === value ? 0 : n) : undefined}
         />
       ))}
@@ -899,14 +902,12 @@ export default function MediaPage() {
   const isMobileMedia = useIsMobile();
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     const stored = readLocal(MEDIA_VIEW_KEY) as ViewMode;
-    return VIEW_MODES.includes(stored) ? stored : 'list';
+    return VIEW_MODES.some((v) => v.value === stored) ? stored : 'list';
   });
   const [sortBy, setSortBy] = useState<SortKey>(() => (readLocal(MEDIA_SORT_KEY) as SortKey) || 'updated_desc');
   // Series grouping is only meaningful for movies — TMDB collection
   // metadata only attaches to those. We default it on for the movie tab.
-  const [groupSeries, setGroupSeries] = useState<boolean>(() => readLocal('sajni:media:group') !== '0');
-  useEffect(() => writeLocal('sajni:media:group', groupSeries ? '1' : '0'), [groupSeries]);
-  const [seriesDialog, setSeriesDialog] = useState<Extract<SeriesRow, { kind: 'series' }> | null>(null);
+  const [seriesDialog, setSeriesDialog] = useState<SeriesRow | null>(null);
   useEffect(() => writeLocal(MEDIA_VIEW_KEY, viewMode), [viewMode]);
   useEffect(() => writeLocal(MEDIA_SORT_KEY, sortBy), [sortBy]);
 
@@ -915,11 +916,6 @@ export default function MediaPage() {
   // An existing item opens as itself (MediaDetailView); its form is behind
   // "Edit details". A new one opens straight to the form.
   const [detailsForm, setDetailsForm] = useState(false);
-  // Which always-mounted element the desktop dialog morphs out of:
-  // a grid poster ('card'), the pill Add button ('add'), or none
-  // (list/table/shelves rows → scale/fade fallback).
-  const [morphSource, setMorphSource] = useState<'card' | 'add' | null>(null);
-  const [morphRect, setMorphRect] = useState<MorphSourceRect | undefined>();
   const [saving, setSaving] = useState(false);
   // On phones the form is a full-height bottom Sheet; track the visual
   // viewport so the sticky footer + focused field stay above the keyboard.
@@ -1005,55 +1001,29 @@ export default function MediaPage() {
     return sortMedia(matched, sortBy);
   }, [items, statusFilters, searchQuery, sortBy]);
 
-  // Build the rendering rows. Each row is either a single MediaEntry
-  // or a series with its child entries (chronologically sorted). When
-  // grouping is off, each item is its own "row".
-  const seriesRows = useMemo<SeriesRow[]>(() => {
-    if (!groupSeries || activeType !== 'movie') {
-      return filteredItems.map((item) => ({ kind: 'single', item }));
-    }
-    const groups = new Map<string, MediaEntry[]>();
-    const order: string[] = []; // first-seen order (after sortMedia)
-    const standalone: MediaEntry[] = [];
-    for (const it of filteredItems) {
-      if (!it.collection_id) {
-        standalone.push(it);
-        continue;
-      }
-      if (!groups.has(it.collection_id)) {
-        groups.set(it.collection_id, []);
-        order.push(it.collection_id);
-      }
-      groups.get(it.collection_id)!.push(it);
-    }
-    const rows: SeriesRow[] = [];
-    // Walk in user-sort order: any time a movie belongs to a group we
-    // emit the group at its "first appearance" position; standalones
-    // emit inline.
-    const emitted = new Set<string>();
-    for (const it of filteredItems) {
-      if (it.collection_id) {
-        if (emitted.has(it.collection_id)) continue;
-        emitted.add(it.collection_id);
-        const members = [...(groups.get(it.collection_id) || [])].sort(byYearThenTitle);
-        if (members.length === 1) {
-          rows.push({ kind: 'single', item: members[0] });
-        } else {
-          rows.push({
-            kind: 'series',
-            collectionId: it.collection_id,
-            collectionName: it.collection_name || 'Movie series',
-            members,
-          });
-        }
-      } else {
-        rows.push({ kind: 'single', item: it });
+  // What we render, in the chosen order: single titles, and movies that share
+  // a TMDB collection together as one series (two or more of them).
+  const rows = useMemo<LibraryRow[]>(() => {
+    const out: LibraryRow[] = [];
+    const done = new Set<string>();
+    for (const item of filteredItems) {
+      const id = activeType === 'movie' ? item.collection_id : '';
+      const matched = id ? filteredItems.filter((i) => i.collection_id === id) : [item];
+      if (matched.length < 2) {
+        out.push({ kind: 'single', item });
+      } else if (!done.has(id)) {
+        done.add(id);
+        out.push({
+          kind: 'series',
+          collectionId: id,
+          collectionName: item.collection_name || 'Movie series',
+          members: items.filter((i) => i.collection_id === id).sort(byYearThenTitle),
+          matched,
+        });
       }
     }
-    // standalones already pushed via the walk; they're inline.
-    void standalone;
-    return rows;
-  }, [filteredItems, groupSeries, activeType]);
+    return out;
+  }, [items, filteredItems, activeType]);
 
   const counts = useMemo(() => {
     const byStatus: Record<string, number> = { all: items.length };
@@ -1090,10 +1060,7 @@ export default function MediaPage() {
   const closeForm = () => editor.close(() => setShowForm(false));
 
   const openForm = useCallback(
-    (item?: MediaEntry, morph?: 'card' | 'add', sourceEl?: Element | null) => {
-      const rect = sourceEl?.getBoundingClientRect();
-      setMorphSource(morph ?? null);
-      setMorphRect(rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : undefined);
+    (item?: MediaEntry) => {
       setDetailsForm(false);
       if (item) {
         const loaded = mediaFormOf(item);
@@ -1127,16 +1094,10 @@ export default function MediaPage() {
   }, [deepLinkId, loading, searchParams, setSearchParams]);
 
   const mediaAddLabel = `Add ${(TYPE_META[activeType]?.label || 'entry').toLowerCase()}`;
-  const handleAdd = useCallback(
-    (sourceEl?: Element | null) => {
-      if (isBookmarkTab) {
-        setBookmarkAddSignal((s) => s + 1);
-        return;
-      }
-      openForm(undefined, 'add', sourceEl);
-    },
-    [isBookmarkTab, openForm],
-  );
+  const handleAdd = useCallback(() => {
+    if (isBookmarkTab) setBookmarkAddSignal((s) => s + 1);
+    else openForm();
+  }, [isBookmarkTab, openForm]);
 
   const handleExternalSelect = async (r: MediaSearchResult) => {
     // Combined movie+show search: the picked row's kind (carried in its
@@ -1236,29 +1197,15 @@ export default function MediaPage() {
       library={items}
       onClose={closeForm}
       onEdit={openDetailsForm}
-      onOpen={(m) => openForm(m)}
+      onOpen={openForm}
       save={writeMedia}
       create={(patch) => createMedia.mutateAsync(patch)}
     />
   ) : null;
 
-  // +1 on a row or card: the next episode, saved at once.
-  const stepEpisode = useCallback(
-    (item: MediaEntry) => {
-      const step = nextEpisodeStep(item);
-      if (!step) return;
-      writeMedia(item.id, {
-        episodes_watched: step.watched,
-        seasons_watched: step.season,
-        ...(step.complete ? { status: 'complete' as const } : {}),
-      }).catch((err) => toast.error(failureText(err, 'Could not save progress')));
-    },
-    [writeMedia],
-  );
-
-  // Memoize shelf rendering so typing in the dialog never rerenders it. Motion
-  // stays limited to disclosures; filtering and sorting update without layout
-  // choreography that previously made the shelf feel unstable.
+  // Memoize shelf rendering so typing in the dialog never rerenders it. Filtering
+  // and sorting answer at once; only a change to the titles themselves (a new
+  // status) moves the cards, gliding to their new places.
   const gridEl = useMemo(() => {
     if (loading) {
       return (
@@ -1281,129 +1228,38 @@ export default function MediaPage() {
         />
       );
     }
-    if (viewMode === 'grid') {
-      return (
-        <div className="grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 min-[480px]:gap-4 md:[grid-template-columns:repeat(auto-fill,minmax(180px,1fr))] md:gap-5">
-          {seriesRows.map((row) =>
-            row.kind === 'single' ? (
-              <PosterCard
-                key={'item-' + row.item.id}
-                item={row.item}
-                onClick={(source) => openForm(row.item, 'card', source)}
-                morphOpen={showForm && morphSource === 'card' && editItem?.id === row.item.id}
-              />
-            ) : (
-              <SeriesPosterCard key={'series-' + row.collectionId} row={row} onOpen={() => setSeriesDialog(row)} />
-            ),
-          )}
-        </div>
-      );
-    }
-    if (viewMode === 'shelves') {
-      return (
-        <MediaShelves
-          items={filteredItems}
-          onPick={(item, source) => openForm(item, 'card', source)}
-          openItemId={showForm && morphSource === 'card' ? (editItem?.id ?? null) : null}
-        />
-      );
-    }
     if (viewMode === 'table') {
       return (
-        <MediaTable
-          items={filteredItems}
-          showPlatform={activeType === 'movie'}
-          onPick={(item, source) => openForm(item, 'card', source)}
-          openItemId={showForm && morphSource === 'card' ? (editItem?.id ?? null) : null}
-        />
+        <Reshuffle when={items}>
+          <MediaTable items={filteredItems} showPlatform={activeType === 'movie'} onPick={openForm} />
+        </Reshuffle>
       );
     }
-    // List view: what's in progress as wide art cards (Up next), then the
-    // rest grouped by status as rows tinted with each title's own colour.
-    const statusIdx = (s: MediaStatus) => {
-      const i = STATUS_OPTIONS.findIndex((o) => o.value === s);
-      return i === -1 ? STATUS_OPTIONS.length : i;
-    };
-    const rowStatus = (row: SeriesRow): MediaStatus =>
-      row.kind === 'single'
-        ? row.item.status
-        : row.members.reduce(
-            (best, m) => (statusIdx(m.status) < statusIdx(best) ? m.status : best),
-            row.members[0].status,
-          );
-    const upNext = seriesRows.filter(
-      (row): row is Extract<SeriesRow, { kind: 'single' }> =>
-        row.kind === 'single' && (row.item.status === 'in_progress' || row.item.status === 'new_season'),
-    );
-    const sectionMap = new Map<MediaStatus, SeriesRow[]>();
-    for (const row of seriesRows) {
-      if (row.kind === 'single' && upNext.includes(row)) continue;
-      const s = rowStatus(row);
-      if (!sectionMap.has(s)) sectionMap.set(s, []);
-      sectionMap.get(s)!.push(row);
-    }
-    const sections = STATUS_OPTIONS.filter((s) => sectionMap.has(s.value)).map((s) => ({
-      meta: s,
-      rows: sectionMap.get(s.value)!,
-    }));
 
+    // Up next: what you're in the middle of. With nothing started (and no
+    // search or filter), the first three waiting to be picked up.
+    const singles = rows.flatMap((row) => (row.kind === 'single' ? [row.item] : []));
+    const started = singles.filter((i) => i.status === 'in_progress' || i.status === 'new_season');
+    const upNext =
+      started.length > 0 || statusFilters.size > 0 || searchQuery
+        ? started
+        : singles.filter((i) => i.status === 'pending' && i.poster_url).slice(0, 3);
+
+    // The rest by status, in lifecycle order; a series sits with its most active movie.
+    const rest = rows.filter((row) => row.kind === 'series' || !upNext.includes(row.item));
+    const sections = STATUS_OPTIONS.map(({ value, label }) => ({
+      label,
+      rows: rest.filter((row) => rowStatus(row) === value),
+    })).filter((section) => section.rows.length > 0);
+
+    const Body = viewMode === 'grid' ? PosterWall : LibraryList;
     return (
-      <div className="flex flex-col gap-6">
-        {upNext.length > 0 && (
-          <section aria-label="Up next">
-            <ListHeader label="Up next" count={upNext.length} />
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {upNext.map(({ item }) => (
-                <UpNextCard
-                  key={item.id}
-                  item={item}
-                  onOpen={(source) => openForm(item, 'card', source)}
-                  onPlusOne={stepEpisode}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-        {sections.map(({ meta, rows }) => (
-          <section key={meta.value} aria-label={meta.label}>
-            <ListHeader label={meta.label} count={rows.length} />
-            <div className="grid gap-2.5 md:grid-cols-2">
-              {rows.map((row) =>
-                row.kind === 'single' ? (
-                  <TintRow
-                    key={'item-' + row.item.id}
-                    item={row.item}
-                    onOpen={(source) => openForm(row.item, 'card', source)}
-                    onPlusOne={
-                      ['complete', 'dropped', 'scratched', 'archived'].includes(row.item.status)
-                        ? undefined
-                        : stepEpisode
-                    }
-                  />
-                ) : (
-                  <SeriesTintRow key={'series-' + row.collectionId} row={row} onOpen={() => setSeriesDialog(row)} />
-                ),
-              )}
-            </div>
-          </section>
-        ))}
-      </div>
+      <Reshuffle when={items} className="flex flex-col gap-9">
+        <UpNext items={upNext} onOpen={openForm} />
+        <Body sections={sections} onOpen={openForm} onOpenSeries={setSeriesDialog} />
+      </Reshuffle>
     );
-  }, [
-    loading,
-    filteredItems,
-    seriesRows,
-    viewMode,
-    statusFilters,
-    searchQuery,
-    activeType,
-    openForm,
-    stepEpisode,
-    setSeriesDialog,
-    editItem?.id,
-    morphSource,
-    showForm,
-  ]);
+  }, [loading, items, filteredItems, rows, viewMode, statusFilters, searchQuery, activeType, openForm]);
 
   // ---- Add/Edit form: shared title + body + footer, hosted in a centered
   // Dialog on desktop and a full-height, keyboard-safe bottom Sheet on phones.
@@ -1630,16 +1486,8 @@ export default function MediaPage() {
       actions={
         !isMobileMedia ? (
           <span className="inline-flex rounded-full">
-            <Button
-              type="button"
-              variant="tonal"
-              size="sm"
-              onClick={(e) => handleAdd(e.currentTarget)}
-              aria-label={mediaAddLabel}
-              className="h-10 gap-2 bg-[hsl(var(--primary-container))] pr-4 pl-3.5 text-[hsl(var(--on-primary-container))] hover:brightness-[0.97]"
-            >
-              <Plus className="size-4" />
-              {mediaAddLabel}
+            <Button type="button" size="sm" onClick={handleAdd} className="gap-1.5">
+              <Plus className="size-3.5" /> {mediaAddLabel}
             </Button>
           </span>
         ) : undefined
@@ -1661,47 +1509,26 @@ export default function MediaPage() {
       {isBookmarkTab ? (
         <BookmarksPanel kind={activeType as 'video' | 'site'} addSignal={bookmarkAddSignal} />
       ) : (
-        <div className="relative flex min-w-0 flex-col gap-4">
-          {/* The frosted backdrop behind every view, top to bottom of the page. */}
-          <section aria-label="Library controls" className="relative flex flex-col gap-2.5">
-            <div className="flex min-w-0 items-center gap-2">
-              <MediaSearchField value={searchQuery} onChange={setSearchQuery} onClear={() => setSearchQuery('')} />
-              <MediaControlCluster
-                activeType={activeType}
-                sortBy={sortBy}
-                setSortBy={setSortBy}
-                groupSeries={groupSeries}
-                setGroupSeries={setGroupSeries}
-                viewMode={viewMode}
-                setViewMode={setViewMode}
-              />
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <FilterChip
-                active={statusFilters.size === 0}
-                onClick={() => setStatusFilters(new Set())}
-                count={counts.all || 0}
-              >
-                All
-              </FilterChip>
-              {STATUS_OPTIONS.map((s) => {
-                const c = counts[s.value] || 0;
-                if (c === 0 && !statusFilters.has(s.value)) return null;
-                return (
-                  <FilterChip
-                    key={s.value}
-                    active={statusFilters.has(s.value)}
-                    onClick={() => toggleStatusFilter(s.value)}
-                    count={c}
-                    status={s.value}
-                  >
-                    {s.label}
-                  </FilterChip>
-                );
-              })}
-            </div>
-          </section>
+        <div className="relative flex min-w-0 flex-col gap-5">
+          <LibraryToolbar
+            // A new tab starts with the search closed.
+            key={activeType}
+            filters={STATUS_OPTIONS.map((s) => ({ ...s, count: counts[s.value] || 0 })).filter(
+              (s) => s.count > 0 || statusFilters.has(s.value),
+            )}
+            total={items.length}
+            chosen={statusFilters}
+            onToggle={toggleStatusFilter}
+            onClearFilters={() => setStatusFilters(new Set())}
+            query={searchQuery}
+            onQuery={setSearchQuery}
+            sorts={SORT_OPTIONS}
+            sort={sortBy}
+            onSort={setSortBy}
+            views={VIEW_MODES}
+            view={viewMode}
+            onView={setViewMode}
+          />
 
           {/* Grid / list (memoized — see gridEl above) */}
           <div className="relative">{gridEl}</div>
@@ -1772,19 +1599,10 @@ export default function MediaPage() {
           </SheetContent>
         </Sheet>
       ) : (
-        /* Desktop: morphing dialog — a clicked grid poster or the Add
-           button grows into the edit surface and shrinks back on close;
-           list/table/shelves opens use the scale/fade fallback. */
-        <MorphingDialog
+        <PanelDialog
           open={showForm}
-          showClose={false}
           onClose={closeForm}
-          onCloseComplete={() => {
-            setEditItem(null);
-            setMorphSource(null);
-            setMorphRect(undefined);
-          }}
-          sourceRect={morphRect}
+          onCloseComplete={() => setEditItem(null)}
           ariaLabel={typeof mediaFormTitle === 'string' ? mediaFormTitle : 'Edit media'}
           className="top-[6vh] right-0 left-0 mx-auto max-h-[88vh] w-[min(48rem,92vw)]"
         >
@@ -1807,19 +1625,15 @@ export default function MediaPage() {
               <div className="flex shrink-0 items-center gap-2 px-6 py-4">{mediaFormFooter}</div>
             </>
           )}
-        </MorphingDialog>
+        </PanelDialog>
       )}
-      <SeriesDialog
-        row={seriesDialog}
-        onClose={() => setSeriesDialog(null)}
-        onPickItem={(item, source) => openForm(item, 'card', source)}
-      />
+      <SeriesDialog row={seriesDialog} onClose={() => setSeriesDialog(null)} onPickItem={openForm} />
 
       {isMobileMedia && (
         <Button
           type="button"
           size="fab"
-          onClick={(e) => handleAdd(e.currentTarget)}
+          onClick={handleAdd}
           aria-label={mediaAddLabel}
           className="fixed right-4 z-40 bg-[hsl(var(--primary-container))] text-[hsl(var(--on-primary-container))] hover:bg-[hsl(var(--primary-container))] hover:brightness-[0.97] md:hidden"
           style={{
@@ -1834,233 +1648,6 @@ export default function MediaPage() {
 }
 
 /* ---------------- Helpers ---------------- */
-
-function MediaSearchField({
-  value,
-  onChange,
-  onClear,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  onClear: () => void;
-}) {
-  return (
-    <div className="relative min-w-0 flex-1">
-      <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="Filter library..."
-        className="h-12 w-full rounded-[28px] border-transparent bg-[hsl(var(--surface-container-high))] pr-11 pl-12 transition-[background-color,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.2,0,0,1)] hover:border-transparent hover:bg-[hsl(var(--surface-container-highest))] focus-visible:rounded-[28px] focus-visible:bg-[hsl(var(--surface-container-highest))] focus-visible:pr-11 focus-visible:pl-12"
-      />
-      {value && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          onClick={onClear}
-          aria-label="Clear search"
-          className="absolute top-1/2 right-2 size-8 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-        >
-          <X className="size-3.5" />
-        </Button>
-      )}
-    </div>
-  );
-}
-
-function MediaControlCluster({
-  activeType,
-  sortBy,
-  setSortBy,
-  groupSeries,
-  setGroupSeries,
-  viewMode,
-  setViewMode,
-}: {
-  activeType: string;
-  sortBy: SortKey;
-  setSortBy: (value: SortKey) => void;
-  groupSeries: boolean;
-  setGroupSeries: (update: (value: boolean) => boolean) => void;
-  viewMode: ViewMode;
-  setViewMode: (value: ViewMode) => void;
-}) {
-  const [compactOpen, setCompactOpen] = useState(false);
-  const viewOptions = [
-    { value: 'grid' as const, label: 'Grid', icon: LayoutGrid },
-    { value: 'list' as const, label: 'List', icon: ListChecks },
-    { value: 'shelves' as const, label: 'Shelves', icon: GalleryHorizontalEnd },
-    { value: 'table' as const, label: 'Table', icon: Table2 },
-  ];
-  const currentSort = SORT_OPTIONS.find((o) => o.value === sortBy)?.label || 'Sort';
-
-  return (
-    <>
-      <div className="hidden shrink-0 items-center gap-2 lg:flex">
-        <div className="w-[190px] min-w-0">
-          <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortKey)} items={SORT_OPTIONS}>
-            <SelectTrigger
-              size="sm"
-              className="h-10 w-full min-w-0 gap-2 rounded-full border-[hsl(var(--outline-variant))] bg-[hsl(var(--surface-container))] text-xs"
-            >
-              <ArrowUpDown className="size-3.5 shrink-0 text-muted-foreground" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="start" alignItemWithTrigger={false} sideOffset={6}>
-              {SORT_OPTIONS.map((o) => (
-                <SelectItem key={o.value} value={o.value} className="text-xs">
-                  {o.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        {activeType === 'movie' && (
-          <Button
-            type="button"
-            variant={groupSeries ? 'tonal' : 'outline'}
-            size="sm"
-            onClick={() => setGroupSeries((v) => !v)}
-            className="h-10 gap-1.5 px-3.5"
-            title="Group movies that share a series"
-            aria-label="Group movie series"
-            aria-pressed={groupSeries}
-          >
-            <Film className="size-3.5" />
-            Series
-          </Button>
-        )}
-        <SplitButton
-          size="sm"
-          value={viewMode}
-          options={viewOptions}
-          onChange={(v) => setViewMode(v as ViewMode)}
-          onPrimary={() => setViewMode(VIEW_MODES[(VIEW_MODES.indexOf(viewMode) + 1) % VIEW_MODES.length])}
-        />
-      </div>
-
-      <div className="relative shrink-0 lg:hidden">
-        <button
-          type="button"
-          className="inline-flex size-12 items-center justify-center rounded-[22px] bg-[hsl(var(--secondary-container))] text-[hsl(var(--on-secondary-container))] shadow-none transition-[background-color,box-shadow,transform,color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] outline-none hover:brightness-[0.97] focus-visible:ring-2 focus-visible:ring-ring/45 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97]"
-          aria-label="Library controls"
-          aria-expanded={compactOpen}
-          title={currentSort}
-          onClick={() => setCompactOpen((v) => !v)}
-        >
-          <Settings className="size-4" />
-        </button>
-        {compactOpen && (
-          <div className="absolute top-[calc(100%+0.5rem)] right-0 z-40 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-[hsl(var(--outline-variant))] bg-[hsl(var(--surface-container-high))] p-1.5 shadow-[var(--m3-elev-2)]">
-            <div className="label-kicker px-3 py-2 text-xs font-semibold tracking-[0.08em] text-muted-foreground">
-              Sort
-            </div>
-            {SORT_OPTIONS.map((o) => (
-              <button
-                type="button"
-                key={o.value}
-                onClick={() => {
-                  setSortBy(o.value);
-                  setCompactOpen(false);
-                }}
-                className={cn(
-                  'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors hover:bg-[hsl(var(--on-surface)/0.08)]',
-                  o.value === sortBy &&
-                    'bg-[hsl(var(--secondary-container))] text-[hsl(var(--on-secondary-container))]',
-                )}
-              >
-                <ArrowUpDown className="size-3.5 opacity-75" />
-                <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                {o.value === sortBy && <CheckIconCircle />}
-              </button>
-            ))}
-            <div className="mx-1.5 my-1.5 h-px bg-border/50" />
-            <div className="label-kicker px-3 py-2 text-xs font-semibold tracking-[0.08em] text-muted-foreground">
-              View
-            </div>
-            {viewOptions.map((o) => {
-              const Icon = o.icon;
-              return (
-                <button
-                  type="button"
-                  key={o.value}
-                  onClick={() => {
-                    setViewMode(o.value);
-                    setCompactOpen(false);
-                  }}
-                  className={cn(
-                    'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors hover:bg-[hsl(var(--on-surface)/0.08)]',
-                    o.value === viewMode &&
-                      'bg-[hsl(var(--secondary-container))] text-[hsl(var(--on-secondary-container))]',
-                  )}
-                >
-                  <Icon className="size-3.5 opacity-75" />
-                  <span className="flex-1">{o.label}</span>
-                  {o.value === viewMode && <CheckIconCircle />}
-                </button>
-              );
-            })}
-            {activeType === 'movie' && (
-              <>
-                <div className="mx-1.5 my-1.5 h-px bg-border/50" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setGroupSeries((v) => !v);
-                    setCompactOpen(false);
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors hover:bg-[hsl(var(--on-surface)/0.08)]"
-                >
-                  <Film className="size-3.5 opacity-75" />
-                  <span className="flex-1">Group series</span>
-                  {groupSeries && <CheckIconCircle />}
-                </button>
-              </>
-            )}
-          </div>
-        )}
-      </div>
-    </>
-  );
-}
-
-function FilterChip({
-  active,
-  onClick,
-  children,
-  count,
-  status,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-  count: number;
-  status?: MediaStatus;
-}) {
-  const look = status ? STATUS_LOOK[status] : null;
-  return (
-    <HuePill selected={active} onClick={onClick} count={count} icon={look?.icon ?? ListChecks} hue={look?.hue}>
-      {children}
-    </HuePill>
-  );
-}
-
-function CheckIconCircle() {
-  return (
-    <svg
-      className="size-3.5"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polyline points="20 6 9 17 4 12" />
-    </svg>
-  );
-}
 
 function FieldSimple({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -2151,115 +1738,8 @@ function EmptyState({
   );
 }
 
-function PosterCard({
-  item,
-  onClick,
-  morphOpen = false,
-}: {
-  item: MediaEntry;
-  onClick: (source: HTMLElement) => void;
-  morphOpen?: boolean;
-}) {
-  const statusDisplay = mediaStatusDisplay(item);
-  const Icon = TYPE_META[item.type]?.icon || Film;
-  const showProgress = item.episodes_total > 0;
-
-  // morphOpen: this item's edit dialog is up. The poster UNMOUNTS its
-  // layoutId element (empty slot keeps the grid steady) so framer does a
-  // clean unmount→mount handoff — with both mounted, the open morph
-  // silently no-ops. Close remounts it and the dialog shrinks back in.
-  if (morphOpen) {
-    return (
-      <button className="group flex w-full flex-col gap-2 text-left" title={item.title} aria-hidden>
-        <div className="relative aspect-[2/3] w-full rounded-2xl bg-[hsl(var(--surface-container)/0.5)]" />
-        <div className="flex flex-col px-0.5 opacity-40">
-          <div className="line-clamp-2 text-sm leading-snug font-medium">{item.title}</div>
-        </div>
-      </button>
-    );
-  }
-
-  return (
-    <button
-      onClick={(e) => {
-        const source = e.currentTarget.querySelector<HTMLElement>('[data-media-morph-source]');
-        onClick(source ?? e.currentTarget);
-      }}
-      className="group flex w-full flex-col gap-2 text-left"
-      title={item.title}
-    >
-      <div
-        data-media-morph-source
-        className="relative aspect-[2/3] w-full overflow-hidden rounded-2xl border border-[hsl(var(--outline-variant))] bg-[hsl(var(--surface-container))] transition-shadow group-hover:shadow-[var(--m3-elev-2)]"
-      >
-        {item.poster_url ? (
-          <img draggable={false} src={item.poster_url} alt="" loading="lazy" className="h-full w-full object-cover" />
-        ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-3 text-muted-foreground">
-            <Icon className="size-7 opacity-40" />
-            <span className="line-clamp-3 text-center font-serif text-sm leading-tight opacity-80">{item.title}</span>
-          </div>
-        )}
-
-        {/* Status as a solid badge in its colour; sentence case keeps every
-            status inside a 2-col phone grid tile without truncating. */}
-        {item.status !== 'pending' && (
-          <div className="absolute top-2 left-2 max-w-[calc(100%-1rem)]">
-            <MediaStatusBadge
-              status={isUpcomingRelease(item) ? 'upcoming' : item.status}
-              label={statusDisplay.shortLabel}
-              title={statusDisplay.label}
-              className="shadow-sm"
-            />
-          </div>
-        )}
-
-        {/* Rating */}
-        {item.rating ? (
-          <div className="absolute top-2 right-2 inline-flex h-6 items-center gap-1 rounded-lg bg-black/60 px-1.5 text-xs font-semibold text-white backdrop-blur-sm">
-            <Star className="size-3 fill-amber-400 text-amber-400" />
-            <span>{item.rating}</span>
-          </div>
-        ) : null}
-
-        {/* Segmented progress overlay — bottom strip.
-            Shows for all shows/books regardless of complete status:
-            complete = all green, dropped = red/muted, etc. */}
-        {showProgress && (
-          <div className="absolute inset-x-0 bottom-0">
-            <SegmentedBar
-              watched={item.episodes_watched}
-              total={item.episodes_total}
-              status={item.status}
-              units={item.type === 'show' ? item.seasons_total : undefined}
-              boxH={5}
-            />
-          </div>
-        )}
-      </div>
-
-      <div className="flex flex-col px-0.5">
-        <div className="line-clamp-2 text-sm leading-snug font-medium transition-colors group-hover:text-primary">
-          {item.title}
-        </div>
-        {/* Both meta rows keep a fixed line height even when empty so
-            neighbouring tiles in a grid row don't ripple vertically. */}
-        <div className="mt-0.5 flex min-h-4 items-center gap-1.5 font-mono text-xs text-muted-foreground">
-          {item.year && <span>{item.year}</span>}
-          {item.platform && (
-            <>
-              {item.year && <span className="opacity-50">|</span>}
-              <PlatformLogo platform={item.platform} className="truncate" />
-            </>
-          )}
-        </div>
-      </div>
-    </button>
-  );
-}
-
 // MediaThumb — small thumbnail used in the design's list view. Uses the
-// real poster when available, otherwise an index-derived gradient panel
+// real poster when available, otherwise an index-derived colour panel
 // matching the redesign aesthetic.
 function MediaThumb({
   item,
@@ -2275,15 +1755,12 @@ function MediaThumb({
   const sizeClass = variant === 'card' ? 'w-[52px] h-[76px] rounded-xl' : 'w-12 h-[66px] rounded-lg';
   const classes = cn(sizeClass, 'shrink-0 object-cover ring-1 ring-border/60', className);
   if (item.poster_url) {
-    return <img data-media-morph-source src={item.poster_url} alt="" loading="lazy" className={classes} />;
+    return <img src={item.poster_url} alt="" loading="lazy" className={classes} />;
   }
-  const a = (index % 5) + 1;
-  const b = ((index + 2) % 5) + 1;
   return (
     <div
-      data-media-morph-source
       className={cn(sizeClass, 'shrink-0 ring-1 ring-border/60', className)}
-      style={{ background: `linear-gradient(135deg, hsl(var(--m${a})), hsl(var(--m${b})))` }}
+      style={{ background: `hsl(var(--m${(index % 5) + 1}))` }}
     />
   );
 }
@@ -2407,305 +1884,10 @@ function chipClassFor(status: MediaStatus): string {
   }
 }
 
-// MediaListRow — dense single-entry list row. One tight flex line:
-// thumb · (title + meta + optional thin progress) · (status chip + age).
-// The old three-column grid reserved a wide right column that read as
-// empty space; everything now hugs the content.
-/** A show's episode count (seasons summed when known). */
-function totalEpisodes(item: MediaEntry): number {
-  return item.season_episodes?.length ? item.season_episodes.reduce((a, b) => a + b, 0) : item.episodes_total;
-}
-
-/** The season (1-based) holding episode number `episode` (1-based). */
-function seasonOfEpisode(seasons: number[], episode: number): number {
-  let seen = 0;
-  for (let i = 0; i < seasons.length; i++) {
-    seen += seasons[i];
-    if (episode <= seen) return i + 1;
-  }
-  return Math.max(1, seasons.length);
-}
-
-/** "Next: S5 E13", "Next: episode 89", "All 153 episodes"; null when not a show with episodes. */
-function nextEpisodeLabel(item: MediaEntry): string | null {
-  const total = totalEpisodes(item);
-  if (item.type !== 'show' || total <= 0) return null;
-  if (item.episodes_watched >= total) return `All ${total} episodes`;
-  const next = item.episodes_watched + 1;
-  if (!item.season_episodes?.length) return `Next: episode ${next}`;
-  const season = seasonOfEpisode(item.season_episodes, next);
-  const before = item.season_episodes.slice(0, season - 1).reduce((a, b) => a + b, 0);
-  return `Next: S${season} E${next - before}`;
-}
-
-/** The +1 step: episodes watched after it, its season, and whether that finishes the show. */
-function nextEpisodeStep(item: MediaEntry): { watched: number; season: number; complete: boolean } | null {
-  const total = totalEpisodes(item);
-  if (item.type !== 'show' || total <= 0 || item.episodes_watched >= total) return null;
-  const next = item.episodes_watched + 1;
-  const season = item.season_episodes?.length ? seasonOfEpisode(item.season_episodes, next) : item.seasons_watched;
-  return { watched: next, season, complete: next >= total };
-}
-
-function mediaMeta(item: MediaEntry): string {
-  const genres = item.genre
-    .split(',')
-    .map((g) => g.trim())
-    .filter(Boolean)
-    .slice(0, 2)
-    .join(', ');
-  return [item.year ? String(item.year) : '', genres].filter(Boolean).join(', ');
-}
-
-function ListHeader({ label, count }: { label: string; count: number }) {
-  return (
-    <h3 className="serif mb-2.5 px-0.5 text-sm font-semibold tracking-tight">
-      {label} <span className="mono text-xs font-normal text-muted-foreground">({count})</span>
-    </h3>
-  );
-}
-
-function PlusOneButton({ onClick, className }: { onClick: () => void; className?: string }) {
-  return (
-    <button
-      type="button"
-      aria-label="Watched one more episode"
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick();
-      }}
-      className={cn(
-        'grid shrink-0 place-items-center font-bold transition-transform active:scale-95 motion-reduce:transition-none',
-        className,
-      )}
-    >
-      +1
-    </button>
-  );
-}
-
-// Up next: a wide art card, progress along its bottom edge, +1 at hand.
-function UpNextCard({
-  item,
-  onOpen,
-  onPlusOne,
-}: {
-  item: MediaEntry;
-  onOpen: (source: HTMLElement) => void;
-  onPlusOne: (item: MediaEntry) => void;
-}) {
-  const total = totalEpisodes(item);
-  const label = nextEpisodeLabel(item);
-  const left = total - item.episodes_watched;
-  const sub = label
-    ? left > 0
-      ? `${label}, ${left} to go`
-      : label
-    : item.status === 'new_season'
-      ? 'New season out'
-      : item.type === 'book'
-        ? 'Reading'
-        : 'Watching';
-  const step = nextEpisodeStep(item);
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={(e) => onOpen(e.currentTarget)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onOpen(e.currentTarget);
-        }
-      }}
-      data-media-morph-source
-      style={titleToneVars(item.poster_color)}
-      className={cn(
-        'group relative h-[190px] cursor-pointer overflow-hidden rounded-[26px] text-white outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        tt.accentBg,
-      )}
-    >
-      {item.poster_url && (
-        <img
-          draggable={false}
-          src={item.poster_url}
-          alt=""
-          loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover object-[center_20%] transition-transform duration-500 ease-[var(--motion-ease-out)] group-hover:scale-[1.03] motion-reduce:transition-none"
-        />
-      )}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-      <div className="absolute inset-x-4 bottom-4 flex items-end gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="serif line-clamp-2 text-xl leading-tight font-semibold">{item.title}</div>
-          <div className="mt-0.5 truncate text-xs text-white/85">{sub}</div>
-        </div>
-        {step && (
-          <PlusOneButton
-            onClick={() => onPlusOne(item)}
-            className="size-12 rounded-2xl bg-[hsl(var(--primary-container))] text-[hsl(var(--on-primary-container))]"
-          />
-        )}
-      </div>
-      {total > 0 && (
-        <div className="absolute inset-x-0 bottom-0 h-[5px] bg-white/20">
-          <div
-            className="h-full bg-[hsl(var(--primary-container))]"
-            style={{ width: `${Math.min(100, (item.episodes_watched / total) * 100)}%` }}
-          />
-        </div>
-      )}
-    </div>
-  );
-}
-
-// Every other title: a row in its own poster's colour.
-function TintRow({
-  item,
-  onOpen,
-  onPlusOne,
-}: {
-  item: MediaEntry;
-  onOpen: (source: HTMLElement) => void;
-  onPlusOne?: (item: MediaEntry) => void;
-}) {
-  const line =
-    item.status === 'upcoming' && item.release_date
-      ? `Releases ${formatReleaseDate(item.release_date)}`
-      : nextEpisodeLabel(item);
-  const step = onPlusOne ? nextEpisodeStep(item) : null;
-  const meta = mediaMeta(item);
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={(e) => onOpen(e.currentTarget)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onOpen(e.currentTarget);
-        }
-      }}
-      style={titleToneVars(item.poster_color)}
-      className={cn(
-        'flex cursor-pointer items-center gap-3.5 rounded-[22px] py-2.5 pr-3.5 pl-2.5 transition-[filter] outline-none hover:brightness-[0.98] focus-visible:ring-2 focus-visible:ring-ring dark:hover:brightness-110',
-        tt.sky,
-        tt.onContainer,
-      )}
-    >
-      <div data-media-morph-source className="h-[75px] w-[50px] shrink-0 overflow-hidden rounded-[11px] bg-black/5">
-        {item.poster_url && (
-          <img draggable={false} src={item.poster_url} alt="" loading="lazy" className="h-full w-full object-cover" />
-        )}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="serif line-clamp-2 text-[15.5px] leading-snug font-semibold">{item.title}</div>
-        {meta && <div className="truncate text-xs opacity-70">{meta}</div>}
-        {(line || !!item.rating) && (
-          <div className="mt-0.5 flex items-center gap-2 text-xs font-semibold">
-            {line && <span>{line}</span>}
-            {item.rating ? <StarRating value={item.rating} /> : null}
-          </div>
-        )}
-      </div>
-      {step && onPlusOne && (
-        <PlusOneButton
-          onClick={() => onPlusOne(item)}
-          className={cn('size-11 rounded-[14px]', tt.accentBg, tt.onAccent)}
-        />
-      )}
-    </div>
-  );
-}
-
-function SeriesTintRow({ row, onOpen }: { row: Extract<SeriesRow, { kind: 'series' }>; onOpen: () => void }) {
-  const watched = row.members.filter((m) => m.status === 'complete').length;
-  const shown = row.members.slice(0, 3);
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      style={titleToneVars(row.members[0]?.poster_color)}
-      className={cn(
-        'flex items-center gap-3.5 rounded-[22px] py-2.5 pr-3.5 pl-2.5 text-left transition-[filter] hover:brightness-[0.98] dark:hover:brightness-110',
-        tt.sky,
-        tt.onContainer,
-      )}
-    >
-      <div className="relative h-[75px] shrink-0" style={{ width: 50 + (shown.length - 1) * 12 }}>
-        {shown
-          .slice()
-          .reverse()
-          .map((m, i) => (
-            <div
-              key={m.id}
-              className="absolute top-0 h-[75px] w-[50px] overflow-hidden rounded-[11px] bg-black/5 shadow-sm"
-              style={{ left: (shown.length - 1 - i) * 12 }}
-            >
-              {m.poster_url && (
-                <img
-                  draggable={false}
-                  src={m.poster_url}
-                  alt=""
-                  loading="lazy"
-                  className="h-full w-full object-cover"
-                />
-              )}
-            </div>
-          ))}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="serif line-clamp-2 text-[15.5px] leading-snug font-semibold">{row.collectionName}</div>
-        <div className="text-xs font-semibold">
-          {watched} of {row.members.length} watched
-        </div>
-      </div>
-    </button>
-  );
-}
-
-// ─── Shelves view — horizontal poster rows grouped by status ────────────
-// Streaming-app scan pattern: each lifecycle bucket gets its own shelf so
-// "what am I watching" and "what's queued" separate at a glance. Series
-// grouping is intentionally ignored here; every entry stands alone.
-function MediaShelves({
-  items,
-  onPick,
-  openItemId = null,
-}: {
-  items: MediaEntry[];
-  onPick: (item: MediaEntry, source: HTMLElement) => void;
-  openItemId?: number | null;
-}) {
-  const shelves = useMemo(() => {
-    const buckets = new Map<MediaStatus, MediaEntry[]>();
-    for (const it of items) {
-      if (!buckets.has(it.status)) buckets.set(it.status, []);
-      buckets.get(it.status)!.push(it);
-    }
-    return STATUS_OPTIONS.filter((s) => buckets.has(s.value)).map((s) => ({ meta: s, items: buckets.get(s.value)! }));
-  }, [items]);
-
-  return (
-    <div className="flex flex-col gap-6">
-      {shelves.map(({ meta, items: shelfItems }) => (
-        <section key={meta.value} aria-label={meta.label}>
-          <header className="mb-2.5 px-0.5">
-            <h3 className="serif text-sm font-semibold tracking-tight">
-              {meta.label} <span className="mono text-xs font-normal text-muted-foreground">({shelfItems.length})</span>
-            </h3>
-          </header>
-          <div className="no-scrollbar -mx-1 flex snap-x snap-proximity gap-3 overflow-x-auto px-1 pb-1">
-            {shelfItems.map((item) => (
-              <div key={item.id} className="w-[124px] shrink-0 snap-start sm:w-[148px]">
-                <PosterCard item={item} onClick={(source) => onPick(item, source)} morphOpen={openItemId === item.id} />
-              </div>
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
-  );
+/** A series counts as its most active matched movie. */
+function rowStatus(row: LibraryRow): MediaStatus {
+  if (row.kind === 'single') return row.item.status;
+  return STATUS_OPTIONS.find((s) => row.matched.some((m) => m.status === s.value))?.value ?? 'pending';
 }
 
 // ─── Table view — maximum density ────────────────────────────────────────
@@ -2714,12 +1896,10 @@ function MediaTable({
   items,
   showPlatform,
   onPick,
-  openItemId: _openItemId = null,
 }: {
   items: MediaEntry[];
   showPlatform: boolean;
-  onPick: (item: MediaEntry, source: HTMLElement) => void;
-  openItemId?: number | null;
+  onPick: (item: MediaEntry) => void;
 }) {
   return (
     <div className="overflow-x-auto rounded-[20px] bg-card">
@@ -2729,8 +1909,8 @@ function MediaTable({
             <th className="px-4 py-3 font-medium">Title</th>
             <th className="w-16 px-3 py-3 font-medium">Year</th>
             <th className="w-32 px-3 py-3 font-medium">Status</th>
-            <th className="w-16 px-3 py-3 font-medium">Rating</th>
-            <th className={cn('px-3 py-3 font-medium', showPlatform ? 'w-36' : 'w-24')}>
+            <th className="w-24 px-3 py-3 font-medium">Rating</th>
+            <th className={cn('px-3 py-3 font-medium', showPlatform ? 'w-36' : 'w-44')}>
               {showPlatform ? 'Platform' : 'Progress'}
             </th>
             <th className="w-28 px-3 py-3 pr-4 text-right font-medium">Updated</th>
@@ -2739,14 +1919,11 @@ function MediaTable({
         <tbody>
           {items.map((item, idx) => {
             const statusDisplay = mediaStatusDisplay(item);
-            const pct = listProgressPct(item);
             return (
               <tr
                 key={item.id}
-                onClick={(e) => {
-                  const source = e.currentTarget.querySelector<HTMLElement>('[data-media-morph-source]');
-                  onPick(item, source ?? e.currentTarget);
-                }}
+                data-shuffle={`item-${item.id}`}
+                onClick={() => onPick(item)}
                 className="group cursor-pointer border-t border-[hsl(var(--outline-variant))] transition-colors hover:bg-[hsl(var(--surface-container))]"
               >
                 <td className="relative px-4 py-2">
@@ -2772,7 +1949,7 @@ function MediaTable({
                     <span className="serif max-w-[18rem] truncate font-medium">{item.title || 'Untitled'}</span>
                   </span>
                 </td>
-                <td className="mono px-3 py-2 text-xs text-muted-foreground tabular-nums">{item.year || '–'}</td>
+                <td className="mono px-3 py-2 text-xs text-muted-foreground tabular-nums">{item.year || ''}</td>
                 <td className="px-3 py-2">
                   <MediaStatusBadge
                     status={isUpcomingRelease(item) ? 'upcoming' : item.status}
@@ -2781,28 +1958,17 @@ function MediaTable({
                   />
                 </td>
                 <td className="px-3 py-2">
-                  {item.rating ? (
-                    <span className="inline-flex items-center gap-0.5 text-xs text-secondary">
-                      <Star className="size-3 fill-current" />
-                      <span className="tabular-nums">{item.rating}</span>
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground/50">–</span>
-                  )}
+                  <Stars value={item.rating} />
                 </td>
                 <td className="px-3 py-2 text-xs text-muted-foreground">
                   {showPlatform ? (
-                    item.platform ? (
-                      <PlatformLogo platform={item.platform} iconClassName="size-[15px]" />
-                    ) : (
-                      <span className="text-muted-foreground/50">–</span>
-                    )
+                    item.platform && <PlatformLogo platform={item.platform} iconClassName="size-[15px]" />
                   ) : (
-                    <span className="mono tabular-nums">{pct !== null ? `${pct}%` : '–'}</span>
+                    <span className="tabular-nums">{progressLabel(item)}</span>
                   )}
                 </td>
                 <td className="mono px-3 py-2 pr-4 text-right text-xs whitespace-nowrap text-muted-foreground">
-                  {item.updated_at ? relativeTiny(item.updated_at) : '–'}
+                  {item.updated_at && relativeTiny(item.updated_at)}
                 </td>
               </tr>
             );
@@ -2813,84 +1979,14 @@ function MediaTable({
   );
 }
 
-// listProgressPct — fraction watched in [0..100] for shows/books.
-// Returns null when there's nothing to render (movies, no totals
-// known, etc.) so the row can skip the bar entirely.
-function listProgressPct(item: MediaEntry): number | null {
-  if (item.type === 'movie') return null;
-  if (!item.episodes_total || item.episodes_total <= 0) return null;
-  const pct = Math.min(100, Math.max(0, Math.round((item.episodes_watched / item.episodes_total) * 100)));
-  return pct;
-}
-
-function SeriesPosterCard({ row, onOpen }: { row: Extract<SeriesRow, { kind: 'series' }>; onOpen: () => void }) {
-  const cover = row.members[0];
-  const watched = row.members.filter((m) => m.status === 'complete').length;
-  const upcoming = nextUpcomingMember(row.members);
-  const upcomingDate = upcoming ? formatReleaseDate(upcoming.release_date) : '';
-  return (
-    <button
-      onClick={onOpen}
-      className="group relative flex w-full flex-col gap-2 text-left"
-      title={`${row.collectionName}, ${watched}/${row.members.length} watched`}
-    >
-      {/* Identical size to PosterCard — aspect-[2/3] wrapper, real poster
-          fills it edge-to-edge. The stacked-card depth shadow is desktop-
-          only; on mobile the offsets visually shrink the poster relative
-          to single-movie tiles, so the series card matches PosterCard's
-          plain border on small screens. */}
-      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-2xl bg-[hsl(var(--surface-container))] transition-shadow group-hover:shadow-[var(--m3-elev-2)] sm:border-0 sm:shadow-[4px_4px_0_-1px_hsl(var(--outline-variant)),8px_8px_0_-2px_hsl(var(--outline-variant)/0.55)]">
-        {cover.poster_url ? (
-          <img
-            draggable={false}
-            src={cover.poster_url}
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-3 text-muted-foreground">
-            <Film className="size-7 opacity-40" />
-            <span className="line-clamp-3 text-center font-serif text-sm leading-tight opacity-80">
-              {row.collectionName}
-            </span>
-          </div>
-        )}
-        <span className="chip chip-sage absolute top-2 left-2 h-6 px-2.5 text-xs">
-          <Film className="size-3" /> Series
-        </span>
-        {upcoming && (
-          <span
-            className="chip chip-upcoming absolute top-2 right-2 h-6 max-w-[calc(100%-5.75rem)] px-2.5 text-xs"
-            title={`Upcoming ${upcomingDate}`}
-          >
-            <span className="truncate">Upcoming</span>
-          </span>
-        )}
-        <span className="mono absolute right-2 bottom-2 rounded-full bg-[hsl(var(--inverse-surface))] px-2 py-0.5 text-xs text-[hsl(var(--inverse-on-surface))]">
-          {watched}/{row.members.length}
-        </span>
-      </div>
-      <div className="mt-2 px-0.5">
-        <div className="line-clamp-2 text-sm leading-snug font-medium">{row.collectionName}</div>
-        {/* Two meta rows to mirror PosterCard's block, so series tiles and
-            movie tiles keep the same text-zone height in a grid row. */}
-        <div className="mono mt-0.5 min-h-4 truncate text-xs text-muted-foreground">{row.members.length} movies</div>
-        <div className="mono mt-0.5 min-h-4 truncate text-xs text-muted-foreground">
-          {upcomingDate ? `Next ${upcomingDate}` : ''}
-        </div>
-      </div>
-    </button>
-  );
-}
-
 function SeriesDialog({
   row,
   onClose,
   onPickItem,
 }: {
-  row: Extract<SeriesRow, { kind: 'series' }> | null;
+  row: SeriesRow | null;
   onClose: () => void;
-  onPickItem: (m: MediaEntry, source?: HTMLElement) => void;
+  onPickItem: (m: MediaEntry) => void;
 }) {
   if (!row) return null;
   const cover = row.members[0];
@@ -2917,9 +2013,9 @@ function SeriesDialog({
             <div className="h-[68px] w-12 shrink-0 rounded bg-muted" />
           )}
           <div className="min-w-0 flex-1 text-left">
-            <DialogTitle className="serif truncate text-lg font-medium">{row.collectionName}</DialogTitle>
+            <DialogTitle className="serif truncate text-lg font-medium">{seriesName(row.collectionName)}</DialogTitle>
             <div className="mono mt-0.5 text-xs text-muted-foreground">
-              {row.members.length} movies, {watched}/{row.members.length} watched
+              {seriesProgress(row.members)}
               {upcomingDate ? `, upcoming ${upcomingDate}` : ''}
             </div>
             <div className="mt-2 w-48">
@@ -3482,6 +2578,7 @@ function MediaDetailView({
     queryFn: () => mediaApi.details(item.external_id),
     enabled: item.external_id.startsWith('tmdb:'),
     staleTime: 60 * 60 * 1000,
+    gcTime: 60 * 60 * 1000,
     retry: false,
   });
   const collection = useQuery({
@@ -3489,6 +2586,7 @@ function MediaDetailView({
     queryFn: () => mediaApi.collection(item.collection_id),
     enabled: !!item.collection_id,
     staleTime: 60 * 60 * 1000,
+    gcTime: 60 * 60 * 1000,
     retry: false,
   });
 
@@ -3538,9 +2636,9 @@ function MediaDetailView({
 
   const total = totalEpisodes(shown);
   const step = nextEpisodeStep(shown);
+  const next = nextEpisode(shown);
   const upcoming = hasFutureRelease(shown.type, shown.release_date);
-  const overview = details.data?.overview ?? '';
-  const parts = collection.data?.parts ?? [];
+  const parts = collection.data?.parts;
   const meta = [shown.year ? String(shown.year) : '', shown.genre].filter(Boolean).join(', ');
 
   const seasons = shown.season_episodes ?? [];
@@ -3569,26 +2667,25 @@ function MediaDetailView({
         <MediaHero
           posterUrl={shown.poster_url}
           title={shown.title}
-          lines={[meta, upcoming && shown.release_date ? `Releases ${formatReleaseDate(shown.release_date)}` : '']}
+          lines={[
+            meta,
+            upcoming && shown.release_date ? `Releases ${formatReleaseDate(shown.release_date)}` : '',
+            shown.type === 'book' ? (progressLabel(shown) ?? '') : '',
+          ]}
           leading={<HeroButton label="Close" onClick={onClose} icon={<X className="size-4" />} />}
           trailing={<HeroButton label="Edit details" onClick={onEdit} icon={<Pencil className="size-4" />} />}
         />
-        <div className="flex flex-col gap-3 px-4 pb-5 md:px-6">
+        <div className="reveal flex flex-col gap-3 px-4 pb-5 md:px-6">
           {shown.type === 'show' && total > 0 && (
             <div className={cn('rounded-[24px] p-4', tt.container, tt.onContainer)}>
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
-                  <div className="serif text-2xl font-semibold">
-                    {(nextEpisodeLabel(shown) ?? '').replace('Next: ', '') || 'All watched'}
-                  </div>
-                  <div className="text-xs opacity-75">
-                    {total - shown.episodes_watched > 0
-                      ? `Up next, episode ${shown.episodes_watched + 1} of ${total}, ${total - shown.episodes_watched} to go`
-                      : "You've watched every episode"}
-                  </div>
+                  <div className="serif text-2xl font-semibold">{next ? `Next: ${next}` : 'All watched'}</div>
+                  <div className="text-[13px] tabular-nums">{progressLabel(shown)}</div>
                 </div>
                 {step && (
-                  <PlusOneButton
+                  <button
+                    type="button"
                     onClick={() =>
                       apply({
                         episodes_watched: step.watched,
@@ -3596,8 +2693,14 @@ function MediaDetailView({
                         ...(step.complete ? { status: 'complete' as const } : {}),
                       })
                     }
-                    className={cn('h-14 w-[72px] rounded-[20px] text-lg', tt.accentBg, tt.onAccent)}
-                  />
+                    className={cn(
+                      'h-12 shrink-0 rounded-[18px] px-4 text-sm font-semibold transition-transform outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95 motion-reduce:transition-none',
+                      tt.accentBg,
+                      tt.onAccent,
+                    )}
+                  >
+                    +1 episode
+                  </button>
                 )}
               </div>
               <SeasonBar watched={shown.episodes_watched} seasons={seasons} total={total} />
@@ -3661,9 +2764,12 @@ function MediaDetailView({
         </div>
       </div>
 
-      <aside className="flex min-w-0 flex-col gap-4 px-4 pb-6 md:min-h-0 md:overflow-y-auto md:rounded-l-[24px] md:bg-[hsl(var(--surface-container-low))] md:px-5 md:pt-6">
-        {overview && <AboutCard text={overview} />}
-        {parts.length > 1 && (
+      <aside className="reveal flex min-w-0 flex-col gap-4 px-4 pb-6 md:min-h-0 md:overflow-y-auto md:rounded-l-[24px] md:bg-[hsl(var(--surface-container-low))] md:px-5 md:pt-6">
+        {/* Both arrive a moment later; their places are held from the start. */}
+        {item.external_id.startsWith('tmdb:') && (
+          <AboutCard key={item.external_id} text={details.data?.overview ?? ''} loading={details.isLoading} />
+        )}
+        {(collection.isLoading || (parts && parts.length > 1)) && (
           <SeriesShelf
             name={collection.data?.name || item.collection_name}
             parts={parts}
@@ -3698,8 +2804,8 @@ function MediaDetailView({
           onClick={onEdit}
           className="mt-auto flex w-full items-center gap-2 rounded-[20px] bg-[hsl(var(--surface-container-lowest))] px-4 py-3.5 text-left hover:bg-[hsl(var(--surface-container-highest))]"
         >
-          <span className="flex-1">Edit details</span>
-          <span className="text-xs text-muted-foreground">Title, year, genre, poster, notes</span>
+          <span className="flex-1 whitespace-nowrap">Edit details</span>
+          <span className="truncate text-xs text-muted-foreground">Title, year, genre, poster, notes</span>
           <ChevronRight className="size-4 text-muted-foreground" />
         </button>
       </aside>
@@ -3783,7 +2889,7 @@ function MediaHero({
         {posterUrl ? (
           <img
             draggable={false}
-            src={posterUrl}
+            src={posterAt(posterUrl, 'w185')}
             alt=""
             className="h-full w-full scale-125 object-cover blur-2xl saturate-150"
           />
@@ -3797,8 +2903,14 @@ function MediaHero({
         {trailing}
       </div>
       <div className="absolute inset-x-5 bottom-7 flex items-end gap-4 md:inset-x-6">
-        <div className="h-[168px] w-[112px] shrink-0 overflow-hidden rounded-2xl bg-black/20 shadow-2xl">
-          {posterUrl && <img draggable={false} src={posterUrl} alt="" className="h-full w-full object-cover" />}
+        {/* The small cover, already loaded by the page behind, shows until the sharp one is in. */}
+        <div
+          className="h-[168px] w-[112px] shrink-0 overflow-hidden rounded-[14px] bg-black/20 bg-cover bg-center shadow-2xl"
+          style={posterUrl ? { backgroundImage: `url("${posterAt(posterUrl, 'w185')}")` } : undefined}
+        >
+          {posterUrl && (
+            <img draggable={false} src={posterAt(posterUrl, 'w342')} alt="" className="h-full w-full object-cover" />
+          )}
         </div>
         <div className="min-w-0 flex-1">
           <div className="serif line-clamp-3 text-2xl leading-tight font-semibold drop-shadow md:text-[28px]">
@@ -3819,44 +2931,28 @@ function MediaHero({
 function StatusButtons({ status, onStatus }: { status: MediaStatus; onStatus: (s: MediaStatus) => void }) {
   const inMore = !MAIN_STATUSES.includes(status);
   const others = EDITABLE_STATUS_OPTIONS.filter((s) => !MAIN_STATUSES.includes(s.value));
-  // Connected row: outer ends round, inner joins small; the chosen one is a
-  // full pill in its status colour (the shared palette, no reds).
-  const seg = (on: boolean, edge: 'first' | 'middle' | 'last') =>
-    cn(
-      'h-11 min-w-0 flex-1 px-2 text-sm transition-all',
-      on
-        ? 'rounded-full font-semibold'
-        : cn(
-            'bg-[hsl(var(--surface-container-lowest))] hover:bg-[hsl(var(--surface-container-highest))]',
-            edge === 'first'
-              ? 'rounded-l-full rounded-r-lg'
-              : edge === 'last'
-                ? 'rounded-l-lg rounded-r-full'
-                : 'rounded-lg',
-          ),
-    );
-  const fill = (s: MediaStatus, on: boolean) =>
-    on ? { background: STATUS_SOLID[s].bg, color: STATUS_SOLID[s].fg } : {};
+  const look = (s: MediaStatus, on: boolean) => ({
+    className: cn(segment(on, true), 'h-9 px-1 text-sm max-[380px]:text-[13px]', on && 'font-semibold'),
+    style: on ? { background: STATUS_SOLID[s].bg, color: STATUS_SOLID[s].fg } : undefined,
+  });
   return (
-    <div className="flex gap-[3px]" role="group" aria-label="Status">
-      {MAIN_STATUSES.map((s, i) => (
+    <div className={cn(segmentTrack, 'flex')} role="group" aria-label="Status">
+      {MAIN_STATUSES.map((s) => (
         <button
           key={s}
           type="button"
           aria-pressed={status === s}
           onClick={() => onStatus(s)}
-          className={seg(status === s, i === 0 ? 'first' : 'middle')}
-          style={fill(s, status === s)}
+          {...look(s, status === s)}
         >
           <span className="truncate">{statusMeta(s)?.label}</span>
         </button>
       ))}
       <Select value={inMore ? status : ''} onValueChange={(v) => v && onStatus(v as MediaStatus)}>
-        {/* Inline radius: the trigger's own rounded-xl would win over the end shape in CSS order. */}
         <SelectTrigger
           aria-label="More statuses"
-          className={cn(seg(inMore, 'last'), 'h-11 justify-center border-0')}
-          style={{ borderRadius: inMore ? 9999 : '8px 9999px 9999px 8px', ...fill(status, inMore) }}
+          className={cn(look(status, inMore).className, 'w-auto border-0 bg-transparent data-[size=default]:h-9')}
+          style={{ borderRadius: 9, ...look(status, inMore).style }}
         >
           <span className="truncate">{inMore ? statusMeta(status)?.label : 'More'}</span>
         </SelectTrigger>
@@ -3872,17 +2968,32 @@ function StatusButtons({ status, onStatus }: { status: MediaStatus; onStatus: (s
   );
 }
 
-function AboutCard({ text }: { text: string }) {
+/** The story. Always four lines tall, so nothing under it moves when it lands. */
+function AboutCard({ text, loading = false }: { text: string; loading?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <button
       type="button"
+      disabled={loading || !text}
+      aria-busy={loading}
       onClick={() => setOpen((o) => !o)}
       className="rounded-[20px] bg-[hsl(var(--surface-container-lowest))] p-4 text-left"
     >
-      <div className="mb-1 text-sm text-muted-foreground">About</div>
-      <div className={cn('text-sm leading-relaxed', !open && 'line-clamp-4')}>{text}</div>
-      {!open && text.length > 220 && <div className={cn('mt-1 text-sm font-semibold', tt.accentText)}>More</div>}
+      <span className="mb-1 flex items-baseline justify-between text-sm text-muted-foreground">
+        About
+        {text.length > 160 && <span className={cn('font-semibold', tt.accentText)}>{open ? 'Less' : 'More'}</span>}
+      </span>
+      {loading ? (
+        <span className="flex h-[4lh] flex-col justify-around text-sm leading-relaxed">
+          {['w-full', 'w-[94%]', 'w-[97%]', 'w-3/5'].map((w) => (
+            <Skeleton key={w} className={cn('h-2.5 rounded-full', w)} />
+          ))}
+        </span>
+      ) : (
+        <span className={cn('text-reveal block min-h-[4lh] text-sm leading-relaxed', !open && 'line-clamp-4')}>
+          {text || <span className="text-muted-foreground">No description yet.</span>}
+        </span>
+      )}
     </button>
   );
 }
@@ -3898,24 +3009,38 @@ function SeriesShelf({
   onPreview,
 }: {
   name: string;
-  parts: CollectionPart[];
+  /** Undefined while they load: three tiles hold their place. */
+  parts: CollectionPart[] | undefined;
   current: MediaEntry;
   library: MediaEntry[];
   onOpen: (item: MediaEntry) => void;
   onPreview: (part: CollectionPart) => void;
 }) {
-  const owned = new Map(parts.map((p) => [p.external_id, library.find((m) => m.external_id === p.external_id)]));
+  const owned = new Map(
+    (parts ?? []).map((p) => [p.external_id, library.find((m) => m.external_id === p.external_id)]),
+  );
   const watched = [...owned.values()].filter((m) => m?.status === 'complete').length;
   return (
     <div className="rounded-[20px] bg-[hsl(var(--surface-container-lowest))] py-4">
       <div className="mb-2.5 flex items-baseline gap-2 px-4">
         <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{name || 'In this series'}</span>
         <span className="shrink-0 text-xs text-muted-foreground">
-          {watched} of {parts.length} watched
+          {parts && `${watched} of ${parts.length} watched`}
         </span>
       </div>
-      <div className="no-scrollbar flex gap-2.5 overflow-x-auto px-4">
-        {parts.map((p) => {
+      <div className="no-scrollbar -my-1.5 flex gap-2.5 overflow-x-auto px-4 py-1.5">
+        {!parts &&
+          [0, 1, 2].map((i) => (
+            <div key={i} className="w-[92px] shrink-0">
+              <Skeleton className="h-[138px] rounded-[14px]" />
+              <div className="mt-1.5 flex h-[2lh] flex-col justify-around text-xs leading-tight">
+                <Skeleton className="h-2 rounded-full" />
+                <Skeleton className="h-2 w-2/3 rounded-full" />
+              </div>
+              <div className="h-[1lh] text-[11px]" />
+            </div>
+          ))}
+        {parts?.map((p) => {
           const mine = owned.get(p.external_id);
           const here = p.external_id === current.external_id;
           return (
@@ -3924,7 +3049,7 @@ function SeriesShelf({
               type="button"
               disabled={here}
               onClick={() => (mine ? onOpen(mine) : onPreview(p))}
-              className="w-[92px] shrink-0 text-left disabled:cursor-default"
+              className="text-reveal w-[92px] shrink-0 text-left disabled:cursor-default"
             >
               <div
                 className={cn(
@@ -3953,15 +3078,17 @@ function SeriesShelf({
                   </span>
                 )}
               </div>
-              <div className="mt-1.5 line-clamp-2 text-xs leading-tight font-semibold">{p.title}</div>
-              <div className="text-[11px] text-muted-foreground">
+              <div className="mt-1.5 min-h-[calc(30px+1lh)] text-[11px] text-muted-foreground">
+                <div className="line-clamp-2 text-xs leading-tight font-semibold text-foreground">{p.title}</div>
                 {here
                   ? 'This one'
                   : mine
                     ? p.year
                     : p.release_state === 'upcoming'
                       ? 'Upcoming'
-                      : `${p.year}, not added`}
+                      : p.year
+                        ? `${p.year}, not added`
+                        : 'Not added'}
               </div>
             </button>
           );

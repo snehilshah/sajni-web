@@ -209,7 +209,7 @@ export default function AIPaletteAnswer({ query, onClose }: Props) {
                 </div>
               ) : streaming ? (
                 <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                  <M3CookieLoader size="sm" tone="tertiary" /> Thinking…
+                  <M3CookieLoader size="sm" tone="tertiary" /> <span className="shimmer">Thinking…</span>
                 </div>
               ) : (
                 !error && (

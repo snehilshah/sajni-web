@@ -452,7 +452,7 @@ function InvestmentDialog({
               inputMode="decimal"
               value={invested}
               onChange={(e) => setInvested(e.target.value)}
-              placeholder="₹ 0"
+              placeholder="0"
             />
           </Field>
           {!fixedDeposit && (

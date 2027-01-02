@@ -30,7 +30,7 @@ import { CategoryChips } from './CategoryChips';
 import { AnimatedMoney } from './AnimatedMoney';
 import { ListSkeleton } from './Skeletons';
 import { Stat, StatGroup } from './StatGroup';
-import { partsToTxnAt, txnAtToParts, sumMoney, subMoney } from './utils';
+import { formatMoney, partsToTxnAt, txnAtToParts, sumMoney, subMoney } from './utils';
 import { Money, MoneySign } from './Money';
 import { TowardPicker, PersonField } from './TransactionDialog';
 import { useEditorDraft } from '@/hooks/use-editor-draft';
@@ -105,7 +105,7 @@ export default function LendsTab({ accounts, lends, loaded, reload, onNewLend, o
     const amount = Math.min(person.outstanding, person.you_owe ?? 0);
     if (
       !(await confirmDialog(
-        `Net off ₹${amount.toLocaleString('en-IN')} with ${person.borrower}? What each of you owes drops by that much. No money moves.`,
+        `Net off ${formatMoney(amount, false)} with ${person.borrower}? What each of you owes drops by that much. No money moves.`,
       ))
     )
       return;

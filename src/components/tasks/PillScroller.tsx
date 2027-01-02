@@ -1,3 +1,7 @@
+import { useRef } from 'react';
+
+import { useEdgeFade } from '@/hooks/use-edge-fade';
+import { softPick } from '@/components/ui/filter-tabs';
 import { HuePill } from '@/components/ui/hue-pill';
 import {
   ListChecks,
@@ -14,6 +18,7 @@ import {
 } from '@/components/ui/icons';
 
 import type { TaskList, SmartList } from '@/types';
+import { cn } from '@/lib/utils';
 import { SMART_LISTS, SMART_LIST_HUES, type Selection } from './helpers';
 import ListPicker from './ListPicker';
 
@@ -46,6 +51,8 @@ const SMART_ICONS: Record<SmartList, LucideIcon> = {
 // horizontal swipeable row that hides its scrollbar and forwards vertical
 // wheel scroll to horizontal so trackpad/mouse users can still pan.
 export default function PillScroller({ lists, selection, onSelect, onCreate, onRename, onDelete, smartCounts }: Props) {
+  const row = useRef<HTMLDivElement>(null);
+  const fade = useEdgeFade(row);
   return (
     <div className="flex min-w-0 items-center gap-2">
       <ListPicker
@@ -59,7 +66,9 @@ export default function PillScroller({ lists, selection, onSelect, onCreate, onR
         onDelete={onDelete}
       />
       <div
-        className="flex min-w-0 flex-1 [scrollbar-width:none] items-center gap-2 overflow-x-auto overflow-y-hidden py-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        ref={row}
+        style={fade}
+        className="flex min-w-0 flex-1 [scrollbar-width:none] items-center gap-0.5 overflow-x-auto overflow-y-hidden py-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
         onWheel={(e) => {
           if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
             (e.currentTarget as HTMLElement).scrollLeft += e.deltaY;
@@ -81,6 +90,7 @@ export default function PillScroller({ lists, selection, onSelect, onCreate, onR
               count={count}
               title={s.description}
               onClick={() => onSelect({ kind: 'smart', smart: s.smart })}
+              className={cn('rounded-[11px] border-transparent bg-transparent pr-3 pl-2.5', softPick(active))}
             >
               {s.label}
             </HuePill>

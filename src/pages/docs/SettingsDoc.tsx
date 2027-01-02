@@ -28,6 +28,12 @@ export default function SettingsDoc() {
           <Feature name="Density">
             <p>Compact / Comfortable / Cozy scales the entire type ramp, one knob, no per-page settings.</p>
           </Feature>
+          <Feature name="Currency">
+            <p>
+              Rupees or Dollars, for how amounts look on this device. Nothing is converted: a payment of ₹1,200.00 reads
+              $1,200.00 with Dollars picked, and goes back when you switch back.
+            </p>
+          </Feature>
           <Feature name="Editor keys">
             <p>
               Standard or Vim, for the Notes and Journal editors on this computer (it isn't offered on phones). See
@@ -41,8 +47,9 @@ export default function SettingsDoc() {
         <FeatureList>
           <Feature name="Preset themes">
             <p>
-              On the web, choose Marine, PowerPuff, Gruvbox, Peach or Mauve. On Android, open Settings and look under
-              Theme for Sage, Warm, Gruvbox or Dynamic. Each device remembers its own preset and appearance.
+              On the web, Paper (cream pages, a clay button) is the default; or choose Marine, PowerPuff, Gruvbox, Peach
+              or Mauve. On Android, open Settings and look under Theme for Sage, Warm, Gruvbox or Dynamic. Each device
+              remembers its own preset and appearance.
             </p>
             <p>
               For cream text on charcoal, choose Gruvbox and Dark on your phone. A fine, still grain gives the greeting,

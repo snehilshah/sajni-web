@@ -1,4 +1,5 @@
 import { authFetch } from '@/auth/client';
+import { CURRENCIES, getCurrency, type Currency } from '@/lib/currency';
 
 // ─── Privacy mode ──────────────────────────────────────────────────────────
 // A single global flag. When on, money and percentage formatters emit explicit
@@ -62,12 +63,13 @@ export function revealExpiry(): number | null {
 // The one money formatter. Money is never rounded for display: every figure
 // shows exactly two decimals (₹1,200.00), so columns line up and a total is
 // always the sum of what's listed. No compact (₹34.3K) variant on purpose.
-const moneyFormatters = new Map<string, Intl.NumberFormat>();
+// The sign and grouping follow the currency picked in Settings (lib/currency).
+const moneyFormatters = new Map<Currency, Intl.NumberFormat>();
 
-function moneyFormatter(currency: string): Intl.NumberFormat {
+function moneyFormatter(currency: Currency): Intl.NumberFormat {
   let formatter = moneyFormatters.get(currency);
   if (!formatter) {
-    formatter = new Intl.NumberFormat('en-IN', {
+    formatter = new Intl.NumberFormat(CURRENCIES[currency].locale, {
       style: 'currency',
       currency,
       minimumFractionDigits: 2,
@@ -80,40 +82,28 @@ function moneyFormatter(currency: string): Intl.NumberFormat {
 
 export const MONEY_MASK = '***';
 
-export function formatMoney(amount: number, currency = 'INR', privacy = privacyOn): string {
-  if (privacy) return MONEY_MASK;
-  try {
-    return moneyFormatter(currency).format(amount);
-  } catch {
-    // Unknown currency code: keep the figure exact, prefix the code.
-    return currency + ' ' + amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
+export function formatMoney(amount: number, privacy = privacyOn, currency = getCurrency()): string {
+  return privacy ? MONEY_MASK : moneyFormatter(currency).format(amount);
 }
 
-/** formatMoney split for typesetting (web `Money`): sign, currency symbol,
- *  whole part with grouping, and ".50". Null when privacy masks the figure. */
+/** formatMoney split for typesetting (web `Money`): sign, whole part with
+ *  grouping, and ".50". Null when privacy masks the figure. */
 export interface MoneyParts {
   sign: string;
-  symbol: string;
   whole: string;
   fraction: string;
 }
 
-export function moneyParts(amount: number, currency = 'INR', privacy = privacyOn): MoneyParts | null {
+export function moneyParts(amount: number, privacy: boolean, currency: Currency): MoneyParts | null {
   if (privacy) return null;
-  try {
-    const parts: MoneyParts = { sign: '', symbol: '', whole: '', fraction: '' };
-    for (const part of moneyFormatter(currency).formatToParts(amount)) {
-      if (part.type === 'minusSign') parts.sign = '−';
-      else if (part.type === 'plusSign') parts.sign = '+';
-      else if (part.type === 'currency') parts.symbol = part.value;
-      else if (part.type === 'integer' || part.type === 'group') parts.whole += part.value;
-      else if (part.type === 'decimal' || part.type === 'fraction') parts.fraction += part.value;
-    }
-    return parts;
-  } catch {
-    return null;
+  const parts: MoneyParts = { sign: '', whole: '', fraction: '' };
+  for (const part of moneyFormatter(currency).formatToParts(amount)) {
+    if (part.type === 'minusSign') parts.sign = '−';
+    else if (part.type === 'plusSign') parts.sign = '+';
+    else if (part.type === 'integer' || part.type === 'group') parts.whole += part.value;
+    else if (part.type === 'decimal' || part.type === 'fraction') parts.fraction += part.value;
   }
+  return parts;
 }
 
 // Money arithmetic in whole paise. Amounts arrive as JSON floats, and adding

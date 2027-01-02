@@ -364,15 +364,16 @@ export default function TasksDoc() {
         </FeatureList>
       </Section>
 
-      <Section id="board" title="List & Board" chip="view toggle">
+      <Section id="board" title="List & Board" chip="View button">
         <p>
-          Desktop offers two projections of the same data: <strong>List</strong> and <strong>Board</strong>.{' '}
-          <strong>Group</strong>, beside the switch, picks how each one splits your tasks: by <strong>Status</strong>{' '}
-          (the default: To do, In progress, Blocked; on the Board Done is a lane too, before Blocked, the exception),{' '}
-          <strong>Due date</strong> (Overdue, Today, This week, Later, No date), <strong>Priority</strong> (Max, High,
-          Medium, Low) or <strong>List</strong> (Inbox, then your lists; not offered inside one list). The List can also
-          show <strong>None</strong>, one plain list. Each view keeps its own choice on this device, so the List can go
-          by due date while the Board goes by status.
+          The <strong>View</strong> button, at the end of the line, holds how your tasks are shown. Desktop offers two
+          projections of the same data: <strong>List</strong> and <strong>Board</strong>. <strong>Group by</strong>,
+          under them, picks how each one splits your tasks: by <strong>Status</strong> (the default: To do, In progress,
+          Blocked; on the Board Done is a lane too, before Blocked, the exception), <strong>Due date</strong> (Overdue,
+          Today, This week, Later, No date), <strong>Priority</strong> (Max, High, Medium, Low) or <strong>List</strong>{' '}
+          (Inbox, then your lists; not offered inside one list). The List can also show <strong>None</strong>, one plain
+          list. Each view keeps its own choice on this device, so the List can go by due date while the Board goes by
+          status.
         </p>
         <p>
           In the List every group sits under a header bar with its count; click it to fold the group away. Done, Archive

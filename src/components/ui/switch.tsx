@@ -1,66 +1,40 @@
 import { Switch as SwitchPrimitive } from '@base-ui/react/switch';
-import { Check, X } from '@/components/ui/icons';
 
 import { cn } from '@/lib/utils';
 
 /**
- * M3 Switch, modeled after Material Web:
- *   track  52x32 (default) / 40x24 (sm)
- *   handle 24dp default, 28dp pressed
- * The thumb travels by center position, so press size changes do not cause edge
- * jumps. Icons are on by default; use hideIcons for iconless switches.
+ * A setting that stays on or off (a reminder, a permission). Choosing between
+ * views, sorts or filters is never a switch: see DESIGN.md, "Choosing".
+ *
+ * A solid track, no outline. The knob is a circle while off and stretches into
+ * a wide pill as it slides over, with 3px of track around it either way.
  */
-function Switch({
-  className,
-  size = 'default',
-  icons = true,
-  hideIcons = false,
-  showOnlySelectedIcon = false,
-  ...props
-}: SwitchPrimitive.Root.Props & {
-  size?: 'sm' | 'default';
-  icons?: boolean;
-  hideIcons?: boolean;
-  showOnlySelectedIcon?: boolean;
-}) {
-  const showIcons = icons && !hideIcons;
-
+function Switch({ className, size = 'default', ...props }: SwitchPrimitive.Root.Props & { size?: 'sm' | 'default' }) {
   return (
     <SwitchPrimitive.Root
       data-slot="switch"
       data-size={size}
-      data-icons={showIcons ? true : undefined}
       className={cn(
-        'peer group/switch relative inline-flex shrink-0 rounded-full outline-none after:absolute after:top-1/2 after:left-1/2 after:size-12 after:-translate-x-1/2 after:-translate-y-1/2 focus-visible:ring-2 focus-visible:ring-ring/40 aria-invalid:ring-2 aria-invalid:ring-destructive/30 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-[size=default]:h-8 data-[size=default]:w-[52px] data-[size=sm]:h-6 data-[size=sm]:w-10',
+        'group/switch peer relative inline-flex shrink-0 cursor-pointer rounded-full bg-[hsl(var(--on-surface)/0.28)] outline-none',
+        'transition-colors duration-[440ms] ease-[cubic-bezier(0.5,0,0.15,1)] data-checked:bg-primary motion-reduce:transition-none',
+        // The tap area is larger than the track.
+        'after:absolute after:top-1/2 after:left-1/2 after:size-12 after:-translate-x-1/2 after:-translate-y-1/2',
+        'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:ring-2 aria-invalid:ring-destructive/30 data-disabled:cursor-not-allowed data-disabled:opacity-50',
+        size === 'sm' ? 'h-[22px] w-[40px]' : 'h-[26px] w-[48px]',
         className,
       )}
       {...props}
     >
-      <span
-        data-slot="switch-track"
-        className="absolute inset-0 box-border rounded-full transition-[background-color,border-color] duration-[67ms] ease-linear group-data-checked/switch:border-primary group-data-checked/switch:bg-primary group-data-disabled/switch:transition-none group-data-unchecked/switch:border-2 group-data-unchecked/switch:border-[hsl(var(--outline))] group-data-unchecked/switch:bg-[hsl(var(--surface-container-highest))] motion-reduce:transition-none"
-      />
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
-        className="pointer-events-none absolute top-1/2 z-10 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full ring-0 transition-[left] duration-300 ease-[cubic-bezier(0.175,0.885,0.32,1.275)] will-change-[left] group-data-disabled/switch:transition-none group-data-[size=default]/switch:data-checked:left-9 group-data-[size=sm]/switch:data-checked:left-7 data-unchecked:left-4 group-data-[size=sm]/switch:data-unchecked:left-3 motion-reduce:transition-none"
-      >
-        <span className="grid size-6 place-items-center rounded-full bg-[hsl(var(--outline))] transition-[height,width] duration-[250ms] ease-[var(--m3-ease-standard)] group-active/switch:size-7 group-data-checked/switch:bg-primary-foreground group-data-disabled/switch:transition-none group-data-[size=sm]/switch:size-5 group-data-[size=sm]/switch:group-active/switch:size-6 motion-reduce:transition-none">
-          {showIcons ? (
-            <>
-              <Check
-                strokeWidth={3}
-                className="col-start-1 row-start-1 size-4 text-primary opacity-0 transition-[opacity,transform] duration-[167ms] ease-[var(--m3-ease-standard)] group-data-checked/switch:opacity-100 group-data-unchecked/switch:-rotate-45 group-data-[size=sm]/switch:size-3.5 motion-reduce:transition-none"
-              />
-              {!showOnlySelectedIcon ? (
-                <X
-                  strokeWidth={3}
-                  className="col-start-1 row-start-1 size-4 text-[hsl(var(--surface-container-highest))] opacity-100 transition-[opacity,transform] duration-[167ms] ease-[var(--m3-ease-standard)] group-data-checked/switch:opacity-0 group-data-[size=sm]/switch:size-3.5 motion-reduce:transition-none"
-                />
-              ) : null}
-            </>
-          ) : null}
-        </span>
-      </SwitchPrimitive.Thumb>
+        className={cn(
+          'pointer-events-none absolute top-[3px] left-[3px] rounded-full bg-white shadow-[0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_3px_rgb(0_0_0/0.25)]',
+          'transition-[left,width] duration-[440ms] ease-[cubic-bezier(0.5,0,0.15,1)] motion-reduce:transition-none',
+          size === 'sm'
+            ? 'size-4 data-checked:left-[14px] data-checked:w-[23px]'
+            : 'size-5 data-checked:left-[17px] data-checked:w-7',
+        )}
+      />
     </SwitchPrimitive.Root>
   );
 }

@@ -4,12 +4,18 @@
     <meta charset="UTF-8" />
     <link
       rel="preload"
-      href="/src/assets/fonts/chillax/Chillax-Variable.woff2"
+      href="/src/assets/fonts/maple-mono/MapleMonoNR-Medium.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
-    <link rel="preload" href="/src/assets/fonts/chubbo/Chubbo-Variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link
+      rel="preload"
+      href="/src/assets/fonts/maple-mono/MapleMonoNR-SemiBold.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="icon" type="image/x-icon" href="/favicon/favicon.ico?v=bloom-2" sizes="any" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16.png?v=bloom-2" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32.png?v=bloom-2" />
@@ -32,8 +38,8 @@
     />
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png?v=bloom-1" />
     <link rel="manifest" href="/favicon/site.webmanifest?v=bloom-3" />
-    <meta name="theme-color" content="#f6fafb" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#101415" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f8f4eb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1c1916" media="(prefers-color-scheme: dark)" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
@@ -61,7 +67,7 @@
           } else {
             // Preset palettes are static CSS; an unknown id falls through to
             // the :where(:root) default, and ThemeProvider normalizes it.
-            root.dataset.theme = localStorage.getItem('sajni:theme') || 'marine';
+            root.dataset.theme = localStorage.getItem('sajni:theme') || 'paper';
           }
           var modePref = localStorage.getItem('sajni:mode') || 'system';
           var density = localStorage.getItem('sajni:density') || 'comfortable';

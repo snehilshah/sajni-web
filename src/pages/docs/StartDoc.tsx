@@ -53,8 +53,8 @@ export default function StartDoc() {
           <Feature name="Color & themes">
             <p>
               App surfaces use Material 3 tonal tokens, which is why entire themes swap cleanly. Built-in presets
-              (Marine, PowerPuff, Gruvbox, Peach, Mauve) and AI-generated themes both carry full light <em>and</em> dark
-              palettes, so the Appearance toggle flips any of them. See <em>Settings &amp; data</em>.
+              (Paper, Marine, PowerPuff, Gruvbox, Peach, Mauve) and AI-generated themes both carry full light{' '}
+              <em>and</em> dark palettes, so the Appearance toggle flips any of them. See <em>Settings &amp; data</em>.
             </p>
           </Feature>
           <Feature name="Motion">

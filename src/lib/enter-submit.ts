@@ -5,7 +5,7 @@ import type { KeyboardEvent } from 'react';
 const SINGLE_LINE = new Set(['text', 'email', 'number', 'url', 'search', 'tel', 'password']);
 
 /**
- * Dialog keyboard contract (DialogContent, MorphingDialog): Enter in a
+ * Dialog keyboard contract (DialogContent, PanelDialog): Enter in a
  * single-line field, or ⌘/Ctrl+Enter anywhere, presses the dialog's primary
  * action: a button marked `data-dialog-submit`, else its one filled Button
  * (DESIGN: at most one filled primary in view). A disabled primary does

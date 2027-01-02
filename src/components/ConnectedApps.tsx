@@ -195,7 +195,6 @@ function Activity({ appId }: { appId: string }) {
         <h4 className="flex-1 text-[13px] font-semibold">Activity</h4>
         <SegmentedButton
           size="sm"
-          showCheck={false}
           value={all ? 'all' : 'changes'}
           onChange={(v) => setAll(v === 'all')}
           options={[

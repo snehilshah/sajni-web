@@ -85,32 +85,4 @@ function SearchField({
   );
 }
 
-/**
- * A quiet tool beside a field (Android `FieldSideButton`): as tall as the
- * field, in its fill, so the row reads as one line (Transactions'
- * Categories). The label shows from md up; below that it's the icon.
- */
-function FieldSideButton({
-  className,
-  label,
-  children,
-  ...props
-}: React.ComponentProps<typeof Button> & { label?: string }) {
-  return (
-    <Button
-      variant="outline"
-      aria-label={label}
-      title={label}
-      className={cn(
-        'h-12 min-w-12 shrink-0 bg-[hsl(var(--surface-container-highest))] px-3.5 text-muted-foreground hover:text-foreground md:px-5',
-        className,
-      )}
-      {...props}
-    >
-      {children}
-      {label && <span className="hidden md:inline">{label}</span>}
-    </Button>
-  );
-}
-
-export { FieldSideButton, SearchField };
+export { SearchField };

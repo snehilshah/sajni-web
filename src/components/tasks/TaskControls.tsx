@@ -3,49 +3,31 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { Task } from '@/types';
 import { Check, RotateCcw } from '@/components/ui/icons';
 import { FlowFill } from '@/components/ui/flow-fill';
-import { PRIORITIES, PRIORITY_HUE, PRIORITY_LABEL, STATUS_TONE, doneColors, maxColors, maxGradient } from './look';
+import { SegmentedButton, type SegmentedOption } from '@/components/ui/segmented-button';
+import { PRIORITIES, PRIORITY_HUE, PRIORITY_LABEL, doneColors, maxColors, maxGradient } from './look';
 import { cn } from '@/lib/utils';
 
 // The task dialog's controls, as on the phone (Android TaskControls.kt) but
 // with buttons for the mouse: the status row, the priority slider and Mark
 // done.
 
-const ROW: Array<'todo' | 'in_progress' | 'blocked'> = ['todo', 'in_progress', 'blocked'];
-const ROW_LABEL = { todo: 'To do', in_progress: 'In progress', blocked: 'Blocked' } as const;
+const ROW: SegmentedOption<'todo' | 'in_progress' | 'blocked'>[] = [
+  { value: 'todo', label: 'To do' },
+  { value: 'in_progress', label: 'In progress' },
+  { value: 'blocked', label: 'Blocked' },
+];
 
-/** To do | In progress | Blocked as one connected row, the pick in its calm tone. Done comes from Mark done. */
+/** To do | In progress | Blocked. Done comes from Mark done. */
 export function StatusRow({ status, onChange }: { status: Task['status']; onChange: (s: Task['status']) => void }) {
   return (
-    <div role="radiogroup" aria-label="Status" className="flex gap-[3px]">
-      {ROW.map((s, i) => {
-        const on = status === s;
-        return (
-          <button
-            key={s}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onChange(s)}
-            className={cn(
-              'h-11 flex-1 text-sm transition-[background-color,color,border-radius] duration-200',
-              on
-                ? 'rounded-full font-semibold'
-                : cn(
-                    'bg-[hsl(var(--surface-container-highest))] text-foreground/85 hover:brightness-110',
-                    i === 0
-                      ? 'rounded-l-full rounded-r-[10px]'
-                      : i === ROW.length - 1
-                        ? 'rounded-l-[10px] rounded-r-full'
-                        : 'rounded-[10px]',
-                  ),
-            )}
-            style={on ? { background: STATUS_TONE[s].bg, color: STATUS_TONE[s].fg } : undefined}
-          >
-            {ROW_LABEL[s]}
-          </button>
-        );
-      })}
-    </div>
+    <SegmentedButton
+      aria-label="Status"
+      size="lg"
+      stretch
+      value={status as 'todo' | 'in_progress' | 'blocked'}
+      options={ROW}
+      onChange={onChange}
+    />
   );
 }
 

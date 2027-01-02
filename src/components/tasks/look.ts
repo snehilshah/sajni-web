@@ -42,11 +42,3 @@ export function doneColors(): string[] {
 export function isDark(): boolean {
   return typeof document !== 'undefined' && document.documentElement.dataset.mode === 'dark';
 }
-
-/** Container + text for a status: the In progress card, chips, the status row. */
-export const STATUS_TONE: Record<'todo' | 'in_progress' | 'blocked' | 'done', { bg: string; fg: string }> = {
-  todo: { bg: 'hsl(var(--secondary-container))', fg: 'hsl(var(--on-secondary-container))' },
-  in_progress: { bg: 'var(--task-prog-c)', fg: 'hsl(var(--on-primary-container))' },
-  blocked: { bg: 'var(--task-sand-c)', fg: 'var(--task-sand-on)' },
-  done: { bg: 'var(--task-sage-c)', fg: 'var(--task-sage-on)' },
-};

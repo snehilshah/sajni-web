@@ -130,8 +130,8 @@ function CategoryPanel({ month, id }: { month: string; id: number }) {
       </SheetHeader>
       {!c ? (
         <div className="flex flex-col gap-3 p-5">
-          <div className="h-32 animate-pulse rounded-xl bg-muted/40" />
-          <div className="h-48 animate-pulse rounded-xl bg-muted/40" />
+          <div className="skeleton h-32 rounded-xl" />
+          <div className="skeleton h-48 rounded-xl" />
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto px-5 pb-6">

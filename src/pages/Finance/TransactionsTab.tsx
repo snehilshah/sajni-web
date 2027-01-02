@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format, parseISO, startOfWeek, endOfWeek, endOfMonth } from 'date-fns';
 import { toast } from 'sonner';
-import { Plus, X, Check, Wallet, SlidersHorizontal } from '@/components/ui/icons';
+import { Plus, X, Check, Wallet } from '@/components/ui/icons';
 
 import {
   finance,
@@ -21,7 +21,8 @@ import {
 import { failureText } from '@/lib/errors';
 import { confirmDialog } from '@/lib/confirm';
 import { Button } from '@/components/ui/button';
-import { FieldSideButton, SearchField } from '@/components/ui/search-field';
+import { FilterMenu, type FilterSection } from '@/components/ui/filter-menu';
+import { SearchField } from '@/components/ui/search-field';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -35,10 +36,10 @@ import { cardClass, CardAccent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Money } from './Money';
-import { txnAtToParts, formatTxnTime, toPaise, fromPaise, sumMoney } from './utils';
+import { formatMoney, txnAtToParts, formatTxnTime, toPaise, fromPaise, sumMoney } from './utils';
 import { RowsSkeleton } from './Skeletons';
 import CategoryManager from './CategoryManager';
-import { TxnFiltersDialog, TXN_TYPE_FILTERS } from './TxnFilters';
+import { TXN_TYPES } from './txnTypes';
 import TransactionDialog, { txnSplits } from './TransactionDialog';
 import SlateDialog from './SlateDialog';
 import { EditLendDialog, EditRepaymentDialog, paymentFromTxn, type Payment } from './LendsTab';
@@ -288,7 +289,6 @@ export default function TransactionsTab({
     [transactions, overrides],
   );
 
-  const [filtersOpen, setFiltersOpen] = useState(false);
   // Filter client-side off the parent's cached list so changes are instant.
   // (Backend filtering kicks in only when reload() is called after a mutation.)
   const filtered = useMemo(() => {
@@ -434,36 +434,61 @@ export default function TransactionsTab({
       () => setCategoryFilter([]),
     ]);
   if (typeFilter)
-    activeFilters.push([
-      'type',
-      TXN_TYPE_FILTERS.find(([v]) => v === typeFilter)?.[1] ?? typeFilter,
-      () => setTypeFilter(''),
-    ]);
+    activeFilters.push(['type', TXN_TYPES.find(([v]) => v === typeFilter)?.[1] ?? typeFilter, () => setTypeFilter('')]);
   if (slateFilter !== null) activeFilters.push(['slate', viewing?.name ?? 'Slate', () => onSlateFilter(null)]);
-  const filterCount = activeFilters.length;
-  const clearFilters = () => {
-    setAccountFilter([]);
-    setCategoryFilter([]);
-    setTypeFilter('');
-    onSlateFilter(null);
-  };
+  const named = (list: { id: number; name: string }[]) => list.map((x) => ({ value: String(x.id), label: x.name }));
+  const filterSections: FilterSection[] = [
+    {
+      label: 'Accounts',
+      all: 'All accounts',
+      several: true,
+      groups: [{ options: named(accounts) }],
+      picked: accountFilter,
+      onChange: setAccountFilter,
+    },
+    {
+      label: 'Categories',
+      all: 'All categories',
+      several: true,
+      // Spending first, then income, each by name.
+      groups: [
+        { label: 'Spending', options: named(sortedCategories.filter((c) => c.kind === 'expense')) },
+        { label: 'Income', options: named(sortedCategories.filter((c) => c.kind !== 'expense')) },
+      ].filter((g) => g.options.length > 0),
+      picked: categoryFilter,
+      onChange: setCategoryFilter,
+    },
+    {
+      label: 'Type',
+      all: 'All types',
+      groups: [{ options: TXN_TYPES.map(([value, label]) => ({ value, label })) }],
+      picked: typeFilter ? [typeFilter] : [],
+      onChange: ([type]) => setTypeFilter(type ?? ''),
+    },
+  ];
+  // With only Plain there is nothing to choose.
+  if (activeSlates.length > 1)
+    filterSections.push({
+      label: 'Slate',
+      all: 'All slates',
+      groups: [{ options: named(activeSlates) }],
+      picked: slateFilter === null ? [] : [String(slateFilter)],
+      onChange: ([id]) => onSlateFilter(id ? Number(id) : null),
+    });
 
   return (
     // Bottom room on phones so the last rows clear the Add FAB.
     <div className="flex flex-col gap-4 pb-20 md:pb-0">
-      {/* Search and one Filters button (Kit, like Claude's model picker):
-          every filter and Categories live in its sheet; what's set shows as
-          chips under the search, each cleared with a tap. */}
+      {/* Search, and the Filter panel. What's set also shows as chips under the
+          search, each cleared with a tap. */}
       <div className="flex flex-col gap-2">
         <div className="flex gap-2">
           <SearchField className="flex-1" placeholder="Search transactions" value={search} onValueChange={setSearch} />
-          <FieldSideButton
-            label={filterCount ? `Filters (${filterCount})` : 'Filters'}
-            onClick={() => setFiltersOpen(true)}
-            className={cn(filterCount > 0 && 'text-primary')}
-          >
-            <SlidersHorizontal className="size-5" />
-          </FieldSideButton>
+          <FilterMenu
+            className="h-12 rounded-[16px] px-4"
+            sections={filterSections}
+            actions={[{ label: 'Manage categories', onClick: () => setManageCats(true) }]}
+          />
         </div>
         {activeFilters.length > 0 && (
           <div className="flex flex-wrap gap-2">
@@ -473,7 +498,7 @@ export default function TransactionsTab({
                 type="button"
                 onClick={clear}
                 aria-label={`Clear ${label}`}
-                className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-[hsl(var(--secondary-container))] pr-2 pl-3 text-[13px] font-semibold text-[hsl(var(--on-secondary-container))] transition-[filter] outline-none hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring/45"
+                className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-[hsl(var(--on-surface)/0.09)] pr-2 pl-3 text-[13px] font-medium transition-colors outline-none hover:bg-[hsl(var(--on-surface)/0.13)] focus-visible:ring-2 focus-visible:ring-ring/45"
               >
                 {label}
                 <X className="size-3.5 opacity-80" />
@@ -717,24 +742,6 @@ export default function TransactionsTab({
           reload();
           if (id) sweep(id, 'the new slate');
         }}
-      />
-      <TxnFiltersDialog
-        open={filtersOpen}
-        onClose={() => setFiltersOpen(false)}
-        accounts={accounts}
-        accountFilter={accountFilter}
-        onAccounts={setAccountFilter}
-        categories={sortedCategories}
-        categoryFilter={categoryFilter}
-        onCategories={setCategoryFilter}
-        typeFilter={typeFilter}
-        onType={setTypeFilter}
-        slates={activeSlates.length > 1 ? activeSlates : []}
-        slateFilter={slateFilter}
-        onSlate={onSlateFilter}
-        filterCount={filterCount}
-        onClear={clearFilters}
-        onManageCategories={() => setManageCats(true)}
       />
       <CategoryManager
         open={manageCats}
@@ -1059,7 +1066,7 @@ export async function undoNetOff(
   if (!t.settlement) return;
   if (
     !(await confirmDialog(
-      `Undo this net-off? You and ${t.lend_borrower ?? 'they'} both owe the ₹${t.amount.toLocaleString('en-IN')} again.`,
+      `Undo this net-off? You and ${t.lend_borrower ?? 'they'} both owe the ${formatMoney(t.amount, false)} again.`,
     ))
   )
     return;

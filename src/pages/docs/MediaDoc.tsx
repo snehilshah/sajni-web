@@ -19,23 +19,32 @@ export default function MediaDoc() {
     <>
       <Section id="library" title="The Library" chip="movies, shows, books">
         <p>
-          Three library tabs share one shape: search-to-add, a poster grid or list, and the item itself when you open
-          it.
+          Three library tabs share one shape: search-to-add, the library as posters, a list or a table, and the item
+          itself when you open it.
         </p>
         <FeatureList>
-          <Feature name="The list view">
+          <Feature name="Up next">
             <p>
-              What you're watching or reading leads as <em>Up next</em>: wide cards with the cover, what's next (“Next:
-              S5 E13, 56 to go”), progress along the bottom edge and a +1. Everything else follows grouped by status
-              (“Pending (12)”), each row tinted with its own poster's colour. Opening The Rookie shows its colour on the
-              buttons too.
+              What you're watching or reading leads the page as large pictures: “The Rookie, Next: S6 E2” with “99 of
+              144 episodes” at the other end and the progress along the bottom edge. With nothing started, the first
+              three pending titles stand there instead, ready to be picked.
+            </p>
+          </Feature>
+          <Feature name="Posters, List, Table">
+            <p>
+              Posters and List group everything else by status: Pending, Waiting, Complete and so on. Under every title
+              you see the same three things, in the same places: the year, how far in you are (“6 of 151 episodes”, or
+              just “153 episodes” once you've seen them all) and your stars, if you've given any. Movies of one series
+              are always one stack (“1 of 2 watched”); on the poster wall the top cover changes now and then. Table is
+              the same library in columns.
             </p>
           </Feature>
           <Feature name="Opening an item">
             <p>
-              The cover sits on top; below it are the next episode with +1, status (Pending, In progress, Complete, the
-              rest under More), your stars, where you watch it, the story and the series. These save as you tap, and a
-              status change offers Undo. Title, year, genre, poster and notes are behind <em>Edit details</em>.
+              The cover sits on top; below it are the next episode with a <em>+1 episode</em> button, status (Pending,
+              In progress, Complete, the rest under More), your stars, where you watch it, the story and the series.
+              These save as you tap, and a status change offers Undo. Title, year, genre, poster and notes are behind{' '}
+              <em>Edit details</em>.
             </p>
           </Feature>
           <Feature name="Search-to-add (TMDB)">
@@ -52,8 +61,9 @@ export default function MediaDoc() {
           </Feature>
           <Feature name="Library controls">
             <p>
-              Free-text search filters the grid; sort by recently updated / added, completion date, rating, year, title,
-              or status. Status filters narrow the grid to one shelf of the lifecycle.
+              The line above the library: statuses with how many titles each has (“Pending 25”), and you can pick more
+              than one; search by title, genre or platform; and View, where you pick posters, a list or a table, and the
+              order.
             </p>
           </Feature>
           <Feature name="Events timeline">

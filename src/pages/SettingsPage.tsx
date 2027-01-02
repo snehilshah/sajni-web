@@ -24,6 +24,8 @@ import { M3CookieLoader } from '@/components/ui/shapes';
 import { useAuth } from '@/auth/AuthContext';
 import { useMode, useDensity, type ModePref, type Density } from '@/hooks/useThemePrefs';
 import { cn } from '@/lib/utils';
+import { CURRENCIES, setCurrency, useCurrency, type Currency } from '@/lib/currency';
+import { CurrencyMark } from '@/components/ui/currency-mark';
 import { huePillBase, huePillOn, huePillOff, hueVar } from '@/components/ui/hue-pill';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
@@ -273,12 +275,15 @@ function Choice<T extends string>({
   current,
   onSelect,
   Icon,
+  mark,
   label,
 }: {
   value: T;
   current: T;
   onSelect: (v: T) => void;
   Icon?: React.ComponentType<{ className?: string }>;
+  /** A drawn sign in place of the icon. */
+  mark?: React.ReactNode;
   label: string;
 }) {
   const active = value === current;
@@ -290,6 +295,7 @@ function Choice<T extends string>({
       aria-pressed={active}
     >
       {Icon && <Icon className="size-3.5" />}
+      {mark}
       {label}
     </button>
   );
@@ -445,6 +451,7 @@ export default function SettingsPage() {
   const { mode, setMode } = useMode();
   const { density, setDensity } = useDensity();
   const vimPref = useVimPref();
+  const currency = useCurrency();
   const qc = useQueryClient();
   const [signingOut, setSigningOut] = useState(false);
   const [rerollingAvatar, setRerollingAvatar] = useState(false);
@@ -671,6 +678,24 @@ export default function SettingsPage() {
             />
             <Choice value={'cozy' as Density} current={density} onSelect={setDensity} Icon={Type} label="Cozy" />
           </div>
+        </Section>
+
+        <Section title="Currency">
+          <div className="flex flex-wrap gap-2">
+            {(Object.keys(CURRENCIES) as Currency[]).map((code) => (
+              <Choice
+                key={code}
+                value={code}
+                current={currency}
+                onSelect={setCurrency}
+                mark={<CurrencyMark currency={code} />}
+                label={CURRENCIES[code].label}
+              />
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Changes only how amounts look on this device. Nothing is converted.
+          </p>
         </Section>
 
         {hasKeyboardPointer() && (

@@ -1177,13 +1177,7 @@ function WeekView({
         <StatTile label="Entries" value={`${entriesWritten}/7`} tone="tertiary" />
         <StatTile
           label="Expenses"
-          value={
-            summary ? (
-              <Money value={summary.expense_total} currency={summary.expense_currency || 'INR'} privacy={false} />
-            ) : (
-              '–'
-            )
-          }
+          value={summary ? <Money value={summary.expense_total} privacy={false} /> : '–'}
           tone="secondary"
         />
       </div>
@@ -2064,13 +2058,7 @@ function MonthView({
         <StatTile label="Entries" value={`${entriesWritten}/${daysInMonth}`} tone="tertiary" />
         <StatTile
           label="Expenses"
-          value={
-            summary ? (
-              <Money value={summary.expense_total} currency={summary.expense_currency || 'INR'} privacy={false} />
-            ) : (
-              '–'
-            )
-          }
+          value={summary ? <Money value={summary.expense_total} privacy={false} /> : '–'}
           tone="secondary"
         />
       </div>
