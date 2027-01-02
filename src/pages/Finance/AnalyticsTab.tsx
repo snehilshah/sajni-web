@@ -29,7 +29,7 @@ import { useToday } from '@/hooks/use-today';
 
 // Finance → Analytics: one month at a time (approved mock:
 // finance/mocks/analytics-v2.html). Spending splits into recurring (linked
-// to a Recurring item) and everyday; the day chart, "out of the ordinary",
+// to a Recurring item) and everyday; the day chart, what made up the month,
 // the calendar and places look at everyday. Comparisons wait until the 5th
 // (compare_from), when salary and the card bills are in. Figures come from
 // the API's finstats, so the AI says the same thing.
@@ -104,55 +104,81 @@ function Report({ data, onMonth }: { data: FinAnalytics; onMonth: (m: string) =>
   const anySpend = data.days.some((d) => d.items.length > 0);
   const paid = data.recurring_items.filter((c) => c.state === 'paid').length;
   const slices = data.categories.filter((c) => c.spent > 0);
+  const flow = data.flow;
+  const everydaySub =
+    compare && data.everyday_vs_usual !== null && Math.abs(data.everyday_vs_usual) >= 0.5 ? (
+      <>
+        <span style={{ color: data.everyday_vs_usual > 0 ? RISE : FALL }}>
+          {data.everyday_vs_usual > 0 ? '▲' : '▼'} <Money value={Math.abs(data.everyday_vs_usual)} />
+        </span>{' '}
+        vs usual
+      </>
+    ) : undefined;
 
   return (
     <>
       <div className="flex flex-col gap-2">
-        <StatGroup className="grid-cols-2 md:grid-cols-5">
-          <Stat
-            label="Spent"
-            value={<AnimatedMoney value={data.spent} />}
-            tone="primary"
-            sub={
-              compare && data.usual !== null ? (
-                <>
-                  {data.usual_basis}
-                  {byDay} <Money value={data.usual} />
-                </>
-              ) : undefined
-            }
-          />
-          <Stat
-            label="Recurring"
-            value={<AnimatedMoney value={data.recurring} />}
-            sub={data.recurring_items.length ? `${paid} of ${data.recurring_items.length} paid` : undefined}
-          />
-          <Stat
-            label="Everyday"
-            value={<AnimatedMoney value={data.everyday} />}
-            sub={
-              compare && data.everyday_vs_usual !== null && Math.abs(data.everyday_vs_usual) >= 0.5 ? (
-                <>
-                  <span style={{ color: data.everyday_vs_usual > 0 ? RISE : FALL }}>
-                    {data.everyday_vs_usual > 0 ? '▲' : '▼'} <Money value={Math.abs(data.everyday_vs_usual)} />
-                  </span>{' '}
-                  vs {data.usual_basis}
-                </>
-              ) : undefined
-            }
-          />
-          <Stat label="Income" value={<AnimatedMoney value={data.income} />} />
-          <Stat
-            label="Saved"
-            value={data.early ? '—' : <AnimatedMoney value={data.saved} />}
-            tone={!data.early && data.saved < 0 ? 'destructive' : 'default'}
-            sub={!data.early && data.rate !== null ? `${formatPercent(data.rate, 1)} of income` : undefined}
-          />
-        </StatGroup>
-        {(data.early || data.slate_spent > 0) && (
+        {flow.salary > 0 ? (
+          <StatGroup className="grid-cols-2 md:grid-cols-5">
+            <Stat
+              label={flow.from_salary ? 'Salary' : 'Income'}
+              value={<AnimatedMoney value={flow.salary} />}
+              sub={
+                flow.salary_to_come > 0 ? (
+                  <>
+                    <Money value={flow.salary_to_come} /> to come
+                  </>
+                ) : undefined
+              }
+            />
+            <Stat
+              label="Recurring"
+              value={<AnimatedMoney value={flow.recurring} />}
+              sub={
+                flow.recurring_to_come > 0 ? (
+                  <>
+                    <Money value={flow.recurring_to_come} /> to come
+                  </>
+                ) : data.recurring_items.length ? (
+                  `${paid} of ${data.recurring_items.length} paid`
+                ) : undefined
+              }
+            />
+            <Stat
+              label="Yours to spend"
+              value={<AnimatedMoney value={flow.to_spend} />}
+              tone="primary"
+              sub={flow.from_salary ? 'Salary less recurring' : 'Income less recurring'}
+              className="col-span-2 md:col-span-1"
+            />
+            <Stat label="Everyday" value={<AnimatedMoney value={flow.everyday} />} sub={everydaySub} />
+            <Stat
+              label={data.current ? 'Left so far' : 'Left'}
+              value={<AnimatedMoney value={flow.left} />}
+              tone={flow.left < 0 ? 'destructive' : 'default'}
+              sub={
+                flow.to_spend > 0 && flow.left > 0
+                  ? `${formatPercent((flow.left / flow.to_spend) * 100)} of yours to spend`
+                  : undefined
+              }
+            />
+          </StatGroup>
+        ) : (
+          <StatGroup className="grid-cols-1 md:grid-cols-3">
+            <Stat label="Spent" value={<AnimatedMoney value={data.spent} />} tone="primary" />
+            <Stat label="Recurring" value={<AnimatedMoney value={data.recurring} />} />
+            <Stat label="Everyday" value={<AnimatedMoney value={data.everyday} />} sub={everydaySub} />
+          </StatGroup>
+        )}
+        {(data.early || data.slate_spent > 0 || flow.other_income > 0) && (
           <div className="flex flex-wrap gap-1.5">
             {data.early && (
               <DateBadge>Too early to compare: comparisons start on the {ordinal(data.compare_from)}</DateBadge>
+            )}
+            {flow.other_income > 0 && (
+              <DateBadge>
+                <Money value={flow.other_income} /> other income, not counted in Left
+              </DateBadge>
             )}
             {data.slate_spent > 0 && (
               <DateBadge>
@@ -165,57 +191,25 @@ function Report({ data, onMonth }: { data: FinAnalytics; onMonth: (m: string) =>
 
       {anySpend && <DayByDay data={data} onDay={openDay} />}
 
-      {(compare || data.standouts.length > 0 || data.big_line !== null) && (
-        <div className={cn('grid gap-6', compare && 'lg:grid-cols-12')}>
-          {compare && (
-            <Section title="What changed" aside={`vs ${data.usual_basis}${byDay}`} className="lg:col-span-5">
-              <div className="flex flex-col gap-2 rounded-xl bg-card p-4">
-                <WhatChanged data={data} onCategory={openCategory} />
-              </div>
-            </Section>
-          )}
-          <Section
-            title="Out of the ordinary"
-            aside={data.standouts.length ? String(data.standouts.length) : undefined}
-            className="lg:col-span-7"
-          >
-            <div className="flex flex-col rounded-xl bg-card px-4 py-1">
-              {data.standouts.length === 0 && (
-                <p className="py-3 text-sm text-muted-foreground">Nothing out of the ordinary.</p>
-              )}
-              {data.standouts.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => openDay(Number(t.date.slice(8, 10)))}
-                  className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-[hsl(var(--on-surface)/0.04)] [&+&]:rounded-t-none [&+&]:border-t [&+&]:border-[hsl(var(--outline-variant)/0.5)]"
-                >
-                  <Tile name={t.category} color={t.color} />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="inline-flex min-w-0 items-center gap-2 text-sm font-medium">
-                      <span className="truncate">{t.title}</span>
-                      {t.recurring && <DateBadge>Recurring</DateBadge>}
-                    </span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {format(parseISO(t.date), 'd MMM')}, {t.reason}
-                    </span>
-                  </span>
-                  <Money value={t.amount} className="shrink-0 text-sm font-medium" />
-                </button>
-              ))}
-              {data.big_line !== null && (
-                <p className="border-t border-[hsl(var(--outline-variant)/0.5)] py-2.5 text-xs text-muted-foreground">
-                  Big for you: <Money value={data.big_line} /> or more. Half your everyday spending of the last 90 days
-                  was in payments this size or bigger.
-                </p>
-              )}
-            </div>
-          </Section>
-        </div>
+      {data.made_up.top.length > 0 && <WhatMadeUp data={data} onDay={openDay} onCategory={openCategory} />}
+
+      {compare && (
+        <Section title="What changed" aside={`vs ${data.usual_basis}${byDay}`}>
+          <div className="flex flex-col gap-2 rounded-xl bg-card p-4">
+            <WhatChanged data={data} onCategory={openCategory} />
+          </div>
+        </Section>
       )}
 
       {slices.length > 0 && (
-        <Section title="Categories">
+        <Section
+          title="Categories"
+          aside={
+            <>
+              <Money value={data.spent} /> with recurring
+            </>
+          }
+        >
           <div className="grid gap-4 lg:grid-cols-12">
             <div className="grid place-items-center rounded-xl bg-card p-4 lg:col-span-4">
               <div className="w-full max-w-72">
@@ -325,6 +319,90 @@ function Section({
   );
 }
 
+const ROW =
+  '-mx-2 flex items-center gap-3 rounded-lg px-2 text-left hover:bg-[hsl(var(--on-surface)/0.04)] [&+&]:rounded-t-none [&+&]:border-t [&+&]:border-[hsl(var(--outline-variant)/0.5)]';
+
+// What the month's everyday spending adds up to: the biggest payments (less
+// their refunds; an unusual one says why), then everything smaller by
+// category. The two cards add up to Everyday.
+function WhatMadeUp({
+  data,
+  onDay,
+  onCategory,
+}: {
+  data: FinAnalytics;
+  onDay: (day: number) => void;
+  onCategory: (id: number) => void;
+}) {
+  const m = data.made_up;
+  return (
+    <Section
+      title="What made up the month"
+      aside={
+        <>
+          <Money value={data.everyday} /> everyday
+        </>
+      }
+    >
+      <div className="grid items-start gap-4 lg:grid-cols-12">
+        <div className={cn('rounded-xl bg-card px-4 py-1', m.rest_count > 0 ? 'lg:col-span-7' : 'lg:col-span-12')}>
+          <CardTotal label={m.rest_count > 0 ? `Biggest ${m.top.length}` : 'Every payment'} value={m.top_total} />
+          {m.top.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => onDay(Number(t.date.slice(8, 10)))}
+              className={cn(ROW, 'w-[calc(100%+1rem)] py-2')}
+            >
+              <Tile name={t.category} color={t.color} small />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-sm font-medium">{t.title}</span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {[format(parseISO(t.date), 'd MMM'), t.slate, t.reason].filter(Boolean).join(', ')}
+                  {!!t.refunded && (
+                    <>
+                      , <Money value={t.refunded} /> refunded
+                    </>
+                  )}
+                </span>
+              </span>
+              <Money value={t.amount} className="shrink-0 text-sm font-medium" />
+            </button>
+          ))}
+        </div>
+        {m.rest_count > 0 && (
+          <div className="rounded-xl bg-card px-4 py-1 lg:col-span-5">
+            <CardTotal label={`Everything smaller (${m.rest_count})`} value={m.rest} />
+            {m.rest_categories.map((c) => (
+              <button
+                key={`${c.id}-${c.name}`}
+                type="button"
+                onClick={() => c.id !== null && onCategory(c.id)}
+                className={cn(ROW, 'w-[calc(100%+1rem)] py-2')}
+              >
+                <Tile name={c.name} color={c.color} small />
+                <span className="min-w-0 flex-1 truncate text-sm">
+                  {c.name} <span className="text-xs text-muted-foreground">({c.count})</span>
+                </span>
+                <Money value={c.spent} className="shrink-0 text-sm" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </Section>
+  );
+}
+
+function CardTotal({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b border-[hsl(var(--outline-variant)/0.5)] py-2.5 text-xs text-muted-foreground">
+      <span>{label}</span>
+      <Money value={value} className="text-sm font-medium text-foreground" />
+    </div>
+  );
+}
+
 // This month's cycles of the Recurring items: a bar of what's paid out of
 // what's expected, then one row each.
 function RecurringThisMonth({ data }: { data: FinAnalytics }) {
@@ -398,73 +476,75 @@ function RecurringThisMonth({ data }: { data: FinAnalytics }) {
   );
 }
 
-// Fable's table: the last six months, newest first; a click opens the month.
+// The last six months, newest first, from the salary down, with their average
+// under them; a click opens the month.
 function MonthByMonth({ data, onMonth }: { data: FinAnalytics; onMonth: (m: string) => void }) {
-  const { formatPercent } = useFinanceFormatters();
   const months = data.trend.slice(-6).reverse();
   const nowKey = useToday().slice(0, 7);
+  const other = months.some((m) => m.other_income > 0);
+  const figures = (m: Omit<NonNullable<FinAnalytics['average']>, 'basis'>) => (
+    <>
+      <td>
+        <Money value={m.salary} />
+      </td>
+      <td>
+        <Money value={m.recurring} />
+      </td>
+      <td>
+        <Money value={m.to_spend} />
+      </td>
+      <td>
+        <Money value={m.everyday} />
+      </td>
+      <td className={m.left < 0 ? 'text-destructive' : 'font-medium'}>
+        <Money value={m.left} />
+      </td>
+      {other && (
+        <td className="text-muted-foreground">
+          <Money value={m.other_income} />
+        </td>
+      )}
+    </>
+  );
   return (
     <Section title="Month by month">
       <div className="overflow-x-auto rounded-xl bg-card px-2 py-1">
-        <table className="w-full text-sm tabular-nums">
+        <table className="w-full text-sm whitespace-nowrap tabular-nums">
           <thead>
             <tr className="text-xs text-muted-foreground [&>th]:px-2 [&>th]:py-2 [&>th]:text-right [&>th]:font-medium">
               <th className="!text-left">Month</th>
-              <th>Income</th>
+              <th>{data.flow.from_salary ? 'Salary' : 'Income'}</th>
               <th>Recurring</th>
+              <th>Yours to spend</th>
               <th>Everyday</th>
-              <th>Saved</th>
-              <th className="w-44">Rate</th>
+              <th>Left</th>
+              {other && <th>Other income</th>}
             </tr>
           </thead>
           <tbody>
-            {months.map((m) => {
-              const running = m.month === nowKey;
-              const early = running && new Date().getDate() < data.compare_from;
-              return (
-                <tr
-                  key={m.month}
-                  onClick={() => onMonth(m.month)}
-                  className={cn(
-                    'cursor-pointer border-t border-[hsl(var(--outline-variant)/0.5)] first:border-t-0 hover:bg-[hsl(var(--on-surface)/0.04)] [&>td]:px-2 [&>td]:py-2 [&>td]:text-right',
-                    m.month === data.month && 'bg-[hsl(var(--on-surface)/0.04)]',
-                    running && 'text-muted-foreground',
-                  )}
-                >
-                  <td className="!text-left">
-                    {format(parse(m.month, 'yyyy-MM', new Date()), 'MMMM yyyy')}
-                    {running ? ', so far' : ''}
-                  </td>
-                  <td>
-                    <Money value={m.income} />
-                  </td>
-                  <td>
-                    <Money value={m.recurring} />
-                  </td>
-                  <td>
-                    <Money value={m.everyday} />
-                  </td>
-                  <td className={!early && m.saved < 0 ? 'text-destructive' : undefined}>
-                    {early ? '—' : <Money value={m.saved} />}
-                  </td>
-                  <td>
-                    {early || m.rate === null ? (
-                      '—'
-                    ) : (
-                      <span className="inline-flex items-center justify-end gap-2">
-                        <span className="inline-block h-1.5 w-20 overflow-hidden rounded-full bg-[hsl(var(--surface-container-highest))]">
-                          <span
-                            className="block h-full rounded-full bg-[hsl(var(--color-complete))]"
-                            style={{ width: `${Math.max(0, Math.min(100, m.rate))}%` }}
-                          />
-                        </span>
-                        {formatPercent(m.rate, 1)}
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
+            {months.map((m) => (
+              <tr
+                key={m.month}
+                onClick={() => onMonth(m.month)}
+                className={cn(
+                  'cursor-pointer border-t border-[hsl(var(--outline-variant)/0.5)] first:border-t-0 hover:bg-[hsl(var(--on-surface)/0.04)] [&>td]:px-2 [&>td]:py-2 [&>td]:text-right',
+                  m.month === data.month && 'bg-[hsl(var(--on-surface)/0.04)]',
+                )}
+              >
+                <td className="!text-left">
+                  {format(parse(m.month, 'yyyy-MM', new Date()), 'MMMM yyyy')}
+                  {m.month === nowKey ? ', so far' : ''}
+                </td>
+                {/* A month still running: the flow counts what is to come. */}
+                {figures(m.month === data.month ? data.flow : m)}
+              </tr>
+            ))}
+            {data.average && (
+              <tr className="border-t-2 border-[hsl(var(--outline-variant))] font-medium [&>td]:px-2 [&>td]:py-2.5 [&>td]:text-right">
+                <td className="!text-left">{data.average.basis}</td>
+                {figures(data.average)}
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

@@ -58,31 +58,62 @@ export default function FinanceDoc() {
       <Section id="analytics" title="Analytics" chip="tab">
         <p>
           Finance opens on Analytics: one month at a time, with ‹ and › to step back through earlier months. It answers
-          “how much went out, on what, and what was out of the ordinary”.
+          “what was mine to spend, where did it go, and what was left”.
         </p>
         <RefTable
           head={['figure', 'what it means']}
           rows={[
-            ['Spent', 'expenses and adjusted lends, less refunds; every slate counts'],
-            ['Recurring', 'payments linked to a Recurring item: Home Contrib, subscriptions, bills'],
+            ['Salary', 'money in linked to an income item in Recurring, such as Salary'],
+            ['Recurring', 'your own payments linked to a Recurring item: Home Contrib, subscriptions, bills'],
+            ['Yours to spend', 'salary less recurring'],
             ['Everyday', 'everything else you spent; what the charts below look at'],
-            ['Income', 'salary and other money in (refunds and paybacks are not income)'],
-            ['Saved', 'income minus spent, with its share of income'],
+            ['Left', 'yours to spend less everyday'],
+            ['Other income', 'interest, cashback and gifts; shown apart, never added to Left'],
           ]}
         />
         <FeatureList>
+          <Feature name="From the salary down">
+            <p>
+              December 2026: salary ₹57,460.00, less ₹26,555.00 recurring (Home Contrib, Claude, Google AI Pro), made{' '}
+              <strong>₹30,905.00 yours to spend</strong>. Everyday took ₹23,583.73, so ₹7,321.27 was left. The ₹9,862.37
+              of interest and cashback that month is mentioned under the figures, not mixed in.
+            </p>
+            <ul>
+              <li>
+                <strong>A month still running</strong> counts what Recurring says is still to come. On 2 January the
+                salary (₹59,070.00) and ₹23,470.00 of recurring payments hadn't happened yet, but the page already read
+                ₹35,600.00 yours to spend. Left so far goes down as you spend.
+              </li>
+              <li>
+                <strong>Bills you pay for someone else</strong> and lend to them cost you nothing, so they don't count.
+                If an item's last payment was lent, its next one is expected at ₹0.00 too.
+              </li>
+              <li>
+                <strong>An RD or money moved to another account</strong> is a transfer, not spending. It is still yours,
+                so it doesn't lower Left.
+              </li>
+              <li>
+                <strong>A refund</strong> linked to its purchase counts in the month you bought it. Souled Store
+                returned ₹2,648.87 in December for November's ₹9,618.00, so November shows ₹6,969.13.
+              </li>
+              <li>
+                <strong>No salary in Recurring?</strong> The page starts from all your income instead. To link one, add
+                it in Recurring as income.
+              </li>
+            </ul>
+          </Feature>
           <Feature name="Recurring and everyday">
             <p>
               A ₹22,000 Home Contrib on the 6th would flatten every other day of the month, so the month is split in
               two. <strong>Recurring</strong> is whatever is linked to an item in the Recurring tab; everything else is{' '}
-              <strong>everyday</strong>. In November 2026: ₹70,112.44 spent, ₹28,320.00 recurring (Home Contrib and the
-              electricity bill), ₹41,792.44 everyday.
+              <strong>everyday</strong>. In November 2026: ₹59,193.57 spent, ₹22,000.00 recurring (Home Contrib),
+              ₹37,193.57 everyday.
             </p>
           </Feature>
           <Feature name="Too early to compare">
             <p>
-              Until the 5th, when salary and the card bills have come in, the page shows no comparisons and Saved reads
-              “—”: on the 2nd, almost every month looks cheap and unsaved. The charts still draw.
+              Until the 5th the page shows no comparisons with other months: on the 2nd, almost every month looks cheap.
+              The figures at the top and the charts still show.
             </p>
           </Feature>
           <Feature name="Usual">
@@ -112,39 +143,40 @@ export default function FinanceDoc() {
           <Feature name="What changed">
             <p>
               Each category against usual: rises to the right, falls to the left. November against October: Shopping
-              +₹13,201, Party +₹9,232, Subscriptions −₹5,627. Click a bar to open the category. The phone shows the
+              +₹10,552, Party +₹9,255, Subscriptions −₹7,577. Click a bar to open the category. The phone shows the
               seven biggest moves, one line each.
             </p>
           </Feature>
-          <Feature name="Out of the ordinary">
+          <Feature name="What made up the month">
             <p>
-              Payments that aren't like the rest, each with the reason. There is no fixed rupee limit: “big for you” is
-              worked out from your own last 90 days, as the size at which payments made up half of your everyday
-              spending (₹1,950 for November). A hundred ₹22 smokes barely move it. A big payment then shows if it is
-              also:
+              Where the everyday money went: your twelve biggest payments, then everything smaller by category with how
+              many payments each had. The two totals add up to Everyday. In December: twelve payments came to
+              ₹14,904.15, and the other 102 to ₹8,679.58 (Food ₹1,689.37, Smoke ₹1,355.00 and so on). Click a payment to
+              open its day, a category to open it.
+            </p>
+            <p>
+              A purchase shows less what came back (“₹2,648.87 refunded”). A payment that isn't like the rest says why.
+              There is no fixed rupee limit: it has to be big for you, worked out from your own last 90 days as the size
+              at which payments made up half of your everyday spending, and also be:
             </p>
             <ul>
               <li>
                 at least twice your usual payment in that category: Railways ₹2,500 reads “38× your usual Transport
                 payment”;
               </li>
-              <li>somewhere new: Souled Store ₹9,618 reads “First time here”;</li>
+              <li>somewhere new: Souled Store reads “First time here”;</li>
               <li>in a category with too little history to say.</li>
             </ul>
-            <p>
-              A recurring payment shows only when it costs more than usual: 25% more for a fixed amount (Claude going
-              from ₹2,033 to ₹10,000), 50% more for a bill that varies (electricity ₹6,320 against ₹3,930). Home Contrib
-              at its usual ₹22,000 never shows. A quiet month says “Nothing out of the ordinary”.
-            </p>
+            <p>Recurring payments stay in their own section below, which shows when an amount changed.</p>
           </Feature>
           <Feature name="Categories">
             <p>
               A ring of the month's spending and a table: this month, usual, the change and the share. Click a row or a
               slice to open the category: its last six months, <em>what moved it</em> place by place (Shopping: Souled
-              Store +₹9,618, Zara Perfume −₹1,950 because it wasn't bought again), every payment, and what you paid for
+              Store +₹6,969, Zara Perfume −₹1,950 because it wasn't bought again), every payment, and what you paid for
               others in it, which isn't counted. <em>See all in Transactions</em> opens the list filtered to it. On the
               phone, drag your thumb around the ring to read each category in the middle, small ones too; your six
-              biggest sit under it as chips, the rest behind <em>more</em> (November had 8 more). Tap a chip to pick it,
+              biggest sit under it as chips, the rest behind <em>more</em> (November had 5 more). Tap a chip to pick it,
               and again (or the middle) to open it.
             </p>
           </Feature>
@@ -153,8 +185,7 @@ export default function FinanceDoc() {
               This month's cycles of your Recurring items: a bar of what's paid out of what's expected, then each one
               with “Paid 6 Nov”, “Coming 3 days” or “Not recorded”. A changed amount shows what it was. Claude paid on
               31 October for 1 November counts in November. A bill paid in parts and not marked done reads “₹3,000 so
-              far”, and out of the ordinary compares whole bills: electricity's ₹3,000 advance plus ₹3,930 is one ₹6,930
-              bill, not two small payments.
+              far”.
             </p>
           </Feature>
           <Feature name="Spending calendar">
@@ -173,9 +204,11 @@ export default function FinanceDoc() {
           </Feature>
           <Feature name="Month by month">
             <p>
-              The last six months as a table: income, recurring, everyday, saved and the savings rate. Click a month to
-              open it. On the phone it's a bar per month instead (recurring under everyday, a tick for income): touch a
-              bar to read the month above the chart, touch it again to open it.
+              The last six months as a table, from the salary down, with the average of the last three finished months
+              under them: October to December 2026 averaged ₹35,588.00 yours to spend, ₹26,098.25 everyday and ₹9,489.75
+              left. Click a month to open it. On the phone it's a bar per month instead (recurring under everyday, a
+              tick for income) with the average below: touch a bar to read the month above the chart, touch it again to
+              open it.
             </p>
           </Feature>
         </FeatureList>

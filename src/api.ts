@@ -1040,6 +1040,10 @@ export interface FinAnalytics {
     rate: number | null;
     recurring: number;
     everyday: number;
+    salary: number;
+    to_spend: number;
+    left: number;
+    other_income: number;
   }[];
   /** Spent split: payments linked to a Recurring item, and the rest. */
   recurring: number;
@@ -1061,6 +1065,39 @@ export interface FinAnalytics {
   /** Everyday spending by title this month, for "small but often". */
   places: { name: string; count: number; spent: number; avg: number; category: string; color: string }[];
   recurring_items: FinRecurringCycle[];
+  /** The month from the salary down: salary − recurring = to_spend,
+   *  − everyday = left. Other income never raises left. */
+  flow: {
+    /** False: no income item in Recurring, so salary is all income. */
+    from_salary: boolean;
+    /** Includes salary_to_come, a running month's expected part. */
+    salary: number;
+    salary_to_come: number;
+    recurring: number;
+    recurring_to_come: number;
+    to_spend: number;
+    everyday: number;
+    left: number;
+    other_income: number;
+  };
+  /** What everyday adds up to: the biggest payments, then the rest by category. */
+  made_up: {
+    top: FinAnalyticsTxn[];
+    top_total: number;
+    rest: number;
+    rest_count: number;
+    rest_categories: { id: number | null; name: string; color: string; spent: number; count: number }[];
+  };
+  /** Over the last finished months; null under two. */
+  average: {
+    basis: string;
+    salary: number;
+    recurring: number;
+    to_spend: number;
+    everyday: number;
+    left: number;
+    other_income: number;
+  } | null;
 }
 
 export interface FinAnalyticsDay {
@@ -1130,6 +1167,8 @@ export interface FinAnalyticsTxn {
   slate?: string;
   reason?: string;
   recurring?: boolean;
+  /** What came back; amount is already less it (made_up only). */
+  refunded?: number;
 }
 
 export interface FinTxnSettlement {
